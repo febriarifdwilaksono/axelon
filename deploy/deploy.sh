@@ -12,8 +12,13 @@ BETTER_AUTH_URL=https://axelon.online
 ADMIN_EMAILS=
 ANTHROPIC_API_KEY=
 AXELON_CHAT_MODEL=claude-haiku-5-5
-FAL_KEY=
-AXELON_IMAGE_MODEL=fal-ai/flux/schnell
+# Gambar AI. Default Cloudflare Workers AI (paling murah, gratis 10.000 neuron/hari).
+IMAGE_PROVIDER=cloudflare
+CF_ACCOUNT_ID=
+CF_AI_TOKEN=
+# Alternatif: kie.ai (IMAGE_PROVIDER=kie)
+KIE_API_KEY=
+KIE_IMAGE_MODEL=z-image
 NEXT_PUBLIC_WA_ADMIN=
 ENV
   chmod 600 .env

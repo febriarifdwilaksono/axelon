@@ -4,6 +4,7 @@ import { usedToday } from "@/lib/quota";
 import { AGENTS } from "@/lib/agents";
 import { TOOLS } from "@/lib/tools";
 import { SignOut } from "@/components/signout";
+import { imageProvider } from "@/lib/image";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function Dashboard() {
   const plan = userPlan(user);
   const used = await usedToday(user.id);
   const chatOn = !!process.env.ANTHROPIC_API_KEY;
-  const imageOn = !!process.env.FAL_KEY;
+  const imageOn = !!imageProvider();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">

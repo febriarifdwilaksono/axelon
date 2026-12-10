@@ -13,8 +13,11 @@ services:
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AXELON_CHAT_MODEL: ${AXELON_CHAT_MODEL:-claude-haiku-5-5}
-      FAL_KEY: ${FAL_KEY:-}
-      AXELON_IMAGE_MODEL: ${AXELON_IMAGE_MODEL:-fal-ai/flux/schnell}
+      IMAGE_PROVIDER: ${IMAGE_PROVIDER:-cloudflare}
+      CF_ACCOUNT_ID: ${CF_ACCOUNT_ID:-}
+      CF_AI_TOKEN: ${CF_AI_TOKEN:-}
+      KIE_API_KEY: ${KIE_API_KEY:-}
+      KIE_IMAGE_MODEL: ${KIE_IMAGE_MODEL:-z-image}
       NEXT_PUBLIC_WA_ADMIN: ${NEXT_PUBLIC_WA_ADMIN:-}
     expose:
       - "3000"
