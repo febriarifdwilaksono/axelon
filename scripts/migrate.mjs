@@ -1,0 +1,92 @@
+// Membuat tabel kalau belum ada. Aman dijalankan berulang kali.
+import pg from "pg";
+
+const sql = `
+create table if not exists "user" (
+  "id" text primary key,
+  "name" text not null,
+  "email" text not null unique,
+  "emailVerified" boolean not null default false,
+  "image" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now(),
+  "plan" text default 'gratis',
+  "planUntil" timestamptz,
+  "role" text default 'user'
+);
+create table if not exists "session" (
+  "id" text primary key,
+  "expiresAt" timestamptz not null,
+  "token" text not null unique,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null,
+  "ipAddress" text,
+  "userAgent" text,
+  "userId" text not null references "user" ("id") on delete cascade
+);
+create table if not exists "account" (
+  "id" text primary key,
+  "accountId" text not null,
+  "providerId" text not null,
+  "userId" text not null references "user" ("id") on delete cascade,
+  "accessToken" text,
+  "refreshToken" text,
+  "idToken" text,
+  "accessTokenExpiresAt" timestamptz,
+  "refreshTokenExpiresAt" timestamptz,
+  "scope" text,
+  "password" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null
+);
+create table if not exists "verification" (
+  "id" text primary key,
+  "identifier" text not null,
+  "value" text not null,
+  "expiresAt" timestamptz not null,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+create index if not exists "session_userId_idx" on "session" ("userId");
+create index if not exists "account_userId_idx" on "account" ("userId");
+create index if not exists "verification_identifier_idx" on "verification" ("identifier");
+
+create table if not exists usage_daily (
+  user_id text not null references "user" ("id") on delete cascade,
+  day date not null,
+  kind text not null,
+  count integer not null default 0,
+  primary key (user_id, day, kind)
+);
+
+create table if not exists plan_log (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  plan text not null,
+  plan_until timestamptz,
+  changed_by text not null,
+  created_at timestamptz not null default now()
+);
+`;
+
+const url = process.env.DATABASE_URL;
+if (!url) {
+  console.error("DATABASE_URL belum diisi");
+  process.exit(1);
+}
+
+for (let i = 1; i <= 20; i++) {
+  const client = new pg.Client({ connectionString: url });
+  try {
+    await client.connect();
+    await client.query(sql);
+    await client.end();
+    console.log("migrasi selesai");
+    process.exit(0);
+  } catch (e) {
+    console.log(`menunggu database (${i}/20): ${e.message}`);
+    try { await client.end(); } catch {}
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+process.exit(1);

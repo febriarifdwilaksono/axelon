@@ -1,0 +1,53 @@
+import { redirect } from "next/navigation";
+import { pool } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { todayWIB } from "@/lib/quota";
+import { AdminPlan } from "@/components/admin-plan";
+
+export const metadata = { title: "Admin" };
+export const dynamic = "force-dynamic";
+
+export default async function Admin({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const me = await requireUser();
+  if (me.role !== "admin") redirect("/app");
+  const { q = "" } = await searchParams;
+  const users = await pool.query<{ id: string; name: string; email: string; plan: string; planUntil: Date | null; createdAt: Date; chat: number; image: number }>(
+    `select u.id, u.name, u.email, coalesce(u.plan,'gratis') plan, u."planUntil", u."createdAt",
+       coalesce((select count from usage_daily where user_id=u.id and day=$2 and kind='chat'),0) chat,
+       coalesce((select count from usage_daily where user_id=u.id and day=$2 and kind='image'),0) image
+     from "user" u where ($1 = '' or u.email ilike '%'||$1||'%' or u.name ilike '%'||$1||'%')
+     order by u."createdAt" desc limit 100`,
+    [q, todayWIB()],
+  );
+  const stats = await pool.query<{ total: number; paid: number }>(
+    `select count(*)::int total, count(*) filter (where plan <> 'gratis' and "planUntil" > now())::int paid from "user"`,
+  );
+  const s = stats.rows[0];
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-2xl font-bold">Admin</h1>
+      <p className="text-sm text-mute">{s.total} pengguna · {s.paid} berbayar aktif</p>
+      <form className="mt-6 flex gap-2">
+        <input name="q" defaultValue={q} placeholder="Cari email atau nama" className="input max-w-sm" />
+        <button className="btn-ghost">Cari</button>
+      </form>
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-mute">
+            <tr><th className="p-2">Pengguna</th><th className="p-2">Daftar</th><th className="p-2">Hari ini</th><th className="p-2">Paket</th></tr>
+          </thead>
+          <tbody>
+            {users.rows.map((u) => (
+              <tr key={u.id} className="border-t border-line">
+                <td className="p-2"><div className="font-medium">{u.name}</div><div className="text-mute">{u.email}</div></td>
+                <td className="p-2 text-mute">{new Date(u.createdAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}</td>
+                <td className="p-2 text-mute">{u.chat} chat · {u.image} gambar</td>
+                <td className="p-2"><AdminPlan userId={u.id} plan={u.plan} until={u.planUntil ? new Date(u.planUntil).toISOString() : null} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

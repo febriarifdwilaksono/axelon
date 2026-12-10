@@ -1,0 +1,38 @@
+import { pool } from "./db";
+
+export type Kind = "chat" | "image";
+
+// Tanggal hari ini menurut WIB, supaya kuota reset jam 00.00 WIB.
+export function todayWIB() {
+  return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+export async function usedToday(userId: string) {
+  const r = await pool.query<{ kind: Kind; count: number }>(
+    `select kind, count from usage_daily where user_id = $1 and day = $2`,
+    [userId, todayWIB()],
+  );
+  const out: Record<Kind, number> = { chat: 0, image: 0 };
+  for (const row of r.rows) out[row.kind] = Number(row.count);
+  return out;
+}
+
+// Ambil 1 kuota secara atomik. Mengembalikan false kalau sudah habis.
+export async function takeQuota(userId: string, kind: Kind, limit: number) {
+  if (limit <= 0) return false;
+  const r = await pool.query(
+    `insert into usage_daily (user_id, day, kind, count) values ($1, $2, $3, 1)
+     on conflict (user_id, day, kind) do update set count = usage_daily.count + 1
+     where usage_daily.count < $4
+     returning count`,
+    [userId, todayWIB(), kind, limit],
+  );
+  return (r.rowCount ?? 0) > 0;
+}
+
+export async function refundQuota(userId: string, kind: Kind) {
+  await pool.query(
+    `update usage_daily set count = greatest(count - 1, 0) where user_id = $1 and day = $2 and kind = $3`,
+    [userId, todayWIB(), kind],
+  );
+}

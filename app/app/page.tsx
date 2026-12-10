@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { requireUser, userPlan } from "@/lib/session";
+import { usedToday } from "@/lib/quota";
+import { AGENTS } from "@/lib/agents";
+import { TOOLS } from "@/lib/tools";
+import { SignOut } from "@/components/signout";
+
+export const metadata = { title: "Dashboard" };
+export const dynamic = "force-dynamic";
+
+function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const pct = Math.min(100, Math.round((used / Math.max(limit, 1)) * 100));
+  return (
+    <div className="card p-5">
+      <div className="flex justify-between text-sm">
+        <span className="text-mute">{label}</span>
+        <span className="font-semibold">{Math.max(limit - used, 0)} sisa</span>
+      </div>
+      <div className="mt-3 h-2 rounded-full bg-white/10">
+        <div className="h-2 rounded-full bg-gradient-to-r from-brand to-brand-2" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-2 text-xs text-mute">{used} dari {limit} dipakai hari ini</div>
+    </div>
+  );
+}
+
+export default async function Dashboard() {
+  const user = await requireUser();
+  const plan = userPlan(user);
+  const used = await usedToday(user.id);
+  const chatOn = !!process.env.ANTHROPIC_API_KEY;
+  const imageOn = !!process.env.FAL_KEY;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Halo, {user.name} 👋</h1>
+          <p className="text-sm text-mute">
+            Paket <span className="font-semibold text-white">{plan.name}</span>
+            {plan.id !== "gratis" && user.planUntil && <> · aktif sampai {user.planUntil.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}</>}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {user.role === "admin" && <Link href="/admin" className="btn-ghost">Admin</Link>}
+          {plan.id !== "pro" && <Link href="/harga" className="btn-primary">Upgrade</Link>}
+          <SignOut />
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <Meter label="Pesan karyawan AI" used={used.chat} limit={plan.chatPerDay} />
+        <Meter label="Gambar AI" used={used.image} limit={plan.imagePerDay} />
+      </div>
+
+      <h2 className="mt-12 text-xl font-bold">Karyawan AI</h2>
+      {!chatOn && <p className="mt-2 text-sm text-amber-300">Karyawan AI sedang disiapkan dan akan segera aktif.</p>}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {AGENTS.map((a) => {
+          const locked = !a.free && !plan.allAgents;
+          return (
+            <Link key={a.slug} href={locked ? "/harga" : `/app/agen/${a.slug}`} className={`card p-5 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{a.emoji}</span>
+                <div>
+                  <div className="font-semibold">{a.name}</div>
+                  <div className="text-sm text-mute">{a.role}</div>
+                </div>
+                {locked && <span className="ml-auto text-xs text-mute">🔒 Hemat+</span>}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      <h2 className="mt-12 text-xl font-bold">Gambar AI</h2>
+      <Link href="/app/gambar-ai" className="card mt-4 flex items-center gap-4 p-5 transition hover:border-brand">
+        <span className="text-3xl">🎨</span>
+        <div>
+          <div className="font-semibold">Buat gambar dari teks</div>
+          <div className="text-sm text-mute">{imageOn ? "Tulis deskripsi, AI buatkan gambarnya." : "Segera aktif."}</div>
+        </div>
+      </Link>
+
+      <h2 className="mt-12 text-xl font-bold">Alat gratis tanpa batas</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {TOOLS.map((t) => (
+          <Link key={t.slug} href={`/alat/${t.slug}`} className="card p-4 transition hover:border-brand">
+            <div className="text-xl">{t.icon}</div>
+            <div className="mt-2 text-sm font-semibold">{t.name}</div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

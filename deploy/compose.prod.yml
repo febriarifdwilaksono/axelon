@@ -1,0 +1,51 @@
+# Deploy langsung di VPS, lewat proxy Traefik milik Coolify (network "coolify").
+# Pakai: bash deploy/deploy.sh
+name: axelon
+services:
+  app:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_WA_ADMIN: ${NEXT_PUBLIC_WA_ADMIN:-}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://axelon:${POSTGRES_PASSWORD}@db:5432/axelon
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [default, coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.middlewares.axelon-https.redirectscheme.scheme=https
+      - traefik.http.routers.axelon-http.rule=Host(`axelon.online`) || Host(`www.axelon.online`)
+      - traefik.http.routers.axelon-http.entrypoints=http
+      - traefik.http.routers.axelon-http.middlewares=axelon-https
+      - traefik.http.routers.axelon.rule=Host(`axelon.online`) || Host(`www.axelon.online`)
+      - traefik.http.routers.axelon.entrypoints=https
+      - traefik.http.routers.axelon.tls=true
+      - traefik.http.routers.axelon.tls.certresolver=letsencrypt
+      - traefik.http.services.axelon.loadbalancer.server.port=3000
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: axelon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: axelon
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U axelon -d axelon"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db:
+
+networks:
+  coolify:
+    external: true

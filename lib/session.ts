@@ -1,0 +1,41 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "./auth";
+import { planOf } from "./plans";
+
+export type AppUser = {
+  id: string;
+  name: string;
+  email: string;
+  plan: string;
+  planUntil: Date | null;
+  role: string;
+};
+
+export async function getUser(): Promise<AppUser | null> {
+  const s = await auth.api.getSession({ headers: await headers() });
+  if (!s) return null;
+  const u = s.user as unknown as AppUser;
+  const admins = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    plan: u.plan ?? "gratis",
+    planUntil: u.planUntil ? new Date(u.planUntil) : null,
+    role: admins.includes(u.email.toLowerCase()) ? "admin" : (u.role ?? "user"),
+  };
+}
+
+export async function requireUser(): Promise<AppUser> {
+  const u = await getUser();
+  if (!u) redirect("/masuk");
+  return u;
+}
+
+export function userPlan(u: AppUser) {
+  return planOf(u.plan, u.planUntil);
+}
