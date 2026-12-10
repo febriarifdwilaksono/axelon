@@ -5,6 +5,8 @@ import { AGENTS } from "@/lib/agents";
 import { TOOLS } from "@/lib/tools";
 import { SignOut } from "@/components/signout";
 import { imageProvider } from "@/lib/image";
+import { ConnectGuide } from "@/components/connect-guide";
+import { MCP_RESOURCE } from "@/lib/auth";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -29,7 +31,6 @@ export default async function Dashboard() {
   const user = await requireUser();
   const plan = userPlan(user);
   const used = await usedToday(user.id);
-  const chatOn = !!process.env.ANTHROPIC_API_KEY;
   const imageOn = !!imageProvider();
 
   return (
@@ -50,17 +51,22 @@ export default async function Dashboard() {
       </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <Meter label="Pesan karyawan AI" used={used.chat} limit={plan.chatPerDay} />
-        <Meter label="Gambar AI" used={used.image} limit={plan.imagePerDay} />
+        <Meter label="Gambar AI hari ini" used={used.image} limit={plan.imagePerDay} />
+        <div className="card p-5">
+          <div className="text-sm text-mute">Karyawan AI</div>
+          <div className="mt-2 text-lg font-semibold">{plan.allAgents ? "Semua 6 karyawan" : "3 karyawan gratis"}</div>
+          <div className="mt-1 text-xs text-mute">Chat tanpa batas dari Axelon, dipakai lewat Claude kamu</div>
+        </div>
       </div>
 
+      <div className="mt-8"><ConnectGuide url={MCP_RESOURCE} /></div>
+
       <h2 className="mt-12 text-xl font-bold">Karyawan AI</h2>
-      {!chatOn && <p className="mt-2 text-sm text-amber-300">Karyawan AI sedang disiapkan dan akan segera aktif.</p>}
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {AGENTS.map((a) => {
           const locked = !a.free && !plan.allAgents;
           return (
-            <Link key={a.slug} href={locked ? "/harga" : `/app/agen/${a.slug}`} className={`card p-5 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
+            <Link key={a.slug} href={locked ? "/harga" : "#"} className={`card p-5 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
               <div className="flex items-center gap-3">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{a.emoji}</span>
                 <div>
@@ -69,6 +75,7 @@ export default async function Dashboard() {
                 </div>
                 {locked && <span className="ml-auto text-xs text-mute">🔒 Hemat+</span>}
               </div>
+              {!locked && <p className="mt-3 text-xs text-mute">Di Claude: &quot;panggil {a.name} dari Axelon&quot;</p>}
             </Link>
           );
         })}

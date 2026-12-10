@@ -10,8 +10,6 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BETTER_AUTH_URL=https://axelon.online
 ADMIN_EMAILS=
-ANTHROPIC_API_KEY=
-AXELON_CHAT_MODEL=claude-haiku-5-5
 # Gambar AI. Default Cloudflare Workers AI (paling murah, gratis 10.000 neuron/hari).
 IMAGE_PROVIDER=cloudflare
 CF_ACCOUNT_ID=

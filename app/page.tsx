@@ -15,8 +15,8 @@ export default function Home() {
             Punya <span className="grad-text">tim karyawan AI</span> tanpa gaji bulanan
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-mute">
-            Caption, balas chat pembeli, deskripsi produk, iklan, dan naskah video dikerjakan dalam hitungan detik.
-            Alat edit gambar gratis selamanya, langsung di browser.
+            Caption, balas chat pembeli, deskripsi produk, iklan, dan naskah video, langsung di dalam Claude kamu.
+            Plus alat edit gambar gratis selamanya, langsung di browser.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/daftar" className="btn-primary px-6 py-3 text-base">Coba Gratis Sekarang</Link>
@@ -28,7 +28,7 @@ export default function Home() {
 
       <section id="karyawan" className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-3xl font-bold">Kenalan dengan tim kamu</h2>
-        <p className="mt-2 text-mute">Tiap karyawan AI punya keahlian sendiri. Tinggal ngobrol seperti ke rekan kerja.</p>
+        <p className="mt-2 text-mute">Pasang Axelon sebagai konektor di Claude (claude.ai, Desktop, atau Code), lalu panggil karyawan sesuai kebutuhan.</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {AGENTS.map((a) => (
             <div key={a.slug} className="card p-5">
@@ -73,9 +73,9 @@ export default function Home() {
         <h2 className="text-3xl font-bold">Cara kerjanya</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
-            ["1", "Daftar gratis", "Cukup email dan password. Langsung dapat kuota harian."],
-            ["2", "Pilih karyawan", "Ceritakan produkmu, karyawan AI langsung mengerjakan."],
-            ["3", "Salin & posting", "Hasil siap dipakai. Upgrade kapan saja kalau butuh lebih banyak."],
+            ["1", "Daftar gratis", "Cukup email dan password, tanpa kartu kredit."],
+            ["2", "Hubungkan ke Claude", "Tempel 1 link Axelon di menu Connectors Claude, klik Izinkan."],
+            ["3", "Panggil karyawan", "Ketik \"panggil Sari dari Axelon\" lalu ceritakan produkmu. Hasil siap posting."],
           ].map(([n, t, d]) => (
             <div key={n} className="card p-5">
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand font-bold">{n}</div>

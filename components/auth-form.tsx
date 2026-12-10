@@ -3,9 +3,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 
-export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next?: string }) {
+export function AuthForm({ mode, next, query = "" }: { mode: "masuk" | "daftar"; next?: string; query?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const isOAuth = query.includes("client_id=");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,6 +34,11 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next?: stri
       );
       return;
     }
+    const data = res.data as { url?: string; redirect?: boolean } | null;
+    if (data?.url && data.redirect !== false && isOAuth) {
+      window.location.href = data.url;
+      return;
+    }
     window.location.href = next && next.startsWith("/") ? next : "/app";
   }
 
@@ -40,7 +47,7 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next?: stri
       <div className="card p-7">
         <h1 className="text-2xl font-bold">{mode === "daftar" ? "Buat akun gratis" : "Masuk ke Axelon"}</h1>
         <p className="mt-1 text-sm text-mute">
-          {mode === "daftar" ? "Langsung dapat kuota karyawan AI harian." : "Selamat datang kembali."}
+          {mode === "daftar" ? "Gratis, langsung bisa pakai karyawan AI di Claude." : "Selamat datang kembali."}
         </p>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           {mode === "daftar" && (
@@ -64,9 +71,9 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next?: stri
         </form>
         <p className="mt-5 text-center text-sm text-mute">
           {mode === "daftar" ? (
-            <>Sudah punya akun? <Link href="/masuk" className="text-white underline">Masuk</Link></>
+            <>Sudah punya akun? <Link href={`/masuk${query}`} className="text-white underline">Masuk</Link></>
           ) : (
-            <>Belum punya akun? <Link href="/daftar" className="text-white underline">Daftar gratis</Link></>
+            <>Belum punya akun? <Link href={`/daftar${query}`} className="text-white underline">Daftar gratis</Link></>
           )}
         </p>
       </div>

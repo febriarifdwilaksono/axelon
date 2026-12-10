@@ -6,7 +6,6 @@ export type Plan = {
   name: string;
   price: number; // Rupiah per bulan
   tagline: string;
-  chatPerDay: number; // pesan ke karyawan AI per hari
   imagePerDay: number; // gambar AI per hari
   allAgents: boolean;
   features: string[];
@@ -18,14 +17,13 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Gratis",
     price: 0,
     tagline: "Coba dulu, tanpa kartu, tanpa bayar.",
-    chatPerDay: 10,
     imagePerDay: 2,
     allAgents: false,
     features: [
-      "Semua alat gambar di browser tanpa batas",
-      "10 pesan karyawan AI per hari",
+      "3 karyawan AI (caption, CS, deskripsi produk)",
+      "Dipakai lewat Claude kamu sendiri, tanpa batas chat",
       "2 gambar AI per hari",
-      "3 karyawan AI dasar",
+      "Semua alat gambar di browser tanpa batas",
     ],
   },
   hemat: {
@@ -33,14 +31,13 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Hemat",
     price: 25000,
     tagline: "Buat UMKM yang mulai rutin bikin konten.",
-    chatPerDay: 40,
     imagePerDay: 5,
     allAgents: true,
     features: [
       "Semua fitur Gratis",
-      "40 pesan karyawan AI per hari",
+      "Semua 6 karyawan AI (+ iklan, kalender konten, naskah video)",
       "5 gambar AI per hari",
-      "Semua karyawan AI",
+      "Karyawan baru tiap ada rilis",
     ],
   },
   pro: {
@@ -48,12 +45,10 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Pro",
     price: 50000,
     tagline: "Buat yang jualan tiap hari dan butuh banyak konten.",
-    chatPerDay: 100,
     imagePerDay: 15,
     allAgents: true,
     features: [
       "Semua fitur Hemat",
-      "100 pesan karyawan AI per hari",
       "15 gambar AI per hari",
       "Prioritas fitur baru (video AI menyusul)",
     ],

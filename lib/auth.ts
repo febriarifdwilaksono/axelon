@@ -1,16 +1,23 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { jwt } from "better-auth/plugins";
+import { mcp } from "@better-auth/mcp";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { pool } from "./db";
+
+export const BASE_URL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
+export const MCP_RESOURCE = `${BASE_URL}/api/mcp`;
 
 export const auth = betterAuth({
   appName: "Axelon",
-  trustedOrigins: (() => {
-    const base = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-    const u = new URL(base);
-    const www = u.hostname.startsWith("www.") ? u.hostname.slice(4) : `www.${u.hostname}`;
-    return [base, `${u.protocol}//${www}`];
-  })(),
+  baseURL: BASE_URL,
   database: pool,
+  trustedOrigins: (() => {
+    const u = new URL(BASE_URL);
+    const www = u.hostname.startsWith("www.") ? u.hostname.slice(4) : `www.${u.hostname}`;
+    return [BASE_URL, `${u.protocol}//${www}`];
+  })(),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -27,6 +34,20 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
   },
-  rateLimit: { enabled: true, window: 60, max: 60 },
-  plugins: [nextCookies()],
+  rateLimit: { enabled: true, window: 60, max: 100 },
+  // Plugin JWT punya route /token sendiri; dimatikan supaya tidak bentrok dengan OAuth.
+  disabledPaths: ["/token"],
+  plugins: [
+    jwt({ disableSettingJwtHeader: true }),
+    // Axelon jadi server OAuth untuk konektor MCP (Claude Desktop / claude.ai / Claude Code).
+    mcp({
+      loginPage: "/masuk",
+      consentPage: "/izin",
+      resource: MCP_RESOURCE,
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+    nextCookies(),
+  ],
 });
