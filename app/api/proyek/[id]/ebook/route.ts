@@ -18,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const judulDoc = (await getDoc(p.id, "outline/judul.md")) ?? "";
   let title = judulDoc.match(/^FINAL:\s*(.+)$/m)?.[1]?.trim() || p.title;
   let subtitle = judulDoc.match(/^SUBJUDUL:\s*(.+)$/m)?.[1]?.trim();
-  let bab: { content: string }[];
+  let bab: { path?: string; content: string }[];
   let cover: Buffer | null = null;
   if (dok) {
     // Dokumen pendamping (workbook, kurikulum, kuis, sertifikat) dirakit sendiri.
@@ -28,15 +28,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const h = isi.match(/^# (.*)$/m)?.[1]?.trim();
     subtitle = h ? title : subtitle;
     title = h || title;
-    bab = [{ content: isi }];
+    bab = [{ path: dok, content: isi }];
   } else {
     bab = await chapters(p.id);
     if (!bab.length) return new Response("Belum ada bab naskah", { status: 404 });
     const cover64 = await getDoc(p.id, "cover.jpg");
     cover = cover64 ? Buffer.from(cover64, "base64") : null;
   }
-  const opts = { title, subtitle, author: user.name, cover, chapters: bab };
-  const buf = format === "epub" ? await buildEbookEpub(opts) : format === "pdf" ? await buildEbookPdf({ ...opts, label: dok ? "Isi" : undefined }) : await buildEbookDocx(opts);
+  const penulis = judulDoc.match(/^PENULIS:\s*(.+)$/m)?.[1]?.trim() || user.name;
+  const color = judulDoc.match(/^WARNA:\s*(#[0-9a-f]{6})/im)?.[1];
+  const blurb = dok ? undefined : (await getDoc(p.id, "naskah/blurb.md"))?.replace(/^#.*$/gm, "").trim();
+  const opts = { title, subtitle, author: penulis, cover, chapters: bab, blurb, color };
+  const buf = format === "epub" ? await buildEbookEpub(opts) : format === "pdf" ? await buildEbookPdf({ ...opts, mode: dok ? "workbook" : "ebook" }) : await buildEbookDocx(opts);
   const name = title.replace(/[^\w\s\-–]/g, "").trim().slice(0, 80) || `ebook-${p.id}`;
   const TYPES: Record<string, string> = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", epub: "application/epub+zip", pdf: "application/pdf" };
   return new Response(new Uint8Array(buf), {

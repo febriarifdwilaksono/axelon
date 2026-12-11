@@ -28,7 +28,21 @@ export function cekBab(path: string, md: string, target?: number): BabCek {
   if (fil.length) catatan.push(`Frasa klise: ${fil.join(", ")}.`);
   const panjang = plain.split(/(?<=[.!?])\s+/).filter((k) => k.split(/\s+/).filter(Boolean).length > 35).length;
   if (panjang) catatan.push(`${panjang} kalimat lebih dari 35 kata.`);
-  if (status === "OK" && (fil.length || panjang)) status = "WARN";
+  // Standar tampilan & struktur (STANDAR EBOOK)
+  const inti = /C(0[1-9]|[1-8]\d)\.md$/.test(path);
+  const struktur: string[] = [];
+  if (inti) {
+    if (!/^>\s*\[!RINGKASAN\]/m.test(md)) struktur.push("kotak > [!RINGKASAN]");
+    if (!/^>\s*\[!(PENTING|TIPS|CONTOH|STUDI KASUS|LATIHAN|AKSI|RUMUS|CATATAN|PERINGATAN)\]/m.test(md)) struktur.push("minimal satu kotak tujuan/contoh/tips");
+    if ((md.match(/^## /gm) ?? []).length < 3) struktur.push("minimal 3 sub-bab '## '");
+  }
+  const salahKotak = (md.match(/^>\s*\[![^\]]*\]/gm) ?? []).filter((x) => !/\[!(TIPS|PENTING|PERINGATAN|CONTOH|STUDI KASUS|LATIHAN|RINGKASAN|AKSI|CATATAN|RUMUS)\]/i.test(x));
+  if (salahKotak.length) struktur.push(`jenis kotak tidak dikenal: ${salahKotak.join(", ")}`);
+  const paraPanjang = md.split(/\n\s*\n/).filter((b) => !/^\s*[#>|\-\d]/.test(b) && b.split(/\s+/).length > 90).length;
+  if (paraPanjang) struktur.push(`${paraPanjang} paragraf lebih dari 90 kata (pecah)`);
+  if (/\p{Extended_Pictographic}/u.test(md)) struktur.push("hapus emoji");
+  if (struktur.length) catatan.push(`Struktur: ${struktur.join("; ")}.`);
+  if (status === "OK" && (fil.length || panjang || struktur.length)) status = "WARN";
   return { path, judul, kata, target, status, catatan };
 }
 

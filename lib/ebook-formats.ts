@@ -1,44 +1,30 @@
 // Rakit naskah ebook (markdown per bab) jadi EPUB dan PDF, melengkapi ebook-docx.ts.
 import JSZip from "jszip";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { parseBlocks, type Block, type Run } from "./ebook-md";
+export { buildEbookPdf } from "./ebook-pdf";
 
-type Opts = { title: string; subtitle?: string; author?: string; cover?: Buffer | null; chapters: { content: string }[] };
+type Opts = { title: string; subtitle?: string; author?: string; cover?: Buffer | null; chapters: { path?: string; content: string }[]; blurb?: string; color?: string };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const inline = (s: string) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
-function mdToXhtml(md: string) {
-  const out: string[] = [];
-  let list: "ul" | "ol" | null = null;
-  let table: string[][] = [];
-  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
-  const flushTable = () => {
-    if (!table.length) return;
-    const [head, ...rows] = table;
-    out.push(`<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
-    table = [];
-  };
-  for (const raw of md.split("\n")) {
-    const l = raw.trimEnd();
-    if (l.startsWith("|")) {
-      closeList();
-      if (/^[|\s:-]+$/.test(l)) continue;
-      table.push(l.split("|").slice(1, -1).map((c) => c.trim()));
-      continue;
+const runsHtml = (rs: Run[]) => rs.map((r) => { let t = esc(r.t).replace(/_{3,}/g, (u) => `<span class="isian">${"&#160;".repeat(Math.min(40, u.length * 2))}</span>`); if (r.code) t = `<code>${t}</code>`; if (r.i) t = `<em>${t}</em>`; if (r.b) t = `<strong>${t}</strong>`; return t; }).join("");
+const LABEL: Record<string, string> = { TIPS: "Tips", PENTING: "Penting", PERINGATAN: "Hati-hati", CONTOH: "Contoh", "STUDI KASUS": "Studi kasus", LATIHAN: "Latihan", RINGKASAN: "Ringkasan bab", AKSI: "Aksi hari ini", CATATAN: "Catatan", RUMUS: "Rumus" };
+function blocksHtml(bs: Block[], label?: string): string {
+  return bs.map((b) => {
+    switch (b.type) {
+      case "h1": return `<header class="bab">${label ? `<p class="label">${esc(label)}</p>` : ""}<h1>${esc(b.text)}</h1></header>`;
+      case "h2": case "h3": return `<${b.type}>${esc(b.text)}</${b.type}>`;
+      case "p": return `<p>${runsHtml(b.runs)}</p>`;
+      case "list": { const ol = b.items.every((x) => x.n !== undefined); const cek = b.items.some((x) => x.check); return `<${ol ? "ol" : "ul"}${cek ? ' class="cek"' : ""}>${b.items.map((x) => `<li>${x.check ? "&#9744; " : ""}${runsHtml(x.runs)}</li>`).join("")}</${ol ? "ol" : "ul"}>`; }
+      case "table": { const [h, ...r] = b.rows; return `<table><thead><tr>${h.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`; }
+      case "callout": { const k = b.kind.toLowerCase().replace(/\s+/g, "-"); return `<aside class="callout ${k}"><p class="clabel">${esc(LABEL[b.kind] ?? b.kind)}</p>${b.title ? `<p class="ctitle">${esc(b.title)}</p>` : ""}${blocksHtml(b.body)}</aside>`; }
+      case "quote": return `<blockquote><p>${runsHtml(b.runs)}</p></blockquote>`;
+      case "hr": return "<hr/>";
+      case "pagebreak": return '<div class="pb"></div>';
+      case "lines": return `<div class="garis">${'<p class="g">&#160;</p>'.repeat(b.n)}</div>`;
     }
-    flushTable();
-    if (!l.trim()) { closeList(); continue; }
-    let m;
-    if ((m = l.match(/^(#{1,3}) (.*)/))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); }
-    else if ((m = l.match(/^\s*[-*] \[ \] (.*)/))) { if (list !== "ul") { closeList(); out.push('<ul class="cek">'); list = "ul"; } out.push(`<li>☐ ${inline(m[1])}</li>`); }
-    else if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { closeList(); out.push("<ul>"); list = "ul"; } out.push(`<li>${inline(m[1])}</li>`); }
-    else if ((m = l.match(/^\s*\d+[.)] (.*)/))) { if (list !== "ol") { closeList(); out.push("<ol>"); list = "ol"; } out.push(`<li>${inline(m[1])}</li>`); }
-    else if ((m = l.match(/^> ?(.*)/))) { closeList(); out.push(`<blockquote><p>${inline(m[1])}</p></blockquote>`); }
-    else { closeList(); out.push(`<p>${inline(l)}</p>`); }
-  }
-  flushTable();
-  closeList();
-  return out.join("\n");
+  }).join("\n");
 }
 
 const page = (title: string, body: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -51,10 +37,41 @@ export async function buildEbookEpub(o: Opts) {
   const zip = new JSZip();
   zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
   zip.file("META-INF/container.xml", `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
-  zip.file("OEBPS/style.css", "body{font-family:serif;line-height:1.5;margin:0 5%}h1{page-break-before:always;margin-top:2em}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px}blockquote{font-style:italic;margin-left:1.5em}.judul{text-align:center;margin-top:30%}ul.cek{list-style:none}");
+  const acc = (o.color?.match(/#[0-9a-f]{6}/i)?.[0]) ?? "#E8590D";
+  zip.file("OEBPS/style.css", `body{font-family:Georgia,serif;line-height:1.6;margin:0 4%;color:#1f2230}
+h1,h2,h3,.label,.clabel,th{font-family:"Helvetica Neue",Arial,sans-serif}
+header.bab{margin:1.5em 0 1.5em;padding:1.2em 0 .8em;border-bottom:3px solid ${acc}}
+.label{color:${acc};font-weight:800;letter-spacing:.12em;font-size:.8em;margin:0}
+h1{font-size:1.7em;line-height:1.2;margin:.2em 0 0}
+h2{font-size:1.25em;margin:1.6em 0 .5em;border-left:4px solid ${acc};padding-left:.5em}
+h3{font-size:1.05em;color:${acc};margin:1.2em 0 .3em}
+p{margin:0 0 .8em}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.9em}
+th{background:${acc};color:#fff;text-align:left;padding:6px}
+td{border-bottom:1px solid #ddd;padding:6px;vertical-align:top}
+tr:nth-child(even) td{background:#fafafa}
+blockquote{margin:1em 0;padding-left:1em;border-left:3px solid ${acc};font-style:italic}
+aside.callout{margin:1.2em 0;padding:.8em 1em;border-left:4px solid #888;background:#f4f4f6}
+aside.callout p.clabel{font-size:.72em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .3em}
+aside.callout p.ctitle{font-weight:bold;margin:0 0 .4em}
+aside.tips,aside.aksi{border-color:#1a8f5c;background:#eef8f3}aside.tips .clabel,aside.aksi .clabel{color:#1a8f5c}
+aside.penting,aside.peringatan{border-color:#d9452f;background:#fdf0ee}aside.penting .clabel,aside.peringatan .clabel{color:#d9452f}
+aside.contoh,aside.studi-kasus,aside.rumus{border-color:#2a6bd1;background:#eef3fc}aside.contoh .clabel,aside.studi-kasus .clabel,aside.rumus .clabel{color:#2a6bd1}
+aside.latihan{border-color:#8c4dcc;background:#f5effc}aside.latihan .clabel{color:#8c4dcc}
+aside.ringkasan{border-color:#333d59;background:#f0f1f5}
+ul.cek{list-style:none;padding-left:.5em}
+.isian{border-bottom:1px solid #777;display:inline-block;min-width:6em}
+.garis p.g{border-bottom:1px solid #bbb;height:1.6em;margin:0}
+.pb{page-break-after:always}
+hr{border:0;border-top:2px solid ${acc};width:20%;margin:1.5em auto}
+.judul{text-align:center;margin-top:25%}.judul h1{font-size:2em}
+.hak{font-size:.75em;color:#666;margin-top:40%}`);
+  let no = 0;
   const chs = o.chapters.map((c, i) => {
-    const t = c.content.match(/^# (.*)$/m)?.[1]?.trim() || `Bab ${i + 1}`;
-    return { id: `bab${String(i + 1).padStart(2, "0")}`, title: t, html: mdToXhtml(c.content) };
+    const t = c.content.match(/^# (.*)$/m)?.[1]?.replace(/\*\*/g, "").trim() || `Bab ${i + 1}`;
+    const code = c.path?.match(/C(\d\d)/)?.[1];
+    const label = o.chapters.length === 1 ? "" : code === "00" || /^(pengantar|pendahuluan|sebelum)/i.test(t) ? "PENGANTAR" : code === "99" || /^(penutup|epilog)/i.test(t) ? "PENUTUP" : `BAB ${++no}`;
+    return { id: `bab${String(i + 1).padStart(2, "0")}`, title: t, html: blocksHtml(parseBlocks(c.content), label) };
   });
   const manifest: string[] = [`<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`, `<item id="css" href="style.css" media-type="text/css"/>`, `<item id="judul" href="judul.xhtml" media-type="application/xhtml+xml"/>`];
   const spine: string[] = [];
@@ -64,7 +81,7 @@ export async function buildEbookEpub(o: Opts) {
     manifest.push(`<item id="cover-img" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>`, `<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>`);
     spine.push(`<itemref idref="cover"/>`);
   }
-  zip.file("OEBPS/judul.xhtml", page(o.title, `<div class="judul"><h1 style="page-break-before:auto">${esc(o.title)}</h1>${o.subtitle ? `<p><em>${esc(o.subtitle)}</em></p>` : ""}${o.author ? `<p>${esc(o.author)}</p>` : ""}</div>`));
+  zip.file("OEBPS/judul.xhtml", page(o.title, `<div class="judul"><h1 style="page-break-before:auto">${esc(o.title)}</h1>${o.subtitle ? `<p><em>${esc(o.subtitle)}</em></p>` : ""}${o.author ? `<p>${esc(o.author)}</p>` : ""}</div><p class="hak">&#169; ${new Date().getFullYear()} ${esc(o.author ?? "")}. Hak cipta dilindungi undang-undang. Dilarang memperbanyak atau menjual ulang isi buku ini tanpa izin penulis. Hasil setiap pembaca bisa berbeda; penulis tidak menjamin hasil tertentu.</p>`));
   spine.push(`<itemref idref="judul"/>`);
   for (const c of chs) {
     zip.file(`OEBPS/${c.id}.xhtml`, page(c.title, c.html));
@@ -80,100 +97,3 @@ export async function buildEbookEpub(o: Opts) {
   return zip.generateAsync({ type: "nodebuffer", mimeType: "application/epub+zip" });
 }
 
-// PDF: font standar (WinAnsi), jadi karakter di luar Latin-1 diganti/dibuang.
-const WIN_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-function clean(s: string) {
-  return s
-    .replace(/☐/g, "[ ]").replace(/[✓✔]/g, "v").replace(/→/g, "->").replace(/←/g, "<-").replace(/≈/g, "~").replace(/×/g, "x")
-    .replace(/[   ]/g, " ")
-    .split("").filter((ch) => ch.charCodeAt(0) <= 0xff || WIN_EXTRA.includes(ch)).join("");
-}
-
-export async function buildEbookPdf(o: Opts & { label?: string }) {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(o.title);
-  if (o.author) pdf.setAuthor(o.author);
-  pdf.setLanguage("id");
-  const F = { r: await pdf.embedFont(StandardFonts.TimesRoman), b: await pdf.embedFont(StandardFonts.TimesRomanBold), i: await pdf.embedFont(StandardFonts.TimesRomanItalic) };
-  const W = 420, H = 595, M = 50, LW = W - 2 * M; // A5
-  let pg: PDFPage = pdf.addPage([W, H]);
-  let y = H - M;
-  const pages: PDFPage[] = [];
-  const newPage = () => { pg = pdf.addPage([W, H]); pages.push(pg); y = H - M; };
-  const toc: { title: string; page: number }[] = [];
-
-  if (o.cover) {
-    const img = await pdf.embedJpg(o.cover).catch(() => null);
-    if (img) {
-      const s = Math.min(W / img.width, H / img.height);
-      pg.drawImage(img, { x: (W - img.width * s) / 2, y: (H - img.height * s) / 2, width: img.width * s, height: img.height * s });
-      pg = pdf.addPage([W, H]);
-    }
-  }
-  const center = (t: string, f: PDFFont, size: number, yy: number) => {
-    for (const line of wrap(clean(t), f, size, LW)) { pg.drawText(line, { x: (W - f.widthOfTextAtSize(line, size)) / 2, y: yy, size, font: f }); yy -= size * 1.3; }
-    return yy;
-  };
-  let yy = center(o.title, F.b, 22, H * 0.62);
-  if (o.subtitle) yy = center(o.subtitle, F.i, 13, yy - 10);
-  if (o.author) center(o.author, F.r, 12, yy - 24);
-  const tocPage = pdf.addPage([W, H]);
-  newPage();
-
-  const write = (t: string, f: PDFFont, size: number, indent = 0, gap = 4, color = rgb(0, 0, 0)) => {
-    for (const line of wrap(clean(t), f, size, LW - indent)) {
-      if (y - size < M) newPage();
-      pg.drawText(line, { x: M + indent, y: y - size, size, font: f, color });
-      y -= size * 1.35;
-    }
-    y -= gap;
-  };
-  const strip = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1");
-
-  o.chapters.forEach((c, ci) => {
-    if (ci > 0) newPage();
-    for (const raw of c.content.split("\n")) {
-      const l = raw.trimEnd();
-      if (!l.trim() || /^[|\s:-]+$/.test(l) && l.includes("-")) continue;
-      let m;
-      if ((m = l.match(/^# (.*)/))) { toc.push({ title: strip(m[1]), page: pdf.getPageIndices().length }); y -= 30; write(strip(m[1]), F.b, 18, 0, 14); }
-      else if ((m = l.match(/^## (.*)/))) { y -= 6; write(strip(m[1]), F.b, 14, 0, 6); }
-      else if ((m = l.match(/^###+ (.*)/))) write(strip(m[1]), F.b, 12, 0, 4);
-      else if ((m = l.match(/^\s*[-*] \[ \] (.*)/))) write(`[ ]  ${strip(m[1])}`, F.r, 11, 10, 2);
-      else if ((m = l.match(/^\s*[-*] (.*)/))) write(`•  ${strip(m[1])}`, F.r, 11, 10, 2);
-      else if ((m = l.match(/^> ?(.*)/))) write(strip(m[1]), F.i, 11, 16, 4, rgb(0.25, 0.25, 0.25));
-      else if (l.startsWith("|")) write(l.split("|").map((x) => strip(x.trim())).filter(Boolean).join("  |  "), F.r, 10, 0, 2);
-      else write(strip(l), F.r, 11, 0, 5);
-    }
-  });
-
-  // Daftar isi + nomor halaman
-  let ty = H - M - 20;
-  tocPage.drawText(clean(o.label ?? "Daftar Isi"), { x: M, y: ty, size: 18, font: F.b });
-  ty -= 34;
-  for (const t of toc) {
-    if (ty < M) break;
-    const title = wrap(clean(t.title), F.r, 11, LW - 40)[0] ?? "";
-    tocPage.drawText(title, { x: M, y: ty, size: 11, font: F.r });
-    const n = String(t.page);
-    tocPage.drawText(n, { x: W - M - F.r.widthOfTextAtSize(n, 11), y: ty, size: 11, font: F.r });
-    ty -= 18;
-  }
-  const all = pdf.getPages();
-  const firstBody = all.indexOf(tocPage) + 1;
-  all.forEach((p, i) => { if (i >= firstBody) { const n = String(i + 1); p.drawText(n, { x: (W - F.r.widthOfTextAtSize(n, 9)) / 2, y: 25, size: 9, font: F.r, color: rgb(0.4, 0.4, 0.4) }); } });
-  return Buffer.from(await pdf.save());
-}
-
-function wrap(text: string, f: PDFFont, size: number, max: number) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const t = cur ? `${cur} ${w}` : w;
-    if (f.widthOfTextAtSize(t, size) <= max) cur = t;
-    else { if (cur) lines.push(cur); cur = w; }
-  }
-  if (cur) lines.push(cur);
-  return lines.length ? lines : [""];
-}

@@ -20,6 +20,7 @@ COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/skills ./skills
+COPY --from=build --chown=app:app /app/assets ./assets
 COPY --from=build --chown=app:app /app/scripts ./scripts
 USER app
 EXPOSE 3000

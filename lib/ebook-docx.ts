@@ -28,6 +28,9 @@ function mdToParagraphs(md: string) {
     else if ((m = l.match(/^\s*[-*] \[ \] (.*)/))) ps.push(new Paragraph({ children: [new TextRun("☐ "), ...runs(m[1])] }));
     else if ((m = l.match(/^\s*[-*] (.*)/))) ps.push(new Paragraph({ children: runs(m[1]), bullet: { level: 0 } }));
     else if ((m = l.match(/^\s*\d+[.)] (.*)/))) ps.push(new Paragraph({ children: runs(l.trim()) }));
+    else if ((m = l.match(/^>\s*\[!([A-Za-z ]+)\]\s*(.*)/))) ps.push(new Paragraph({ spacing: { before: 200 }, indent: { left: 400 }, children: [new TextRun({ text: m[1].toUpperCase() + (m[2] ? `: ${m[2]}` : ""), bold: true, color: "E8590D" })] }));
+    else if (/^(\\pagebreak|<!--\s*pagebreak\s*-->)$/i.test(l.trim())) ps.push(new Paragraph({ children: [new PageBreak()] }));
+    else if ((m = l.match(/^\[GARIS:\s*(\d+)\]$/i))) for (let k = 0; k < Math.min(30, Number(m[1])); k++) ps.push(new Paragraph({ text: "_".repeat(70) }));
     else if ((m = l.match(/^> ?(.*)/))) ps.push(new Paragraph({ children: [new TextRun({ text: m[1], italics: true })], indent: { left: 400 } }));
     else if (l.startsWith("|")) ps.push(new Paragraph({ children: [new TextRun(l.split("|").map((c) => c.trim()).filter(Boolean).join("  ·  "))] }));
     else ps.push(new Paragraph({ children: runs(l), spacing: { after: 120 } }));
