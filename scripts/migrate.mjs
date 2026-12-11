@@ -100,6 +100,7 @@ do $$ begin
     update project set step = step + 1 where team in ('konten-instagram', 'iklan-meta', 'video-tiktok', 'wa-broadcast');
   end if;
 end $$;
+alter table "user" add column if not exists profil jsonb not null default '{}'::jsonb;
 alter table "user" add column if not exists koin integer not null default 0;
 create table if not exists koin_log (
   id bigserial primary key,

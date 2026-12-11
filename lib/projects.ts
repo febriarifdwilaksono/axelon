@@ -1,5 +1,6 @@
 import { pool } from "./db";
 import { getTeam, type Team } from "./teams";
+import { profilText, type Profil } from "./profil";
 
 export type Project = {
   id: number;
@@ -63,7 +64,8 @@ export async function deleteProject(userId: string, id: number) {
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "\n…(dipotong)" : s);
 
 // Instruksi kerja untuk Claude pada tahap aktif.
-export function stepBrief(p: Project, team: Team) {
+export function stepBrief(p: Project, team: Team, profil: Profil = {}) {
+  const prof = profilText(profil);
   const s = team.steps[p.step];
   const prev = team.steps
     .slice(0, p.step)
@@ -80,11 +82,15 @@ SEKARANG: tahap ${p.step + 1}/${team.steps.length}, kamu berperan sebagai ${s.em
 Tugas: ${s.task}
 Yang harus diserahkan: ${s.output}
 
+PROFIL BISNIS (berlaku untuk semua tahap):
+${prof || "(belum diisi; minta pengguna mengisi lewat tool profil_bisnis atau di https://axelon.online/app/profil, atau tanyakan yang penting saja)"}
+
 Brief pengguna:
 ${p.brief}
 ${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:
 1. Perkenalkan diri satu kalimat sebagai ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
 2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan hasilnya dan tanya pengguna: lanjut ke tahap berikutnya atau ada revisi?
-3. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;
+3. JANGAN mengarang angka penjualan, testimoni, rating, sertifikat, atau klaim lain yang tidak ada di profil, brief, atau riset. Tulis placeholder [ISI: ...] untuk data yang belum ada, dan tandai asumsi dengan jelas.
+4. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;
 }

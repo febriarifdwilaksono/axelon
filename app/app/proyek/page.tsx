@@ -15,7 +15,7 @@ export default async function Proyek() {
       <Link href="/app" className="text-sm text-mute hover:text-white">← Dashboard</Link>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Proyek kamu</h1>
-        <Link href="/app/proyek/baru" className="btn-primary">+ Proyek baru</Link>
+        <div className="flex gap-2"><Link href="/app/profil" className="btn-ghost">Profil bisnis</Link><Link href="/app/proyek/baru" className="btn-primary">+ Proyek baru</Link></div>
       </div>
       {ps.length === 0 ? (
         <div className="card mt-6 p-8 text-center">

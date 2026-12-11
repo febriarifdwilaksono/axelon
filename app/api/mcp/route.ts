@@ -1,3 +1,4 @@
+import { getProfil, saveProfil, profilText, PROFIL_FIELDS } from "@/lib/profil";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { z } from "zod";
@@ -150,6 +151,22 @@ function buildServer(userId: string) {
   );
 
   server.registerTool(
+    "profil_bisnis",
+    {
+      title: "Profil bisnis",
+      description: "Baca atau simpan profil bisnis pengguna (nama, produk, target, harga, kanal, gaya bahasa, warna, fakta). Profil ini otomatis dipakai semua tim agen. Tanpa argumen: baca. Dengan data: simpan (field yang tidak dikirim tetap).",
+      inputSchema: z.object(Object.fromEntries(PROFIL_FIELDS.map((f) => [f.key, z.string().max(1000).optional().describe(`${f.label} (${f.hint})`)]))),
+    },
+    async (args: Record<string, string | undefined>) => {
+      const cur = await getProfil(userId);
+      const ada = Object.values(args).some((v) => v && v.trim());
+      if (!ada) return text(profilText(cur) || `Profil bisnis belum diisi. Tanyakan ke pengguna lalu simpan dengan tool ini, atau isi di ${BASE_URL}/app/profil.`);
+      const baru = await saveProfil(userId, { ...cur, ...Object.fromEntries(Object.entries(args).filter(([, v]) => v && v.trim())) });
+      return text(`Profil bisnis tersimpan:\n${profilText(baru)}`);
+    },
+  );
+
+  server.registerTool(
     "mulai_proyek",
     {
       title: "Mulai proyek dengan tim agen",
@@ -170,7 +187,7 @@ function buildServer(userId: string) {
       if ((await countActive(userId)) >= max)
         return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
       const p = await createProject(userId, t.slug, judul, brief);
-      return text(`${stepBrief(p, t)}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+      return text(`${stepBrief(p, t, await getProfil(userId))}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
   );
 
@@ -209,7 +226,7 @@ function buildServer(userId: string) {
       const done = await advance(p);
       if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
       const np = (await getProject(userId, proyek_id))!;
-      return text(stepBrief(np, t));
+      return text(stepBrief(np, t, await getProfil(userId)));
     },
   );
 
@@ -228,7 +245,7 @@ function buildServer(userId: string) {
         const t = getTeam(p.team)!;
         if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
         const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
-        return text(stepBrief(p, t) + note);
+        return text(stepBrief(p, t, await getProfil(userId)) + note);
       }
       const ps = await listProjects(userId, 20);
       if (!ps.length) return text("Belum ada proyek. Mulai dengan daftar_tim lalu mulai_proyek.");
