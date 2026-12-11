@@ -316,8 +316,22 @@ export function buildServer(userId: string, platform?: string) {
       const bab = await chapters(p.id);
       if (!bab.length) return text("Belum ada bab di naskah/Cxx.md.");
       const total = bab.reduce((a, b) => a + b.content.split(/\s+/).filter(Boolean).length, 0);
+      // QC siap jual otomatis (laporan, tidak memblokir unduhan)
+      const judulDoc = (await getDoc(p.id, "outline/judul.md")) ?? "";
+      const qc: string[] = [];
+      for (const b of bab) {
+        const c = cekBab(b.path, b.content);
+        const st = c.catatan.filter((x) => x.startsWith("Struktur") || x.includes("placeholder"));
+        if (c.status === "NO-#" || st.length) qc.push(`${b.path}: ${c.status === "NO-#" ? "baris pertama bukan '# judul'. " : ""}${st.join(" ")}`);
+      }
+      if (!/^PENULIS:/m.test(judulDoc)) qc.push("outline/judul.md belum punya baris 'PENULIS: <nama>' (dipakai di cover & hak cipta).");
+      if (!/^WARNA:\s*#[0-9a-f]{6}/im.test(judulDoc)) qc.push("outline/judul.md belum punya 'WARNA: #RRGGBB' (warna aksen desain).");
+      if (!(await getDoc(p.id, "naskah/blurb.md"))) qc.push("naskah/blurb.md belum ada (untuk sampul belakang).");
+      if (!(await getDoc(p.id, "cover.jpg"))) qc.push("Cover belum dibuat (buat_cover).");
+      for (const lp of ["final/cheatsheet.md", "final/glosarium.md", "final/pustaka.md", "final/penulis.md", "final/cta.md"]) if (!(await getDoc(p.id, lp))) qc.push(`Lampiran ${lp} belum ada (opsional tapi disarankan).`);
+      const qcText = qc.length ? `\n\nQC SIAP JUAL (perbaiki sebelum dijual):\n${qc.map((x) => `- ${x}`).join("\n")}` : "\n\nQC SIAP JUAL: semua lolos.";
       const fs = format ? [format] : ["pdf", "epub", "docx"];
-      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}`).join("\n")}\n(Pengguna harus login di Axelon untuk mengunduh.) Ingatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
+      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}`).join("\n")}\n(Pengguna harus login di Axelon untuk mengunduh.)${qcText}\nIngatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
     },
   );
 

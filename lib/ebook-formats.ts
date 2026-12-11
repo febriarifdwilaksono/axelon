@@ -70,7 +70,7 @@ hr{border:0;border-top:2px solid ${acc};width:20%;margin:1.5em auto}
   const chs = o.chapters.map((c, i) => {
     const t = c.content.match(/^# (.*)$/m)?.[1]?.replace(/\*\*/g, "").trim() || `Bab ${i + 1}`;
     const code = c.path?.match(/C(\d\d)/)?.[1];
-    const label = o.chapters.length === 1 ? "" : code === "00" || /^(pengantar|pendahuluan|sebelum)/i.test(t) ? "PENGANTAR" : code === "99" || /^(penutup|epilog)/i.test(t) ? "PENUTUP" : `BAB ${++no}`;
+    const label = o.chapters.length === 1 ? "" : c.path?.startsWith("final/") ? "LAMPIRAN" : code === "00" || /^(pengantar|pendahuluan|sebelum)/i.test(t) ? "PENGANTAR" : code === "99" || /^(penutup|epilog)/i.test(t) ? "PENUTUP" : `BAB ${++no}`;
     return { id: `bab${String(i + 1).padStart(2, "0")}`, title: t, html: blocksHtml(parseBlocks(c.content), label) };
   });
   const manifest: string[] = [`<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`, `<item id="css" href="style.css" media-type="text/css"/>`, `<item id="judul" href="judul.xhtml" media-type="application/xhtml+xml"/>`];

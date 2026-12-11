@@ -17,6 +17,7 @@ export type PdfOpts = {
   color?: string; // hex aksen
   mode?: "ebook" | "workbook";
   year?: number;
+  edition?: string;
 };
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
@@ -54,7 +55,7 @@ const CALLOUT: Record<string, { label: string; color: RGB }> = {
 };
 export const CALLOUT_KINDS = Object.keys(CALLOUT);
 
-type Tok = { text: string; font: PDFFont; w: number; blank?: boolean; space: number };
+type Tok = { text: string; font: PDFFont; w: number; blank?: boolean; box?: boolean; space: number };
 type Line = { toks: Tok[]; width: number };
 
 export async function buildEbookPdf(o: PdfOpts) {
@@ -99,6 +100,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       for (const p of parts) {
         if (!p) continue;
         if (/^\s+$/.test(p)) { if (toks.length) toks[toks.length - 1].space = 1; continue; }
+        if (p === "☐") { toks.push({ text: p, font, w: size * 0.85, box: true, space: 0 }); continue; }
         const blank = /^_{3,}[.,:;)]*$/.test(p);
         const w = blank ? Math.max(60, p.length * (wb ? 7 : 5)) : font.widthOfTextAtSize(p, size);
         toks.push({ text: p, font, w, blank, space: 0 });
@@ -119,7 +121,8 @@ export async function buildEbookPdf(o: PdfOpts) {
     const sp = F.r.widthOfTextAtSize(" ", size);
     let cx = x;
     for (const t of line.toks) {
-      if (t.blank) {
+      if (t.box) { pg.drawRectangle({ x: cx, y: y - 0.5, width: size * 0.72, height: size * 0.72, borderColor: MUTED, borderWidth: 0.8 }); }
+      else if (t.blank) {
         const tail = t.text.replace(/_+/, "");
         const lw = t.w - (tail ? t.font.widthOfTextAtSize(tail, size) : 0);
         pg.drawLine({ start: { x: cx, y: y - 2 }, end: { x: cx + lw, y: y - 2 }, thickness: 0.6, color: MUTED });
@@ -170,6 +173,7 @@ export async function buildEbookPdf(o: PdfOpts) {
     const yr = o.year ?? new Date().getFullYear();
     const txt = [
       `${o.title}${o.subtitle ? ` · ${o.subtitle}` : ""}`,
+      `Edisi ${o.edition ?? "1.0"} · ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`,
       `© ${yr} ${o.author ?? ""}. Hak cipta dilindungi undang-undang. Dilarang memperbanyak, membagikan, atau menjual ulang sebagian atau seluruh isi ${wb ? "workbook" : "buku"} ini tanpa izin tertulis dari penulis.`,
       "Isi buku ini adalah pengalaman dan pendapat penulis untuk tujuan edukasi. Hasil setiap pembaca bisa berbeda tergantung produk, pasar, dan konsistensi menjalankannya. Penulis tidak menjamin hasil tertentu.",
       "Nama merek, platform, dan produk yang disebut adalah milik pemiliknya masing-masing.",
@@ -200,6 +204,7 @@ export async function buildEbookPdf(o: PdfOpts) {
 
   let chapNo = 0;
   const label = (pathName: string | undefined, title: string) => {
+    if (pathName?.startsWith("final/")) return "LAMPIRAN";
     const code = pathName?.match(/C(\d\d)/)?.[1];
     if (code === "00" || /^(pengantar|pendahuluan|sebelum)/i.test(title)) return "PENGANTAR";
     if (code === "99" || /^(penutup|epilog|langkah berikut)/i.test(title)) return "PENUTUP";
