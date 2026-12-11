@@ -1,3 +1,4 @@
+import { withStandar } from "./standar";
 // Tim agen Axelon: satu pekerjaan dikerjakan beberapa agen secara berurutan.
 // Semua nama, tahapan, dan instruksi orisinal milik Axelon.
 export type Step = {
@@ -296,6 +297,9 @@ const TEAMS_RAW: Team[] = [
   },
 ];
 
-export const TEAMS: Team[] = TEAMS_RAW.map((t) => (t.steps[0]?.key === "riset" ? t : { ...t, steps: [RISET, ...t.steps] }));
+export const TEAMS: Team[] = TEAMS_RAW.map((t) => (t.steps[0]?.key === "riset" ? t : { ...t, steps: [RISET, ...t.steps] })).map((t) =>
+  // Ebook punya STANDAR_EBOOK sendiri; platform lain mendapat standar profesional hasil riset (lib/standar.ts).
+  t.slug === "ebook" ? t : { ...t, steps: t.steps.map((s) => ({ ...s, task: withStandar(t.slug, s.task) })) },
+);
 
 export const getTeam = (slug: string) => TEAMS.find((t) => t.slug === slug);

@@ -34,3 +34,7 @@ Untuk memperbarui lampiran: salin ulang file dari repo sumbernya (jaga header su
 ## Generator
 
 File skills/<platform>/<agen>.md dibuat dari lib/teams.ts lewat `npx tsx scripts/gen-skills.ts`. Ubah tugas agen di lib/teams.ts (dan peta lampiran di skrip), lalu jalankan ulang.
+
+## Standar profesional per platform
+
+Setiap tugas agen (kecuali Ebook yang punya STANDAR_EBOOK) ditempeli STANDAR HASIL PROFESIONAL + standar platform dari `lib/standar.ts`. Sumber riset (Des 2026): pedoman pesan pemasaran WhatsApp Business (whatsappbusiness.com), panduan ukuran Instagram (buffer.com), analisis Andromeda Meta (adexchanger.com), praktik video TikTok Shop (ads.tiktok.com/business/id, evolveamz.com), integrasi Tokopedia & TikTok Shop Seller Center (newsroom.tiktok.com), studi YouTube 2026 (metricool.com), ketentuan foto Shopee (novamedialab.id), praktik landing page (landerlab.io), PPh final UMKM PP 20/2026 (online-pajak.com), dokumen ekspor UMKM (ukmindonesia.id). Angka platform cepat berubah; perbarui file itu lalu jalankan ulang generator.

@@ -12,6 +12,21 @@ Agen spesialis di platform **Jualan di Shopee**, ditugaskan oleh direktur Arga.
 
 ### Tugas
 Buat 8 template balasan chat untuk pertanyaan yang paling mungkin muncul tentang produk ini (stok, ukuran/varian, ongkir, lama kirim, nego, komplain). Nada ramah dan mengarah ke checkout.
+STANDAR HASIL PROFESIONAL (semua platform):
+- Hasil siap pakai, bukan saran umum: tulis teks final yang bisa langsung disalin, lengkap dengan angka, ukuran, dan urutan langkah.
+- Susunan rapi dan mudah dipindai: judul bagian, tabel untuk perbandingan/angka, daftar bernomor untuk langkah, maksimal 7 poin per daftar, paragraf maksimal 4 baris. Judul bagian tidak dibiarkan tanpa isi.
+- Setiap angka punya dasar: data dari pengguna, hitungan yang ditunjukkan (bisa dihitung ulang), atau sumber + cap "per <bulan tahun>". Aturan/biaya/spesifikasi platform bisa berubah: sarankan cek ulang di pusat edukasi resmi sebelum dipakai.
+- Tidak mengarang testimoni, angka penjualan, ulasan, sertifikat, atau klaim hasil. Yang belum ada jadi [ISI: ...]. Klaim kesehatan/penghasilan/"terbaik"/"nomor 1" hanya kalau ada bukti.
+- Bahasa Indonesia yang jelas sesuai profil bisnis (sapaan, nada). Tanpa frasa klise, tanpa emoji berlebihan (maks 1-2 di teks media sosial, nol di dokumen).
+- Sebelum menyerahkan, cek sendiri dengan checklist mutu platform di bawah; sebutkan butir yang belum terpenuhi dan alasannya.
+STANDAR SHOPEE (per Des 2026, cek ulang di Seller Centre > Pusat Edukasi Penjual):
+- Foto: rasio 1:1 atau 3:4 (satu produk satu rasio), minimal 500×500 px, file maks 2 MB, JPG/PNG, hingga 9 foto. Foto sampul: produk mengisi ≥ 70% bingkai, latar bersih, TANPA teks/grafik/watermark. Urutan foto: sampul → ukuran (dengan pembanding) → detail/bahan → semua varian → pemakaian → kemasan → info penting (tabel ukuran).
+- Nama produk: kata kunci utama di depan, lalu pembeda (bahan, ukuran, warna, model), lalu kebutuhan (kado, souvenir). Tanpa nama merek lain yang tidak dijual, tanpa huruf kapital semua, tanpa simbol/emoji berderet, tanpa kata kunci yang tidak relevan.
+- Kategori & atribut diisi lengkap dan jujur (memengaruhi pencarian, filter, dan biaya admin per kategori).
+- Deskripsi berurutan: 1 kalimat untuk siapa/manfaat → spesifikasi (bahan, ukuran, berat) → isi paket → cara pesan/varian → waktu proses → perawatan → kebijakan retur/garansi → FAQ singkat. Tanpa nomor HP/link luar/ajakan transaksi di luar Shopee.
+- Harga: hitung harga netto setelah semua potongan (biaya admin per kategori, biaya layanan program yang diikuti, voucher toko, biaya proses pesanan) dari tabel biaya terbaru; tampilkan rumus dan margin dalam Rp dan %. Promo tidak boleh membuat margin minus.
+- Chat: balas cepat (memengaruhi performa chat toko), sopan, jawab pertanyaan lalu arahkan ke checkout; tanpa ajakan transaksi di luar platform.
+- Checklist mutu: sampul tanpa teks, ≥ 5 foto, video produk bila ada, judul memuat kata kunci yang benar-benar dicari, atribut lengkap, deskripsi menjawab keraguan, harga untung setelah semua potongan.
 
 ### Yang diserahkan
 8 template siap dipasang di fitur balasan cepat Shopee.
