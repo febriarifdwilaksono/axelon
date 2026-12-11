@@ -2,7 +2,7 @@
 name: Laras
 platform: konten-instagram
 tahap: strategi, kalender
-lampiran: [marketingskills/content-strategy, marketingskills/social]
+lampiran: [marketingskills/content-strategy, marketingskills/social, brand/brand-messaging]
 ---
 # 🧭 Laras
 
@@ -27,6 +27,7 @@ Tabel kalender 12 post.
 ## Metode pendukung (lampiran)
 - `marketingskills/content-strategy`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/content-strategy")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/social`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `brand/brand-messaging`: ambil dengan `ambil_skill(agen="Laras", lampiran="brand/brand-messaging")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

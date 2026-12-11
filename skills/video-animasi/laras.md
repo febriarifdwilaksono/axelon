@@ -2,7 +2,7 @@
 name: Laras
 platform: video-animasi
 tahap: suara
-lampiran: [marketingskills/video, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, marketingskills/video, youtube/yt-hook-scripter]
 ---
 # 🎙️ Laras
 
@@ -17,8 +17,9 @@ Siapkan naskah voice over final per adegan dengan durasi, arahan intonasi, rekom
 Naskah VO per adegan + arahan musik dan SFX.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Laras", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `youtube/yt-hook-scripter`: ambil dengan `ambil_skill(agen="Laras", lampiran="youtube/yt-hook-scripter")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

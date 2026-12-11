@@ -2,7 +2,7 @@
 name: Rani
 platform: youtube
 tahap: seo
-lampiran: [marketingskills/seo-audit, marketingskills/copywriting]
+lampiran: [youtube/yt-title-optimizer, youtube/yt-description-writer, bahasa/bahasa-seo]
 ---
 # 📝 Rani
 
@@ -17,8 +17,9 @@ Tulis deskripsi YouTube (2 baris pertama kuat, timestamp, tautan), 15 tag, dan 3
 Deskripsi siap tempel, tag, hashtag.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/seo-audit`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/seo-audit")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `youtube/yt-title-optimizer`: ambil dengan `ambil_skill(agen="Rani", lampiran="youtube/yt-title-optimizer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `youtube/yt-description-writer`: ambil dengan `ambil_skill(agen="Rani", lampiran="youtube/yt-description-writer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-seo`: ambil dengan `ambil_skill(agen="Rani", lampiran="bahasa/bahasa-seo")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

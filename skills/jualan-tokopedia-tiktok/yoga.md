@@ -2,7 +2,7 @@
 name: Yoga
 platform: jualan-tokopedia-tiktok
 tahap: video
-lampiran: [marketingskills/video, marketingskills/social]
+lampiran: [marketingskills/video, ecommerce/tiktok-shop-content-strategy, ads/tiktok-creative-specs]
 ---
 # 🎬 Yoga
 
@@ -18,7 +18,8 @@ Tulis 3 naskah video TikTok Shop 15-30 detik dengan hook 3 detik, adegan per det
 
 ## Metode pendukung (lampiran)
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/social`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/tiktok-shop-content-strategy`: ambil dengan `ambil_skill(agen="Yoga", lampiran="ecommerce/tiktok-shop-content-strategy")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/tiktok-creative-specs`: ambil dengan `ambil_skill(agen="Yoga", lampiran="ads/tiktok-creative-specs")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

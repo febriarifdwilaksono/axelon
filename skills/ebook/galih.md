@@ -2,7 +2,7 @@
 name: Galih
 platform: ebook
 tahap: outline, wawancara
-lampiran: [marketingskills/lead-magnets, marketingskills/product-marketing, marketingskills/customer-research]
+lampiran: [marketingskills/lead-magnets, marketingskills/product-marketing, bahasa/bahasa-inti, marketingskills/customer-research]
 ---
 # 🗺️ Galih
 
@@ -27,6 +27,7 @@ docs/pakar.md + docs/klaim.md (atau catatan lewati).
 ## Metode pendukung (lampiran)
 - `marketingskills/lead-magnets`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/lead-magnets")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Galih", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

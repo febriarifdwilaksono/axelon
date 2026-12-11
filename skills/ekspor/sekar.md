@@ -2,7 +2,7 @@
 name: Sekar
 platform: ekspor
 tahap: riset, dokumen
-lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling]
+lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling, ecommerce/cross-border-ecommerce]
 ---
 # 🔎 Sekar
 
@@ -27,6 +27,7 @@ Checklist dokumen berurutan.
 ## Metode pendukung (lampiran)
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Sekar", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/competitor-profiling`: ambil dengan `ambil_skill(agen="Sekar", lampiran="marketingskills/competitor-profiling")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/cross-border-ecommerce`: ambil dengan `ambil_skill(agen="Sekar", lampiran="ecommerce/cross-border-ecommerce")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

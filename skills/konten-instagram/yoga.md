@@ -2,7 +2,7 @@
 name: Yoga
 platform: konten-instagram
 tahap: reels
-lampiran: [marketingskills/video, marketingskills/social]
+lampiran: [marketingskills/video, marketingskills/social, bahasa/bahasa-inti]
 ---
 # 🎬 Yoga
 
@@ -19,6 +19,7 @@ Naskah Reels per adegan.
 ## Metode pendukung (lampiran)
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/social`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Yoga", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

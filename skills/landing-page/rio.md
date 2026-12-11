@@ -23,6 +23,7 @@ Kode HTML satu file siap upload.
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
 - [GrapesJS/grapesjs](https://github.com/GrapesJS/grapesjs) (BSD-3): editor halaman drag-and-drop untuk merapikan landing page
+- [markmead/hyperui](https://github.com/markmead/hyperui) (MIT): blok section Tailwind siap pakai untuk landing page
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

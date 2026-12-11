@@ -2,7 +2,7 @@
 name: Raka
 platform: iklan-meta
 tahap: struktur, evaluasi
-lampiran: [marketingskills/ads, marketingskills/cro]
+lampiran: [marketingskills/ads, ads/meta-audit, ads/budget-allocation, ads/benchmarks, marketingskills/cro]
 ---
 # 🧱 Raka
 
@@ -26,6 +26,9 @@ Checklist evaluasi harian dan mingguan.
 
 ## Metode pendukung (lampiran)
 - `marketingskills/ads`: ambil dengan `ambil_skill(agen="Raka", lampiran="marketingskills/ads")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/meta-audit`: ambil dengan `ambil_skill(agen="Raka", lampiran="ads/meta-audit")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/budget-allocation`: ambil dengan `ambil_skill(agen="Raka", lampiran="ads/budget-allocation")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/benchmarks`: ambil dengan `ambil_skill(agen="Raka", lampiran="ads/benchmarks")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/cro`: ambil dengan `ambil_skill(agen="Raka", lampiran="marketingskills/cro")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

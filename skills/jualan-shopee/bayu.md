@@ -2,7 +2,7 @@
 name: Bayu
 platform: jualan-shopee
 tahap: promo
-lampiran: [marketingskills/pricing, marketingskills/offers, marketingskills/marketing-psychology]
+lampiran: [ecommerce/tiktok-shop-promotions, marketingskills/pricing, marketingskills/offers, marketingskills/marketing-psychology]
 ---
 # 🎟️ Bayu
 
@@ -17,6 +17,7 @@ Susun rencana promo 2 minggu pertama: voucher toko, diskon, bundling, dan jadwal
 Kalender promo 14 hari dengan angka diskon dan alasan singkat.
 
 ## Metode pendukung (lampiran)
+- `ecommerce/tiktok-shop-promotions`: ambil dengan `ambil_skill(agen="Bayu", lampiran="ecommerce/tiktok-shop-promotions")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/pricing`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/pricing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/offers`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/offers")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/marketing-psychology`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/marketing-psychology")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.

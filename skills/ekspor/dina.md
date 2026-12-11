@@ -21,7 +21,7 @@ Tabel harga EXW/FOB/CIF + MOQ.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
-- (tidak ada)
+- [Lukus6/zero-to-trade](https://github.com/Lukus6/zero-to-trade) (MIT): kalkulator harga ekspor EXW→FOB→CFR→CIF dan proforma invoice (ada README bahasa Indonesia)
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

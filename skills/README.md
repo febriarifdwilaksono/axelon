@@ -18,5 +18,11 @@ File lampiran ada di `_lib/`, disalin apa adanya dengan header sumber dan lisens
 | `_lib/marketingskills/` | https://github.com/coreyhaines31/marketingskills | MIT (LICENSE di folder) |
 | `_lib/humanizer/` | https://github.com/blader/humanizer | MIT (LICENSE di folder) |
 | `_lib/anthropic/` | https://github.com/anthropics/skills (canvas-design, frontend-design) | Apache-2.0 (LICENSE.txt di folder) |
+| `_lib/bahasa/` | https://github.com/alvinindra/bahasa-skills (aturan menulis bahasa Indonesia anti "AI slop") | MIT |
+| `_lib/ecommerce/` | https://github.com/nexscope-ai/eCommerce-Skills | MIT |
+| `_lib/ads/` | https://github.com/AgriciDaniel/claude-ads (berkas references Meta/TikTok/budget) | MIT |
+| `_lib/brand/` | https://github.com/arnabbagxd/Brand-building-skills | MIT |
+| `_lib/anthropic-kwp/` | https://github.com/anthropics/knowledge-work-plugins (finance, small-business, sales, marketing) | Apache-2.0 |
+| `_lib/youtube/` | https://github.com/sergebulaev/youtube-skills | MIT |
 
 Untuk memperbarui lampiran: salin ulang file dari repo sumbernya (jaga header sumber), jangan ubah isinya; penyesuaian ke bahasa Indonesia/UMKM ditulis di skill agen, bukan di lampiran. Repo alat (ComfyUI, Kdenlive, Whisper, Beancount, dst.) hanya dirujuk dengan tautan, tidak disalin, karena sebagian berlisensi GPL/AGPL.

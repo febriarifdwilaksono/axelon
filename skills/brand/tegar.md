@@ -2,7 +2,7 @@
 name: Tegar
 platform: brand
 tahap: posisi
-lampiran: [marketingskills/product-marketing, marketingskills/competitor-profiling]
+lampiran: [brand/brand-positioning, brand/brand-messaging, marketingskills/product-marketing]
 ---
 # 🎯 Tegar
 
@@ -17,8 +17,9 @@ Rumuskan positioning: untuk siapa, masalah apa, beda dari pesaing apa, dan janji
 Pernyataan positioning + alasan.
 
 ## Metode pendukung (lampiran)
+- `brand/brand-positioning`: ambil dengan `ambil_skill(agen="Tegar", lampiran="brand/brand-positioning")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `brand/brand-messaging`: ambil dengan `ambil_skill(agen="Tegar", lampiran="brand/brand-messaging")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Tegar", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/competitor-profiling`: ambil dengan `ambil_skill(agen="Tegar", lampiran="marketingskills/competitor-profiling")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

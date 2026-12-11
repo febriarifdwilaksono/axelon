@@ -2,7 +2,7 @@
 name: Sari
 platform: landing-page
 tahap: copy
-lampiran: [marketingskills/copywriting, marketingskills/copy-editing]
+lampiran: [bahasa/bahasa-inti, bahasa/bahasa-marketing, bahasa/bahasa-website, marketingskills/copywriting]
 ---
 # ✍️ Sari
 
@@ -17,8 +17,10 @@ Tulis semua teks per bagian sesuai kerangka. Bukti/testimoni yang belum ada paka
 Copy lengkap per bagian.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-marketing`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-website`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-website")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copy-editing`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/copy-editing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

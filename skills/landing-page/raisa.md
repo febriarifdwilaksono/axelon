@@ -2,7 +2,7 @@
 name: Raisa
 platform: landing-page
 tahap: struktur
-lampiran: [marketingskills/cro, marketingskills/product-marketing]
+lampiran: [marketingskills/cro, ecommerce/ecommerce-landing-page, marketingskills/product-marketing]
 ---
 # 🧭 Raisa
 
@@ -18,6 +18,7 @@ Kerangka halaman per bagian + tawaran.
 
 ## Metode pendukung (lampiran)
 - `marketingskills/cro`: ambil dengan `ambil_skill(agen="Raisa", lampiran="marketingskills/cro")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/ecommerce-landing-page`: ambil dengan `ambil_skill(agen="Raisa", lampiran="ecommerce/ecommerce-landing-page")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Raisa", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

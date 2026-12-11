@@ -2,7 +2,7 @@
 name: Rani
 platform: jualan-shopee
 tahap: listing
-lampiran: [marketingskills/copywriting, marketingskills/seo-audit]
+lampiran: [bahasa/bahasa-inti, bahasa/bahasa-marketing, ecommerce/product-description-generator, ecommerce/product-page-seo, marketingskills/copywriting]
 ---
 # 📝 Rani
 
@@ -17,8 +17,11 @@ Tulis 3 opsi judul produk (maks 120 karakter, kata kunci di depan) dan 1 deskrip
 3 judul, 1 deskripsi siap tempel, daftar variasi yang disarankan.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Rani", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-marketing`: ambil dengan `ambil_skill(agen="Rani", lampiran="bahasa/bahasa-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/product-description-generator`: ambil dengan `ambil_skill(agen="Rani", lampiran="ecommerce/product-description-generator")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/product-page-seo`: ambil dengan `ambil_skill(agen="Rani", lampiran="ecommerce/product-page-seo")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/seo-audit`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/seo-audit")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

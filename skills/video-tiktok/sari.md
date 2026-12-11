@@ -2,7 +2,7 @@
 name: Sari
 platform: video-tiktok
 tahap: upload
-lampiran: [marketingskills/social]
+lampiran: [bahasa/bahasa-inti, marketingskills/social]
 ---
 # ✍️ Sari
 
@@ -17,6 +17,7 @@ Tulis caption dan hashtag untuk 3 video, plus jadwal upload yang disarankan dala
 3 caption + jadwal upload.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/social`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

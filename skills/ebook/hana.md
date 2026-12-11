@@ -2,7 +2,7 @@
 name: Hana
 platform: ebook
 tahap: sampel, naskah
-lampiran: [humanizer/humanizer, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, humanizer/humanizer, marketingskills/copywriting]
 ---
 # ✍️ Hana
 
@@ -35,6 +35,7 @@ ATURAN MENULIS:
 Semua bab + blurb + catatan revisi, lolos cek_naskah.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Hana", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `humanizer/humanizer`: ambil dengan `ambil_skill(agen="Hana", lampiran="humanizer/humanizer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Hana", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

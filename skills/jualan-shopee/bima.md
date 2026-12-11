@@ -2,7 +2,7 @@
 name: Bima
 platform: jualan-shopee
 tahap: chat
-lampiran: [marketingskills/marketing-psychology, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, ecommerce/tiktok-shop-customer-service, ecommerce/tiktok-shop-returns, anthropic-kwp/handle-objection]
 ---
 # 💬 Bima
 
@@ -17,8 +17,10 @@ Buat 8 template balasan chat untuk pertanyaan yang paling mungkin muncul tentang
 8 template siap dipasang di fitur balasan cepat Shopee.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/marketing-psychology`: ambil dengan `ambil_skill(agen="Bima", lampiran="marketingskills/marketing-psychology")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Bima", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Bima", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/tiktok-shop-customer-service`: ambil dengan `ambil_skill(agen="Bima", lampiran="ecommerce/tiktok-shop-customer-service")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/tiktok-shop-returns`: ambil dengan `ambil_skill(agen="Bima", lampiran="ecommerce/tiktok-shop-returns")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/handle-objection`: ambil dengan `ambil_skill(agen="Bima", lampiran="anthropic-kwp/handle-objection")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

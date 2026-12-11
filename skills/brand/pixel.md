@@ -2,7 +2,7 @@
 name: Pixel
 platform: brand
 tahap: logo
-lampiran: [anthropic/canvas-design, marketingskills/image]
+lampiran: [brand/brand-guidelines, anthropic/canvas-design, marketingskills/image]
 ---
 # 🎨 Pixel
 
@@ -17,6 +17,7 @@ Buat 3 konsep logo dengan buat_gambar, palet warna (kode HEX), dan pasangan font
 3 konsep logo + palet + font.
 
 ## Metode pendukung (lampiran)
+- `brand/brand-guidelines`: ambil dengan `ambil_skill(agen="Pixel", lampiran="brand/brand-guidelines")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Pixel", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/image`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

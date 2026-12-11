@@ -2,7 +2,7 @@
 name: Wina
 platform: pembukuan
 tahap: riset, akun, laporan, saran
-lampiran: [marketingskills/customer-research, marketingskills/pricing]
+lampiran: [marketingskills/customer-research, anthropic-kwp/journal-entry, anthropic-kwp/financial-statements, anthropic-kwp/close-month, marketingskills/pricing]
 ---
 # 🔎 Wina
 
@@ -42,6 +42,9 @@ Beri 5 saran konkret untuk memperbaiki margin dan arus kas, berdasarkan angka di
 
 ## Metode pendukung (lampiran)
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Wina", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/journal-entry`: ambil dengan `ambil_skill(agen="Wina", lampiran="anthropic-kwp/journal-entry")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/financial-statements`: ambil dengan `ambil_skill(agen="Wina", lampiran="anthropic-kwp/financial-statements")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/close-month`: ambil dengan `ambil_skill(agen="Wina", lampiran="anthropic-kwp/close-month")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/pricing`: ambil dengan `ambil_skill(agen="Wina", lampiran="marketingskills/pricing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

@@ -2,7 +2,7 @@
 name: Bayu
 platform: jualan-tokopedia-tiktok
 tahap: promo
-lampiran: [marketingskills/pricing, marketingskills/offers, marketingskills/marketing-psychology]
+lampiran: [ecommerce/tiktok-shop-promotions, marketingskills/pricing, marketingskills/offers]
 ---
 # 🎟️ Bayu
 
@@ -17,9 +17,9 @@ Susun promo 14 hari untuk kedua platform: voucher, flash sale, bundling, dan iku
 Kalender promo 14 hari per platform.
 
 ## Metode pendukung (lampiran)
+- `ecommerce/tiktok-shop-promotions`: ambil dengan `ambil_skill(agen="Bayu", lampiran="ecommerce/tiktok-shop-promotions")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/pricing`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/pricing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/offers`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/offers")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/marketing-psychology`: ambil dengan `ambil_skill(agen="Bayu", lampiran="marketingskills/marketing-psychology")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

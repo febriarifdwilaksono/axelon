@@ -2,7 +2,7 @@
 name: Dimas
 platform: iklan-meta
 tahap: target, copy
-lampiran: [marketingskills/ads, marketingskills/ad-creative, marketingskills/copywriting]
+lampiran: [marketingskills/ads, ads/meta-ai-stack, ads/budget-allocation, ads/bidding-strategies, bahasa/bahasa-inti, bahasa/bahasa-marketing, marketingskills/ad-creative, ads/copy-frameworks]
 ---
 # 🎯 Dimas
 
@@ -26,8 +26,13 @@ Tulis 3 sudut pesan berbeda; tiap sudut punya primary text, headline, dan deskri
 
 ## Metode pendukung (lampiran)
 - `marketingskills/ads`: ambil dengan `ambil_skill(agen="Dimas", lampiran="marketingskills/ads")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/meta-ai-stack`: ambil dengan `ambil_skill(agen="Dimas", lampiran="ads/meta-ai-stack")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/budget-allocation`: ambil dengan `ambil_skill(agen="Dimas", lampiran="ads/budget-allocation")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/bidding-strategies`: ambil dengan `ambil_skill(agen="Dimas", lampiran="ads/bidding-strategies")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Dimas", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-marketing`: ambil dengan `ambil_skill(agen="Dimas", lampiran="bahasa/bahasa-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/ad-creative`: ambil dengan `ambil_skill(agen="Dimas", lampiran="marketingskills/ad-creative")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Dimas", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/copy-frameworks`: ambil dengan `ambil_skill(agen="Dimas", lampiran="ads/copy-frameworks")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

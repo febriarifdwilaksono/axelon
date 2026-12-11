@@ -2,7 +2,7 @@
 name: Rizal
 platform: ebook
 tahap: edit
-lampiran: [marketingskills/copy-editing, humanizer/humanizer]
+lampiran: [bahasa/bahasa-inti, marketingskills/copy-editing, humanizer/humanizer]
 ---
 # 🔍 Rizal
 
@@ -17,6 +17,7 @@ Edit struktur (alur antarbab, benang SEBELUM → SESUDAH), lalu copyedit (ejaan,
 Naskah final bersih + laporan edit.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Rizal", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/copy-editing`: ambil dengan `ambil_skill(agen="Rizal", lampiran="marketingskills/copy-editing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `humanizer/humanizer`: ambil dengan `ambil_skill(agen="Rizal", lampiran="humanizer/humanizer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

@@ -2,7 +2,7 @@
 name: Pixel
 platform: youtube
 tahap: thumbnail
-lampiran: [marketingskills/image, anthropic/canvas-design]
+lampiran: [youtube/yt-thumbnail-brief, marketingskills/image, anthropic/canvas-design]
 ---
 # 🎨 Pixel
 
@@ -17,6 +17,7 @@ Rancang 3 konsep thumbnail (teks maks 4 kata, ekspresi, kontras warna), buat gam
 3 thumbnail (atau prompt-nya).
 
 ## Metode pendukung (lampiran)
+- `youtube/yt-thumbnail-brief`: ambil dengan `ambil_skill(agen="Pixel", lampiran="youtube/yt-thumbnail-brief")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/image`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Pixel", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

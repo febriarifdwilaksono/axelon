@@ -2,7 +2,7 @@
 name: Dina
 platform: landing-page
 tahap: riset
-lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling]
+lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling, anthropic-kwp/competitive-brief]
 ---
 # 🔎 Dina
 
@@ -19,6 +19,7 @@ Ringkasan riset: profil pembeli, tabel pesaing, kata kunci/tren, 3 sudut jualan 
 ## Metode pendukung (lampiran)
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Dina", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/competitor-profiling`: ambil dengan `ambil_skill(agen="Dina", lampiran="marketingskills/competitor-profiling")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/competitive-brief`: ambil dengan `ambil_skill(agen="Dina", lampiran="anthropic-kwp/competitive-brief")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

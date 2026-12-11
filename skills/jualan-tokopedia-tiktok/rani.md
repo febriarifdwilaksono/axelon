@@ -2,7 +2,7 @@
 name: Rani
 platform: jualan-tokopedia-tiktok
 tahap: listing
-lampiran: [marketingskills/copywriting, marketingskills/seo-audit]
+lampiran: [bahasa/bahasa-inti, bahasa/bahasa-marketing, ecommerce/product-description-generator, ecommerce/product-page-seo]
 ---
 # 📝 Rani
 
@@ -17,8 +17,10 @@ Tulis judul dan deskripsi untuk Tokopedia (lebih lengkap, kata kunci di depan) d
 Judul + deskripsi Tokopedia, judul + deskripsi TikTok Shop, daftar varian.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/seo-audit`: ambil dengan `ambil_skill(agen="Rani", lampiran="marketingskills/seo-audit")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Rani", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-marketing`: ambil dengan `ambil_skill(agen="Rani", lampiran="bahasa/bahasa-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/product-description-generator`: ambil dengan `ambil_skill(agen="Rani", lampiran="ecommerce/product-description-generator")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/product-page-seo`: ambil dengan `ambil_skill(agen="Rani", lampiran="ecommerce/product-page-seo")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

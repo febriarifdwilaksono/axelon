@@ -2,7 +2,7 @@
 name: Rizal
 platform: pembukuan
 tahap: template
-lampiran: []
+lampiran: [anthropic-kwp/journal-entry]
 ---
 # 📊 Rizal
 
@@ -17,7 +17,7 @@ Buat template tabel harian/bulanan (kolom dan contoh isi) yang bisa disalin ke G
 Template tabel + rumus.
 
 ## Metode pendukung (lampiran)
-- (tidak ada lampiran khusus)
+- `anthropic-kwp/journal-entry`: ambil dengan `ambil_skill(agen="Rizal", lampiran="anthropic-kwp/journal-entry")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

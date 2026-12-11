@@ -2,7 +2,7 @@
 name: Wulan
 platform: youtube
 tahap: naskah
-lampiran: [marketingskills/video, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, youtube/yt-hook-scripter, marketingskills/video]
 ---
 # 📖 Wulan
 
@@ -17,8 +17,9 @@ Tulis naskah video terpilih: hook 15 detik pertama, isi per segmen dengan poin v
 Naskah per segmen dengan durasi dan arahan visual.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Wulan", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `youtube/yt-hook-scripter`: ambil dengan `ambil_skill(agen="Wulan", lampiran="youtube/yt-hook-scripter")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Wulan", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Wulan", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

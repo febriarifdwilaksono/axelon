@@ -2,7 +2,7 @@
 name: Bima
 platform: wa-broadcast
 tahap: balas
-lampiran: [marketingskills/marketing-psychology, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, ecommerce/tiktok-shop-customer-service, anthropic-kwp/handle-objection]
 ---
 # 💬 Bima
 
@@ -17,8 +17,9 @@ Buat 10 template balas cepat dengan shortcut (/harga, /ongkir, /stok, /cara-orde
 10 template balas cepat beserta shortcut-nya.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/marketing-psychology`: ambil dengan `ambil_skill(agen="Bima", lampiran="marketingskills/marketing-psychology")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Bima", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Bima", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/tiktok-shop-customer-service`: ambil dengan `ambil_skill(agen="Bima", lampiran="ecommerce/tiktok-shop-customer-service")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `anthropic-kwp/handle-objection`: ambil dengan `ambil_skill(agen="Bima", lampiran="anthropic-kwp/handle-objection")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

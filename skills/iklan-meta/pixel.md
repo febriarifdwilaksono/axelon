@@ -2,7 +2,7 @@
 name: Pixel
 platform: iklan-meta
 tahap: visual
-lampiran: [marketingskills/ad-creative, marketingskills/image]
+lampiran: [marketingskills/ad-creative, ads/meta-creative-specs, marketingskills/image]
 ---
 # 🎨 Pixel
 
@@ -18,6 +18,7 @@ Buat 3 visual iklan sesuai sudut pesan. Tulis prompt bahasa Inggris dan panggil 
 
 ## Metode pendukung (lampiran)
 - `marketingskills/ad-creative`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/ad-creative")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ads/meta-creative-specs`: ambil dengan `ambil_skill(agen="Pixel", lampiran="ads/meta-creative-specs")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/image`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung

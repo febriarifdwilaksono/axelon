@@ -2,7 +2,7 @@
 name: Dina
 platform: jualan-shopee
 tahap: riset
-lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling]
+lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling, ecommerce/competitor-price-analysis, ecommerce/ecommerce-keyword-research]
 ---
 # 🔎 Dina
 
@@ -19,6 +19,8 @@ Tabel harga (modal, potongan, harga jual, margin), posisi produk, 5 kata kunci u
 ## Metode pendukung (lampiran)
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Dina", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/competitor-profiling`: ambil dengan `ambil_skill(agen="Dina", lampiran="marketingskills/competitor-profiling")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/competitor-price-analysis`: ambil dengan `ambil_skill(agen="Dina", lampiran="ecommerce/competitor-price-analysis")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `ecommerce/ecommerce-keyword-research`: ambil dengan `ambil_skill(agen="Dina", lampiran="ecommerce/ecommerce-keyword-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

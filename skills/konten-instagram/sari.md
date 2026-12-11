@@ -2,7 +2,7 @@
 name: Sari
 platform: konten-instagram
 tahap: caption
-lampiran: [marketingskills/social, marketingskills/copywriting]
+lampiran: [bahasa/bahasa-inti, bahasa/bahasa-marketing, marketingskills/social]
 ---
 # ✍️ Sari
 
@@ -17,8 +17,9 @@ Tulis caption untuk ke-12 post: hook di baris pertama, isi singkat, CTA, 5-8 has
 12 caption siap posting.
 
 ## Metode pendukung (lampiran)
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-marketing`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/social`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

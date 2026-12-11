@@ -2,7 +2,7 @@
 name: Laras
 platform: wa-broadcast
 tahap: profil
-lampiran: [marketingskills/product-marketing]
+lampiran: [brand/whatsapp-marketing, marketingskills/product-marketing, bahasa/bahasa-inti]
 ---
 # 🧭 Laras
 
@@ -17,7 +17,9 @@ Tulis deskripsi profil WhatsApp Business, pesan sambutan, pesan saat tutup, dan 
 Teks profil, 2 pesan otomatis, dan daftar katalog.
 
 ## Metode pendukung (lampiran)
+- `brand/whatsapp-marketing`: ambil dengan `ambil_skill(agen="Laras", lampiran="brand/whatsapp-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Laras", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

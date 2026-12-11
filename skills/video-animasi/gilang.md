@@ -2,7 +2,7 @@
 name: Gilang
 platform: video-animasi
 tahap: storyboard, panel
-lampiran: [marketingskills/video, marketingskills/image, anthropic/canvas-design]
+lampiran: [marketingskills/video, bahasa/bahasa-inti, marketingskills/image, anthropic/canvas-design]
 ---
 # 🗂️ Gilang
 
@@ -26,6 +26,7 @@ Gambar panel per adegan (atau prompt-nya) berurutan.
 
 ## Metode pendukung (lampiran)
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Gilang", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Gilang", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/image`: ambil dengan `ambil_skill(agen="Gilang", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Gilang", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

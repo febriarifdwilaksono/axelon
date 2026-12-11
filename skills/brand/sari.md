@@ -2,7 +2,7 @@
 name: Sari
 platform: brand
 tahap: nama
-lampiran: [marketingskills/copywriting, marketingskills/product-marketing]
+lampiran: [brand/brand-naming, bahasa/bahasa-inti]
 ---
 # ✍️ Sari
 
@@ -17,8 +17,8 @@ Usulkan 10 nama (cek kesan dan mudah diucap) dan 5 tagline. Ingatkan pengguna ce
 10 nama, 5 tagline, 3 rekomendasi.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/copywriting`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/copywriting")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Sari", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `brand/brand-naming`: ambil dengan `ambil_skill(agen="Sari", lampiran="brand/brand-naming")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Sari", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

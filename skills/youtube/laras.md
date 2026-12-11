@@ -2,7 +2,7 @@
 name: Laras
 platform: youtube
 tahap: shorts
-lampiran: [marketingskills/video, marketingskills/social]
+lampiran: [youtube/yt-repurposer, marketingskills/video, marketingskills/social]
 ---
 # ✂️ Laras
 
@@ -17,6 +17,7 @@ Pilih 3 potongan dari naskah untuk Shorts (detik ke berapa, hook, teks layar) da
 3 rencana Shorts + jadwal.
 
 ## Metode pendukung (lampiran)
+- `youtube/yt-repurposer`: ambil dengan `ambil_skill(agen="Laras", lampiran="youtube/yt-repurposer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/video`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/social`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/social")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
