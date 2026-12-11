@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
 import { TEAMS } from "@/lib/teams";
+import { PlatformCover } from "@/components/platform-cover";
 
 export const metadata = { title: "Platform AI" };
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
           const agents = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());
           return (
             <div key={t.slug} className={`card flex flex-col p-5 ${locked ? "opacity-85" : ""}`}>
+              <PlatformCover team={t} className="-mx-1 -mt-1 mb-4 h-40" />
               <div className="flex items-start gap-3">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-2xl">{t.emoji}</span>
                 <div className="min-w-0 flex-1">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TEAMS } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
+import { PlatformCover } from "@/components/platform-cover";
 
 export const metadata = {
   title: "Platform AI",
@@ -22,6 +23,7 @@ export default function TimPage() {
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {TEAMS.map((t) => (
           <div key={t.slug} className="card flex flex-col p-6">
+            <PlatformCover team={t} className="-mx-1 -mt-1 mb-5 h-44" />
             <div className="flex items-start gap-3">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">{t.emoji}</span>
               <div>

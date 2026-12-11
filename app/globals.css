@@ -22,3 +22,12 @@ body { font-family: var(--font-sans); }
 @utility label { @apply mb-1.5 block text-sm text-mute; }
 .grad-text { background: linear-gradient(90deg, #a78bfa, #22d3ee 60%, #b6f35c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .glow { background: radial-gradient(60% 50% at 50% 0%, rgba(124,92,255,.35), transparent 70%); }
+
+/* Animasi sampul Platform AI */
+@keyframes kenburns { 0% { transform: scale(1.02) translate(0, 0); } 50% { transform: scale(1.1) translate(-1.5%, -1%); } 100% { transform: scale(1.02) translate(0, 0); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+.cover-kenburns { animation: kenburns 18s ease-in-out infinite; }
+.cover-float { animation: floaty 4s ease-in-out infinite; }
+.cover-shine { background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.12) 50%, transparent 65%); animation: shine 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cover-kenburns, .cover-float, .cover-shine { animation: none; } }
