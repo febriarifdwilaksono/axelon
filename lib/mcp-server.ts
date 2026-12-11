@@ -327,7 +327,7 @@ export function buildServer(userId: string, platform?: string) {
         const st = c.catatan.filter((x) => x.startsWith("Struktur") || x.includes("placeholder"));
         if (c.status === "NO-#" || st.length) qc.push(`${b.path}: ${c.status === "NO-#" ? "baris pertama bukan '# judul'. " : ""}${st.join(" ")}`);
       }
-      if (!/^PENULIS:\s*\S/m.test(judulDoc)) qc.push("WAJIB: nama penulis belum dikonfirmasi pengguna. Tanyakan lalu tulis 'PENULIS: <nama>' di outline/judul.md (dipakai di cover & hak cipta); tanpa ini cover memakai nama akun.");
+      if (!/^PENULIS:\s*\S/m.test(judulDoc)) qc.unshift("QC MERAH (jangan dijual/diserahkan): nama penulis belum dikonfirmasi pengguna; cover & hak cipta masih '[NAMA PENULIS]'. Tanyakan lalu tulis 'PENULIS: <nama>' di outline/judul.md (dipakai di cover & hak cipta); tanpa ini cover memakai nama akun.");
       if (!/^WARNA:\s*#[0-9a-f]{6}/im.test(judulDoc)) qc.push("outline/judul.md belum punya 'WARNA: #RRGGBB' (warna aksen desain).");
       if (!(await getDoc(p.id, "naskah/blurb.md"))) qc.push("naskah/blurb.md belum ada (untuk sampul belakang).");
       if (!(await getDoc(p.id, "cover.jpg"))) qc.push("Cover belum dibuat (buat_cover).");
@@ -335,7 +335,7 @@ export function buildServer(userId: string, platform?: string) {
       // QC tata letak: rakit PDF di server dan hitung sub-bab yang terpotong antarhalaman (target 0).
       let tataLetak = "";
       try {
-        const r = await ebookOpts(p, (await getUserById(userId))?.name ?? "Penulis");
+        const r = await ebookOpts(p, "[NAMA PENULIS]");
         if (!("error" in r)) {
           let rep: LayoutReport | undefined;
           const buf = await buildEbookPdf({ ...r.opts, mode: r.mode, onReport: (x) => { rep = x; } });

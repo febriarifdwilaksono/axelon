@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const format = (url.searchParams.get("format") ?? "docx").toLowerCase();
   const dok = url.searchParams.get("dok");
   if (!["docx", "epub", "pdf"].includes(format)) return new Response("Format: docx, epub, atau pdf", { status: 400 });
-  const r = await ebookOpts(p, user.name, dok);
+  const r = await ebookOpts(p, "[NAMA PENULIS]", dok);
   if ("error" in r) return new Response(r.error, { status: r.status });
   const opts = r.opts;
   const buf = format === "epub" ? await buildEbookEpub(opts) : format === "pdf" ? await buildEbookPdf({ ...opts, mode: r.mode }) : await buildEbookDocx(opts);

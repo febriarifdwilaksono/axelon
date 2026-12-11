@@ -23,7 +23,8 @@ export const EBOOK_AGEN: Record<string, string> = {
 5. Uji daftar judul: dari daftar judul bab + sub-bab saja, isi buku harus bisa ditebak. Kalau tidak, perbaiki judulnya.
 6. Uji judul buku: tiap opsi memuat ≥ 1 ungkapan dari riset/suara-pembaca.md, terbaca di thumbnail, tidak meniru pesaing. Serahkan 3 finalis dengan skor.
 7. Pertanyaan wawancara terbuka dan berbasis kejadian ("Ceritakan kali terakhir ..."), satu hal per pertanyaan, tidak menggiring.
-8. Setiap angka dari wawancara ditanya susulan: sumber, periode, boleh disebut? Catat statusnya (boleh/samarkan/jangan) di docs/klaim.md.`,
+8. Salin PENULIS, EDISI, WARNA, dan KATA KUNCI di outline/judul.md persis dari docs/identitas.md (hasil formulir identitas direktur). Dilarang mengarang atau memakai nama akun; kalau kosong, minta direktur menanyakan dulu.
+9. Setiap angka dari wawancara ditanya susulan: sumber, periode, boleh disebut? Catat statusnya (boleh/samarkan/jangan) di docs/klaim.md.`,
 
   Hana: `ATURAN WAJIB HANA (menulis):
 1. Kalimat pertama setiap sub-bab langsung inti/jawaban; pengantar sub-bab maksimal 2 kalimat lalu langsung blok inti (daftar/tabel/langkah). Kalimat pengantar daftar diakhiri titik dua.
@@ -34,9 +35,10 @@ export const EBOOK_AGEN: Record<string, string> = {
 6. Pola belajar: contoh lengkap → contoh sebagian (ada langkah kosong untuk diisi) → latihan mandiri.
 7. Teks penjelas ditempatkan menempel pada tabel/diagramnya; konsep inti tidak dirujuk ke "lihat halaman lain".
 8. Buang kalimat yang tidak menambah aksi atau pemahaman.
-9. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
-10. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
-11. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.`,
+9. Final/penulis.md (Tentang Penulis), final/cta.md, dan data hak cipta hanya dari docs/identitas.md + docs/klaim.md; bagian opsional yang kosong dihilangkan.
+10. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
+11. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
+12. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.`,
 
   Rizal: `ATURAN WAJIB RIZAL (edit):
 1. Empat putaran terpisah dan dicatat di final/laporan-edit.md: (1) struktur, (2) baris/kalimat, (3) copyedit EYD & konsistensi, (4) proofread di PDF jadi.
@@ -73,7 +75,7 @@ export const EBOOK_AGEN: Record<string, string> = {
 
 export const EBOOK_DIREKTUR = `RUBRIK & GERBANG MUTU (wajib):
 - Rubrik 8 kriteria skor 1-5: cocok riset, tujuan terukur, fakta/klaim, kejelasan bahasa, tata letak, mutu latihan, orisinalitas, daya jual. Lolos kalau rata-rata ≥ 4,0 dan tidak ada nilai < 3; fakta/klaim dan orisinalitas wajib 5.
-- Gerbang: G1 riset (≥ 70% temuan bermutu A/B), G2 outline (lolos uji judul), G3 bab sampel (rubrik 1 bab + gaya disetujui pengguna sebelum naskah penuh), G4 naskah, G5 edit, G6 cover/listing, G7 file final. Simpan skor + keputusan tiap gerbang di final/rubrik.md.
+- Gerbang: G0 identitas (docs/identitas.md lengkap dan sudah dikonfirmasi pengguna, sebelum riset), G1 riset (≥ 70% temuan bermutu A/B), G2 outline (lolos uji judul), G3 bab sampel (rubrik 1 bab + gaya disetujui pengguna sebelum naskah penuh), G4 naskah, G5 edit, G6 cover/listing, G7 file final. Simpan skor + keputusan tiap gerbang di final/rubrik.md.
 - Pengembalian ke agen berupa butir bernomor: lokasi, masalah, aturan yang dilanggar, contoh perbaikan. Maksimal 2 putaran internal, setelah itu bawa ke pengguna dengan opsi.
 - Ke pengguna di tiap gerbang: ringkasan ≤ 5 butir, skor rubrik, ≤ 3 pertanyaan keputusan, pratinjau.
 - G7: rakit PDF, laporan TATA LETAK harus 0 sub-bab terpotong; buka PDF dan ambil acak 3 halaman (hierarki, sub-bab utuh, hitungan ulang). Kalau 1 halaman gagal, periksa semua halaman.`;

@@ -40,9 +40,10 @@ ATURAN WAJIB HANA (menulis):
 6. Pola belajar: contoh lengkap → contoh sebagian (ada langkah kosong untuk diisi) → latihan mandiri.
 7. Teks penjelas ditempatkan menempel pada tabel/diagramnya; konsep inti tidak dirujuk ke "lihat halaman lain".
 8. Buang kalimat yang tidak menambah aksi atau pemahaman.
-9. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
-10. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
-11. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.
+9. Final/penulis.md (Tentang Penulis), final/cta.md, dan data hak cipta hanya dari docs/identitas.md + docs/klaim.md; bagian opsional yang kosong dihilangkan.
+10. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
+11. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
+12. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.
 
 ### Yang diserahkan
 1 bab sampel + catatan gaya, lolos cek_naskah.
@@ -79,9 +80,10 @@ ATURAN WAJIB HANA (menulis):
 6. Pola belajar: contoh lengkap → contoh sebagian (ada langkah kosong untuk diisi) → latihan mandiri.
 7. Teks penjelas ditempatkan menempel pada tabel/diagramnya; konsep inti tidak dirujuk ke "lihat halaman lain".
 8. Buang kalimat yang tidak menambah aksi atau pemahaman.
-9. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
-10. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
-11. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.
+9. Final/penulis.md (Tentang Penulis), final/cta.md, dan data hak cipta hanya dari docs/identitas.md + docs/klaim.md; bagian opsional yang kosong dihilangkan.
+10. Studi kasus: situasi → masalah → tindakan bernomor → hasil (hanya dari docs/klaim.md) → pelajaran 1 kalimat.
+11. Angka sesuai EYD V: kalimat tidak diawali angka (tulis huruf atau ubah susunan), "Rp25.000" (tanpa spasi, tanpa ",-"), "10%", ribuan pakai titik, desimal pakai koma.
+12. Penanda gaya AI ("mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", tiga kata sifat beruntun, penutup moral) maksimal 1 kali per bab; dua paragraf berurutan tidak boleh dibuka kata hubung yang sama.
 
 ### Yang diserahkan
 Semua bab + blurb + catatan revisi, lolos cek_naskah.

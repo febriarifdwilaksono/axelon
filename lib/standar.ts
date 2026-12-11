@@ -123,7 +123,7 @@ export function withStandar(slug: string, task: string) {
 
 // Data identitas yang tampil di hasil akhir: WAJIB ditanyakan di awal (owner, 2026-12-12) supaya tidak salah.
 export const IDENTITAS: Record<string, string[]> = {
-  ebook: ["nama penulis persis seperti di cover", "nama brand/penerbit (boleh sama dengan penulis)", "bio singkat & kredensial asli penulis", "kontak/CTA untuk halaman akhir (WA/IG/web)", "warna brand (HEX) atau bebas", "gaya sapaan (kamu/Anda)", "rencana harga jual", "edisi (default 1.0)"],
+  ebook: ["nama penulis persis seperti di cover (ejaan & kapitalisasi dikonfirmasi ulang)", "gelar/kredensial asli (opsional)", "nama brand/penerbit untuk hak cipta (boleh sama dengan penulis)", "bio singkat 2-3 kalimat (opsional)", "kata kunci 3-7", "kontak/CTA untuk halaman akhir (WA/IG/web)", "warna brand (HEX) atau bebas", "gaya sapaan (kamu/Anda)", "rencana harga jual", "edisi (default 1.0)"],
   "jualan-shopee": ["nama toko Shopee", "merek produk", "modal per pcs", "varian (warna/ukuran) yang benar-benar ada"],
   "konten-instagram": ["nama brand & username Instagram", "warna/font brand", "link bio atau nomor WA tujuan", "gaya sapaan"],
   "iklan-meta": ["nama brand/halaman Facebook", "tujuan klik (URL atau nomor WA)", "budget harian", "harga & margin produk"],
@@ -141,5 +141,5 @@ export const IDENTITAS: Record<string, string[]> = {
 export function identitasText(slug: string) {
   const d = IDENTITAS[slug];
   if (!d?.length) return "";
-  return `DATA IDENTITAS WAJIB DITANYAKAN DI AWAL (sebelum rencana kerja, dalam satu pesan; ambil dulu dari profil bisnis lalu minta pengguna KONFIRMASI, jangan menebak dan jangan memakai nama akun/email): ${d.join("; ")}. Simpan jawabannya (profil_bisnis atau dokumen proyek) dan pakai persis sama di semua hasil. Kalau pengguna belum tahu, tulis [ISI: ...] dan ingatkan lagi sebelum hasil final.`;
+  return `DATA IDENTITAS WAJIB DITANYAKAN DI AWAL (sebelum rencana kerja, dalam satu pesan; ambil dulu dari profil bisnis lalu minta pengguna KONFIRMASI, jangan menebak dan jangan memakai nama akun/email): ${d.join("; ")}. Pertanyaan identitas ini TIDAK dihitung dalam batas 3 pertanyaan; kirim sebagai satu formulir bernomor. Simpan jawabannya di dokumen proyek docs/identitas.md (simpan_dokumen) dan pakai persis sama di semua hasil; field opsional yang kosong dihilangkan dari hasil, bukan diisi rekaan. Kalau pengguna belum tahu, tulis [ISI: ...] dan ingatkan lagi sebelum hasil final.`;
 }
