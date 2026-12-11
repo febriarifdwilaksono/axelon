@@ -4,6 +4,7 @@ import { PLANS, rupiah } from "@/lib/plans";
 
 export const metadata = {
   title: "Axelon untuk Shopee",
+  alternates: { canonical: "https://axelon.online/shopee" },
   description: "Kelola toko Shopee cukup ngobrol dengan AI: cek pesanan, stok menipis, ubah harga dan stok, bikin konten produk.",
 };
 
