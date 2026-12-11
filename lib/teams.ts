@@ -38,7 +38,7 @@ const TEAMS_RAW: Team[] = [
   {
     slug: "jualan-shopee",
     category: "Jualan",
-    director: { name: "Arga", emoji: "🧑‍✈️", role: "Kepala Toko Online" },
+    director: { name: "Arga", emoji: "🧑‍✈️", role: "Kepala Toko Shopee" },
     name: "Jualan di Shopee",
     emoji: "🛍️",
     tagline: "Dari produk mentah sampai siap jualan: harga, judul, deskripsi, foto, promo, dan template chat.",
@@ -109,7 +109,7 @@ const TEAMS_RAW: Team[] = [
   {
     slug: "jualan-tokopedia-tiktok",
     category: "Jualan",
-    director: { name: "Arga", emoji: "🧑‍✈️", role: "Kepala Toko Online" },
+    director: { name: "Damar", emoji: "🛒", role: "Kepala Tokopedia & TikTok Shop" },
     name: "Jualan di Tokopedia & TikTok Shop",
     emoji: "🛒",
     tagline: "Satu produk disiapkan untuk Tokopedia dan TikTok Shop sekaligus: harga, listing, video jualan, dan promo.",
