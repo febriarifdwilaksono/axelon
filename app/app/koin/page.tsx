@@ -18,8 +18,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
     `https://wa.me/${wa}?text=${encodeURIComponent(`Halo admin Axelon, saya mau isi ${n.toLocaleString("id-ID")} koin (${rupiah(n)}). Email akun: ${user.email}`)}`;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/app" className="text-sm text-mute hover:text-white">← Dashboard</Link>
+    <div className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
       <div className="card mt-4 p-6">
         <div className="text-sm text-mute">Saldo koin</div>
         <div className="mt-1 text-4xl font-extrabold">🪙 {s.toLocaleString("id-ID")}</div>

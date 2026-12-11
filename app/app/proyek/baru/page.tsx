@@ -21,7 +21,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
 
   if (!team)
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10">
+      <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
         <Link href="/app/proyek" className="text-sm text-mute hover:text-white">← Proyek</Link>
         <h1 className="mt-3 text-2xl font-bold">Mau ngerjain apa?</h1>
         <p className="text-sm text-mute">Pilih satu pekerjaan. Tiap pekerjaan punya tim agen sendiri.</p>
@@ -46,7 +46,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
     );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
       <Link href="/app/proyek/baru" className="text-sm text-mute hover:text-white">← Ganti pekerjaan</Link>
       <h1 className="mt-3 text-2xl font-bold">{team.emoji} {team.name}</h1>
       <p className="mt-1 text-sm text-mute">{team.tagline}</p>

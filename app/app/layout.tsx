@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { requireUser, userPlan } from "@/lib/session";
+import { saldo } from "@/lib/koin";
+import { AppNav, type NavGroup } from "@/components/app-nav";
+import { SignOut } from "@/components/signout";
+
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireUser();
+  const plan = userPlan(user);
+  const koin = await saldo(user.id);
+  const groups: NavGroup[] = [
+    { items: [{ href: "/app", label: "Beranda", icon: "🏠" }] },
+    {
+      title: "Kerja",
+      items: [
+        { href: "/app/proyek", label: "Proyek", icon: "📋" },
+        { href: "/app/karyawan", label: "Karyawan AI", icon: "🧑‍💼" },
+        { href: "/app/gambar-ai", label: "Gambar AI", icon: "🎨" },
+        { href: "/app/shopee", label: "Toko Shopee", icon: "🛍️" },
+      ],
+    },
+    {
+      title: "Pengaturan",
+      items: [
+        { href: "/app/profil", label: "Profil Bisnis", icon: "🏪" },
+        { href: "/app/sambung", label: "Sambungkan Claude", icon: "🔌" },
+        { href: "/app/koin", label: "Koin", icon: "🪙", badge: koin.toLocaleString("id-ID") },
+      ],
+    },
+    {
+      title: "Lainnya",
+      items: [
+        { href: "/alat", label: "Alat Gratis", icon: "🧰" },
+        ...(user.role === "admin" ? [{ href: "/admin", label: "Admin", icon: "🛡️" }] : []),
+      ],
+    },
+  ];
+  const footer = (
+    <div className="space-y-3 px-1">
+      <div className="text-sm">
+        <div className="truncate font-semibold">{user.name}</div>
+        <div className="truncate text-xs text-mute">{user.email}</div>
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs">
+        <span>Paket <b>{plan.name}</b></span>
+        {plan.id !== "pro" && <Link href="/harga" className="font-semibold text-violet-300 hover:text-white">Upgrade</Link>}
+      </div>
+      <SignOut />
+    </div>
+  );
+  return (
+    <div className="lg:flex">
+      <AppNav groups={groups} footer={footer} />
+      <main className="min-w-0 flex-1">{children}</main>
+    </div>
+  );
+}

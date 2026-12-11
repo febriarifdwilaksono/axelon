@@ -10,7 +10,7 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
   if (!user) redirect("/masuk?next=/app/profil");
   const [p, sp] = await Promise.all([getProfil(user.id), searchParams]);
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12">
+    <div className="mx-auto max-w-2xl px-4 py-8 lg:px-8">
       <h1 className="text-2xl font-extrabold">Profil Bisnis</h1>
       <p className="mt-2 text-sm text-mute">Isi sekali, dipakai semua karyawan AI di setiap proyek. Makin lengkap, hasilnya makin pas dan tidak perlu diulang di tiap brief.</p>
       {sp.ok && <div className="card mt-4 border-brand/40 p-3 text-sm">Profil tersimpan.</div>}

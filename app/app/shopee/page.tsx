@@ -67,8 +67,7 @@ export default async function ShopeePage({ searchParams }: { searchParams: Promi
   const canAdd = ready && shops.length < plan.shopeeShops;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <Link href="/app" className="text-sm text-mute hover:text-white">← Dashboard</Link>
+    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold"><span className="text-[#ff6a3d]">Shopee</span> · toko kamu</h1>

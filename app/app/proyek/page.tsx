@@ -11,8 +11,7 @@ export default async function Proyek() {
   const user = await requireUser();
   const ps = await listProjects(user.id, 50);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <Link href="/app" className="text-sm text-mute hover:text-white">← Dashboard</Link>
+    <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Proyek kamu</h1>
         <div className="flex gap-2"><Link href="/app/profil" className="btn-ghost">Profil bisnis</Link><Link href="/app/proyek/baru" className="btn-primary">+ Proyek baru</Link></div>
