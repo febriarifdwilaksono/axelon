@@ -1,297 +1,76 @@
-<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-video-prompts/references · Lisensi MIT (lihat LICENSE-* di folder ini) · disalin apa adanya; berkas references/ digabung di bawah -->
+<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-video-prompts/references (video-prompt-guide, camera-audio-continuity, performance-action-timing) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal dan rujukan ke skill lain dihapus. Teks asli: video-prompt-zh.md -->
 
-# 视频提示词写作指南：结构、参考分工与构图防崩
+# Menulis Prompt Video AI per Shot
 
-本指南整合单镜动作结构、图生/文生参考分工、素材编号与 AI 视频生成稳妥写法。目标模型有专属语法时配合对应模型卡使用；未定具体模型时按 [模型与交付配置](model-and-delivery-profiles.md) 的通用档（`generic`）直接成稿。
+Prompt video ditulis per shot dan harus mengikuti storyboard yang sudah disetujui: titik awal, titik akhir, durasi, dan dialog tidak boleh diubah di tahap ini.
 
-## 一、单镜提示词结构与参考分工
+## 1. Struktur prompt satu shot
 
-每条 `MOTION-...` 沿用分镜确认的起点、终点、时长与对白（`VID-01`、`VID-29`），按以下脉络组织可复制正文（只有本镜确实存在神情变化、环境动态或现场声时才写对应描写，无相关变化的短镜头按实精简，不凑空段）：
+Tulis berurutan. Bagian yang memang tidak ada di shot itu (mis. tidak ada perubahan ekspresi) tidak usah diisi.
 
-1. **开场姿态与参考分工（`VID-03`、`CON-07`）**：
-   - **图生视频（`输入参考图` 绑定 `REF-...` 或 `PLAN-...`）**：填写 `生成方式：图生视频`。已由参考图承载的五官、服装、房间固定陈设与基础布光不再重复背诵，正文只交代启动本镜动作所需的局部起手状态（重心坐立、视线落点、双手位置与持物接触、与动作目标物的相对距离）并专注后续动态演变；已由 `起始帧` 或对应条目 `主体` / `造型状态` 参考图锁住外观的对象免重抄该条静态 `LOCK-...` 锁定词，其余未覆盖的生效锁仍原字保留（细则见 [阶段规则](stage-contract.md) `CON-07`）。未挂 `起始帧`、只挂角色或场景设定图时，在正文补写具体景别切线与机位角度（见 [模型与交付配置](model-and-delivery-profiles.md)），防止场景空镜把画面拉成大远景。
-   - **文生视频（`输入参考图` 为 `无（文生视频）` 或 `无`）**：填写 `生成方式：文生视频` 并提供非空 `开场画面`，交代与分镜 `出场设定` 及 `起点` 一致的人物、造型、场景、构图与光线（`creator_markdown_check.py` 仅按 `VID-03` 校验文生视频的 `开场画面` 非空；`开场画面` 与正文入画主体是否同分镜 `出场设定` 及起点保持一致，由 `short-drama-review` 按 `VID-29` 结合语境审定，不对正文台词引文做机械字面扫描）。在 `### 可复制提示词` 正文中自然融入入画人物外貌、当前造型（**原字保留全部生效范围内的 `LOCK-...` 锁定词**）、地点陈设、景别构图与主光方向，无需将 `开场画面` 字段机械逐字粘贴。
-2. **核心动作先后链（`craft_default`）**：用现在时从静态起手写起（不提前剧透“她准备起身”），顺着因果先后写清本镜具体人物、触发原因、动作路线、接触物体与阶段结果（如“右手离开膝盖伸向扶手边，五指扣住黑伞伞柄立起撑地”，不写放进哪一镜都能套用的空泛套话或模型无法量化的“左移 3 厘米、旋转 7 度”）。从上一镜延续的握持或搀扶状态写明保持，只安排空出的手脚做新动作。
-3. **表演与幅度拿捏**：把抽象情绪词落成当前景别看得清的眼神、呼吸停顿与肢体动作（微表情先后与制作形态幅度差见 [表演弧线与动作计时](performance-action-timing.md)）。
-4. **运镜、焦段与时间节奏（`VID-04`）**：写明固定构图或移动轨迹（见 [运镜、现场声与跨镜连戏](camera-audio-continuity.md)）；**允许按画面透视与景深需要自然选用精准焦段词**（如 `24mm` 近距广角强化空间压迫、`35mm`/`50mm` 纪实中近景、`85mm` 浅景深特写虚化杂乱背景）。常规镜头用先后顺序词衔接；需卡准切点时用互不重叠的标秒时段，各段时长之和（含重叠段的合并区间）必须等于本镜分镜时长。
-5. **局部变形与补拍说明（`VID-11`、`VID-12`）**：画面发生局部碎裂、消散或变形时，写清触发动静、变化部位、终态形状，以及同框不参与变化的人物、手持物、带字表面与固定陈设保持原状。只有局部补拍版或备选拍法才在同一条 `MOTION-...` 下注明版本关系，说明动作、反应、台词与终点各自采用哪一版。
+1. **Pose awal & pembagian tugas dengan gambar referensi**
+   - **Image-to-video** (ada gambar frame awal/karakter): wajah, baju, isi ruangan, dan cahaya dasar sudah dibawa gambar, jadi jangan diulang. Tulis cukup posisi awal yang dibutuhkan untuk mulai bergerak (duduk/berdiri, arah pandang, posisi tangan, benda yang dipegang, jarak ke benda tujuan), lalu fokus ke gerakannya. Kalau hanya memakai gambar karakter/lokasi tanpa frame awal, tulis juga ukuran shot dan sudut kamera, supaya hasilnya tidak melebar jadi long shot.
+   - **Text-to-video** (tanpa gambar): tulis "adegan pembuka" lengkap: siapa yang tampak, kostum, lokasi, komposisi, arah cahaya, sesuai storyboard. Kata kunci pengunci karakter (deskripsi tetap wajah/baju) disalin utuh.
+2. **Rantai aksi inti**: pakai kalimat masa kini, mulai dari pose diam. Tulis sebab-akibatnya: siapa, kenapa bergerak, lintasannya, benda yang disentuh, dan hasil tiap tahap. Contoh: "tangan kanan lepas dari lutut, meraih gagang payung hitam di samping sandaran, lalu menegakkannya ke lantai". Hindari kalimat umum yang cocok untuk shot mana saja, dan hindari angka yang tak bisa diukur model ("geser 3 cm, putar 7 derajat"). Kalau ada pegangan yang berlanjut dari shot sebelumnya, tulis bahwa pegangan itu tetap, dan beri gerakan baru hanya ke tangan/kaki yang bebas.
+3. **Akting**: ubah kata emosi abstrak jadi mata, napas, jeda, dan gerak tubuh yang terlihat di ukuran shot itu (lihat bagian 5).
+4. **Kamera, lensa, tempo**: tulis kamera diam atau lintasan geraknya. Lensa boleh disebut sesuai kebutuhan: 24mm untuk ruang yang menekan, 35/50mm untuk medium close-up natural, 85mm untuk close-up dengan latar blur. Shot biasa cukup memakai kata urutan (lalu, kemudian). Kalau titik potong harus tepat, pakai segmen detik yang tidak tumpang tindih, dan jumlahnya harus sama persis dengan durasi shot.
+5. **Perubahan bentuk lokal**: kalau ada yang retak, hancur, atau berubah, tulis pemicunya, bagian yang berubah, dan bentuk akhirnya. Tulis juga apa saja yang TIDAK berubah (orang lain, benda yang dipegang, permukaan bertulisan, perabot tetap).
 
-## 二、参考素材编号与空间参照
+### Contoh (image-to-video, frame awal sudah ada)
 
-- **素材编号与指代一致（`VID-17`）**：在采用位置标签或主体绑定的多图/全模态参考模式下，素材编号严格对应本镜同类参考项的 `顺序` 数字，正文中（含跨时段再次提及时）对同一角色或道具保持一致指代以防脱绑换脸（具体占位符与绑定语法见对应模型写法指南）；单首帧模式与 `generic` 通用档直接用自然语言指代，不强插专有标签。**台词定界标记内部只放台词文本，不塞入任何素材编号或标签**。
-- **借用图面可见陈设（`craft_default`）**：挂了场景空间布局图时，人物站位与手部接触优先借用该图在当前机位下看得见的固定陈设，避免点名图外大件家具诱发模型凭空添物。
-- **左右方向约定**：不带主语直写的“左 / 右”默认指**画面左右**；写角色自身手脚或闪避方向时点明人物主语（如“他的左手”“朝她自己右侧偏身”）；看画外人物时写明“看向画面左侧画外的赵经理，赵经理不入画”。
+> Mulai dari tangan kanan Bu Ratna menekan lembar nota dan Pak Hendro menatap wajahnya, close-up 85mm. Bu Ratna mendorong nota di atas meja sampai berhenti tepat di depan Pak Hendro, lalu melepas jarinya dan menarik tangan ke tepi meja. Pandangan Pak Hendro turun ke tanda tangan di pojok kanan bawah nota; bibirnya yang setengah terbuka langsung terkatup, badannya sedikit mundur. Kamera diam. Kertas bersih tanpa tulisan lain selain tanda tangan. Dengung AC pelan terus terdengar, kertas bergesek di meja kayu sekali. Akhir shot: nota diam di depan Pak Hendro, ia menunduk menatap tanda tangan tanpa bicara.
 
-## 三、生成稳妥性与备选构图技巧（`craft_default`）
+## 2. Penomoran referensi & arah
 
-AI 视频模型对日常连贯的全身或单侧肢体动作（走入、坐下、起身、回头、递接、推门、翻页、合上本子按住）出片稳定；遇到以下高损耗情景，可在不改动分镜起止状态与剧本事实的前提下，灵活选用改写或备选构图技巧（实拍项目不套用）：
+- Kalau memakai banyak gambar referensi, sebut setiap tokoh/benda dengan nama atau label yang sama dari awal sampai akhir, supaya model tidak menukar wajah. Di dalam tanda kutip dialog hanya boleh ada teks dialog, tanpa label.
+- Kalau ada gambar tata ruang, pakai perabot yang terlihat di gambar itu sebagai patokan posisi. Jangan menyebut perabot besar yang tidak ada di gambar, karena model akan menambahkannya.
+- "Kiri/kanan" tanpa subjek berarti kiri/kanan **layar**. Untuk tangan atau kaki tokoh, sebut subjeknya ("tangan kirinya"). Untuk tokoh di luar frame, tulis: "menoleh ke luar frame kiri, ke arah Pak Hendro; Pak Hendro tidak tampak".
 
-- **双人半途截停与争抢**：两人半空抢夺小物或伸手卡住正在合拢的盖子容易穿模，优先改为“一方先合上笔记本并手掌按住封面，另一方视线盯住他手背”或拆成攻防先后两拍。
-- **纯脑内心理与否定句**：“心里一凛”“没有去拿”无法直接成像，改为可见的外在姿态（如“眉头收紧转头盯向门缝”“双手垂在身侧一动不动”）。
-- **多步精细手指交互与镜面反射**：单镜内三步以上的手指拨弄细小零件、穿针拧盖或复杂双人镜面反射并非硬性禁区，但若试拍易崩或追求一次成片率，可采用**备选构图技巧**化解——例如用前景道具/手背自然遮挡最碎的指尖咬合瞬间，拆成“指尖搭上封口”与“抽出一角信纸”前后两镜，镜面戏改用斜角局部镜框裁切或实拍人物侧脸带镜中虚焦轮廓，或借画外音效交代细微机械咬合声。
-- **按模型把握度收放**：模型说明明确稳定支持的能力正常发挥；试拍抽风返修时只针对当次病灶改对应描述或拆简拥挤动作，不在头尾重复抄同一句话凑权重。
+## 3. Supaya hasil stabil
 
-## 四、打戏与肢体接触（`craft_default`）
+Model video umumnya stabil untuk gerakan sehari-hari: masuk, duduk, berdiri, menoleh, memberi/menerima barang, mendorong pintu, membalik halaman. Situasi berikut sering rusak. Akali tanpa mengubah awal/akhir storyboard:
 
-打戏镜头按分镜拆好的交手回合分时段描写，**每个标秒时段只让一人出招**：
+- **Dua orang berebut benda kecil di udara**: sering tembus. Ubah jadi satu orang menutup buku dan menekannya dengan telapak tangan sambil yang lain menatap tangannya, atau pecah jadi dua ketukan serang-tahan.
+- **Isi pikiran dan kalimat negatif** ("hatinya tersentak", "tidak mengambil"): tidak bisa digambar. Ganti dengan sikap yang terlihat ("alis mengencang, menoleh ke celah pintu", "kedua tangan diam di sisi badan").
+- **Gerakan jari rumit lebih dari tiga langkah, atau pantulan cermin**: tutupi detik paling rumit dengan benda/punggung tangan di latar depan, pecah jadi dua shot, atau pakai suara dari luar frame.
+- Kalau hasil uji rusak, perbaiki hanya bagian yang rusak. Jangan menyalin kalimat yang sama berulang di awal dan akhir prompt supaya "lebih kuat".
 
-- **出招路线与顺力受击**：写清出招者的自身手脚（“他的右拳”）与挥击路线，以及受击方顺着来力甩头、后仰或踉跄退步的全身反应（如 `0.0–1.5s 他抡起木棍朝对方肩侧劈下；1.5–3.0s 对方上身朝集装箱一侧急闪，木棍擦肩劈空`），不写“拳头陷进皮肉、脸部肌肉扭曲凹陷”等接触点形变。
-- **擒拿与器械归属**：近身压制只写扣住部位与挣脱/按倒头尾两态，省去中间多步换手缠斗；开场和结尾器械分别在谁手里写清楚。多镜合生内的重击特写可单列一段只拍受击方、拳脚从画外挥入配飞溅汗雨与镜头微震，各段间写明“切到”。默认正常倍速生成，慢动作与快切咬合交给 `short-drama-edit` 技能。
+## 4. Adegan kelahi & sentuhan fisik
 
-## 五、可复制正文纯净度与画面文字边界（`VID-22`、`VID-25`）
+Pecah sesuai ronde dari storyboard. **Satu segmen detik = satu orang yang menyerang.** Tulis lintasan pukulan dan reaksi seluruh badan yang terkena mengikuti arah tenaga (menoleh, condong, terhuyung). Jangan tulis bentuk kulit atau otot yang penyok. Untuk kuncian, cukup tulis bagian yang dicengkeram serta posisi awal dan akhirnya. Tulis juga siapa yang memegang senjata di awal dan di akhir. Gerak lambat dan potongan cepat diserahkan ke editing.
 
-- **不夹杂场外工程备注（`VID-22`）**：`### 可复制提示词` 只写画面、动作、运镜、声音与必要的画面限制，不出现参考图文件名/路径、内部规则号、流程状态词、分镜草图格号或“上一版手崩了这次保手”之类的返工备注。
-- **防字幕负面词按需添加**：不再要求每条提示词机械必写禁字幕套话；当目标模型本身容易乱飘伪字幕、参考图边缘有字迹风险，或画面包含屏幕、纸页、招牌等易诱发乱码叠字的元素时，按需写明不生成画面外字幕与台词花字。剧本要求看清的画内文字须写明具体字样、语种、所在物体表面与位置；若输入参考图自带未获准水印或旧字幕，送生前先裁修、遮罩或换图。
-- **严守上游发声引文（`VID-25`）**：由说话引导词或目标模型台词定界标记引出的人物发声引文必须出自《剧本.md》《视觉设定.md》或《分镜.md》定稿，不得私自编造或篡改台词文本；确需改词时退回 `short-drama-write` 技能。
+## 5. Akting & waktu
 
-### 成稿示例（已挂首帧图生视频，专注动态演变）
+- **Kapasitas aksi**: dalam durasi shot, utamakan aksi yang memajukan cerita dan sampai ke titik akhir. Buang gerakan remeh pengisi. Interaksi dengan benda ditulis bertahap: mendekat → menyentuh → memindahkan → berhenti. Kalau ada serah-terima, tulis siapa memberi, siapa menerima, dan kapan dilepas.
+- "Bersamaan" hanya untuk gerakan yang benar-benar tidak saling bergantung (bicara pelan sambil mengangkat mata, hujan di luar, kamera maju pelan).
+- **Urutan reaksi alami**: tangkapan indra (mata terpaku, tangan berhenti, napas tertahan) → emosi muncul (alis berkerut, senyum membeku, rahang mengeras) → keputusan tubuh (badan lepas dari sandaran, dokumen didorong balik, berbalik melangkah) → tahan. Berhenti setengah detik dulu lalu berubah ekspresi lebih dramatis daripada semua bagian bergerak bersamaan. Jangan pakai label angka ("tenang 30% → kaget 100%").
+- **Banyak orang dalam satu frame**: beri akting hanya ke tokoh yang benar-benar berubah. Beri jeda reaksi yang berbeda: yang tahu tetap tenang, yang tidak tahu menoleh terlambat. Jangan semua orang "kaget bersamaan".
+- **Takaran gaya**: animasi/drama konflik keras boleh ekspresi wajah penuh dan gerak lengan/badan besar di puncak emosi. Drama realis lebih banyak lewat mata dan gerakan kecil, lalu satu perubahan tegas di puncaknya.
+- **Segmen detik** (kalau perlu presisi), contoh durasi 4 detik:
+  > 0,0–0,8 dtk: tetap duduk, mendengar gerendel pintu, pena berhenti, pandangan menembak ke pintu
+  > 0,8–2,6 dtk: tangan kiri menekan sudut buku kas, badan condong ke depan (mulai 1,1 dtk bicara pelan, seiring condong)
+  > 2,6–4,0 dtk: setelah kalimat selesai tetap menekan buku dan memegang pena, mata terkunci ke pintu sampai shot selesai
+  Kalau segmen kelebihan, akhir kalimat terpotong. Kalau ada sisa detik kosong, model akan melambatkan gerakan.
+- **Durasi dialog**: kurangi jeda reaksi, gerakan besar yang tak bisa dilakukan sambil bicara, dan giliran bicara orang lain. Sisa waktunya harus cukup untuk dialog dengan napas yang wajar. Kalau tidak muat: (1) buang gerakan latar dan isyarat kecil, (2) gabungkan perubahan pose ke waktu bicara, (3) baru kembalikan ke storyboard untuk menambah durasi/memecah shot atau ke penulis untuk meringkas dialog. Jangan memotong dialog diam-diam.
 
-```text
-从陈会计右手按住副账页、林总注视陈会计面部的起手姿态开始，85mm 近景构图。陈会计将副账页沿桌面平稳推到林总面前，纸张停稳后松开手指收回桌沿；林总视线随即落向纸页右下角的亲笔签名处，刚微张的嘴唇当场顿住闭合，上身微向后靠。摄影机保持固定构图不变，纸面除右下角签名外干净无多余字迹，室内低沉空调底噪持续，纸张滑过木桌发出一声轻擦响。最终副账页停在林总面前，林总低头紧盯签名一言不发。
-```
+## 6. Kamera, suara, dan sambungan antar-shot
 
+- **Kamera diam**: tulis ukuran shot dan apa yang bergerak di dalam frame. Tidak perlu alasan kenapa kamera diam.
+- **Kamera bergerak**: tulis komposisi awal, kapan mulai, arah, kecepatan, dan komposisi akhir yang sesuai titik akhir storyboard.
+- **Jangan campur instruksi yang bertentangan dalam satu segmen** (diam sekaligus maju/geser). Pisahkan jadi segmen berurutan:
+  > 0,0–1,2 dtk kamera diam di two-shot medium, menunggu ia mengangkat mata;
+  > 1,2–4,0 dtk kamera maju pelan mengikuti pandangannya sampai close-up kepala-bahu.
+- **Dialog di layar**: gerak bibir, napas, dan raut sinkron.
+- **Narasi/suara hati (VO)**: bibir tokoh di layar tidak bergerak. Kalau wajahnya menghadap kamera, tulis jelas "bibirnya tertutup, tidak bicara", atau pakai sudut samping/belakang.
+- **Suara dari luar frame (OS)**: pertahankan kesan arah sumber suara.
+- **Efek suara & suara latar**: tulis aksi pemicu dan kapan berbunyi. Suara latar antar-shot di adegan yang sama harus nyambung.
+- **Musik diurus di editing.** Tiap shot cukup berisi suara manusia, suara latar, dan efek aksi. Kalau model suka menambah musik sendiri, tulis "tanpa musik latar". Jangan tulis "hening total", karena suara asli ikut hilang.
+- **Frame awal + akhir**: model akan mengisi gerakan di antaranya. Proses rumit yang jadi inti shot (membuka amplop, membalik buku kas, menghunus pisau) jangan diserahkan ke interpolasi. Pakai frame awal saja dan tulis gerakannya. Kalau memakai frame akhir, urutan gerakan tetap ditulis.
+- **Sambungan antar-shot**: shot biasa dibuat terpisah, cukup sambungkan progres gerakan dan benda yang dipegang lewat teks. Hanya untuk aksi yang dipotong di tengah (pintu didorong setengah lalu shot berikutnya meneruskan), ambil frame terakhir hasil shot sebelumnya (mis. dengan ffmpeg) sebagai frame awal shot berikutnya. Montase, lompatan waktu, mimpi, dan kilas balik boleh melanggar kesinambungan dengan sengaja.
 
-<!-- Lampiran berkas: camera-audio-continuity.md -->
+## 7. Kebersihan teks prompt
 
-# 运镜、现场声与跨镜连戏
-
-## 1. 运镜写法与防冲突规则（`VID-06`）
-
-镜头动或不动承接分镜的「运镜」设定（机位选固定还是移动、镜头焦段选用以及口型与现场声写到多细，均随项目选定的制作形态与模型配置而定，`taste_option`）；运镜术语优先采用目标模型写法指南的常用表述，模型对专业术语不敏感时同步写出直观的画幅比例与前景遮挡变化。
-
-- **固定机位**：简洁写明景别构图与画面内正在发生的表演/环境动态即可（如 `固定中近景，摄影机在书桌侧面平视，她右手扣住扶手边的黑伞伞柄撑地起身，抬眼望向门口`），无需为使用固定镜头额外编造辩护理由。
-- **移动机位**：交代起幅构图、起动时机、移动方向与快慢节奏，以及符合分镜终点的落幅构图，运镜途中守住场景空间方位与既定轴线。
-- **同一时段禁混冲突运镜（`VID-06`）**：同一时间区间内不得既写“固定机位”又写“推拉 / 摇移 / 环绕”，也不得无过渡地同时下达反向移动指令。先静后动拆成互不重叠的前后时段：
-  ```text
-  0.0–1.2s 固定机位：停在双人中景等待她抬眼；
-  1.2–4.0s 缓慢推近：顺视线收至她的头肩近景，落幅保持原机位侧。
-  ```
-
-## 2. 对白、口型与现场声（`craft_default`）
-
-每条 `MOTION-...` 的对白、VO、OS 与关键音效严格对应《剧本.md》与《分镜.md》，不私改字句、不换说话人、不把现场对白擅改成画外旁白。跨镜延续同一句台词时，标明本镜承担起句、画外延续还是落音收尾：
-
-- **画内对白（dialogue）**：画内说话人口型、呼吸与神态同步；
-- **画外旁白 / 内心独白（`[VO]`）**：画内人物嘴唇不随旁白张合；若说话人正脸在画内，或同框旁观者在他人说话时易串口型，优先借侧脸/背身取景避开，确需正脸入画时在正文写明该角色嘴唇闭合不说话；
-- **画外同期声（`[OS]`）**：说话人在同场画外或背对镜头，保留声源传来的空间方位感；
-- **关键音效（`[SFX]`）与环境底声**：写明触发音效的具体动作与响起时机；同场相邻镜头的环境底声交代延续或起止变化，避免切镜时听感突变。
-- **配乐归属后期剪辑**：除非属于画内收音机、现场弹奏、手机铃声等现场声源或创作者明确要求单镜直出配乐，单镜与多镜合生片段默认只保留人声、环境底声与动作音效；需排除模型乱加BGM时写“无背景音乐”，不写“全程静音”以免误抹同期声。逐镜配乐切入、淡出或遇对白压低音量的相对位置记在说明中交 `short-drama-edit` 技能铺设。
-
-## 3. 首尾帧与跨镜动作衔接
-
-### 首尾帧模式的使用边界
-
-同时传入起始帧与结束帧时，模型会优先贴合头尾两格构图、对中间过程做自动补间过渡：
-
-- 拆信封、翻账本、拔刀出鞘等撑起本镜看点的复杂中间过程，不能指望只靠首尾两张图自动脑补完成；常规姿态变化优先单传起始帧并在正文写清动作与终点状态。
-- 传入尾帧时，正文仍须按顺序写明中间动作过程与运镜，并与分镜「终点」一致。
-
-### 跨镜衔接与连续动作精修
-
-- **常规切镜默认独立送生**：换景别、换机位、正反打切换或常规动作顺接的相邻镜头，默认各自使用已定稿的首帧或参考图独立生成，只需在文字上衔接好前后动作进度与持物状态（`CON-01`），常规切镜不标为“待续接、不可提交”。
-- **跨镜硬切接同一连续动作的末帧精修（按需选用）**：仅当相邻两镜在同一连续动作半途硬切（如上一镜推门到一半、下一镜紧接门扇继续推开，或一镜到底长调度拆成两段接力），且需要像素级咬合上一镜实际落定姿态时，才采用先生成上一镜、再用 `ffmpeg` 抽取上一镜成片**真实末帧**校准下一镜起始帧（或连同上一段真实成片走模型视频续写 `extend`）的精修做法。若上一镜实拍落点与分镜原定终点明显跑偏，先决定重抽上一镜还是交 `short-drama-storyboard` 技能微调切点，不在提示词里硬圆穿帮状态。
-- **切点共用静帧**：当创作者明确为构图一致的相邻两镜指定共用同一张切点图时，上一镜可将下一镜首帧兼作结束帧（首尾帧与多图参考互斥的模型改走多图参考并在正文点明首尾图分工）。
-- **只追净变化与非线性连戏例外**：每镜只追踪会影响后续镜头的连戏变化，不必在每条提示词里重复抄写整本视觉设定（`craft_default`）；明确标出的蒙太奇、时间省略、梦境、闪回或主观画面可按创作意图打破常规连戏（`taste_option`）。
-
-## 4. 上游设定边界与修订退回（`VID-01`、`VID-29`）
-
-本阶段不私改分镜已定的镜长、起止状态、机位轴线与剧本台词。若发现规定秒数装不下动作与台词，或前后镜头持物/站位衔接冲突，明确指出冲突位置与修改建议，退回 `short-drama-storyboard`、`short-drama-write` 或 `short-drama-assets` 技能处理。
-
-
-<!-- Lampiran berkas: performance-action-timing.md -->
-
-# 表演弧线与动作计时
-
-## 1. 单镜动作容量与同步边界（`VID-05`）
-
-在分镜给定的秒数内，优先保住推进剧情、改变人物强弱势并落到分镜「终点」的核心动作与关键反应，砍掉纯粹为了凑热闹而硬塞的琐碎杂活（结合走位距离、动作幅度与台词停顿综合拿捏，不设“每镜最多几个动词”的机械公式）。
-
-- **接触发力层次**：手部与关键道具互动时，按“靠近 → 触碰参照物 → 发力位移 → 落定停稳”交代清楚；涉及递物换手时点明谁递谁接与松手时机。
-- **并行与先后的界限**：“同时 / 与此同时”只用于真正互不干扰的并行变化（如一边压低声音开口一边缓慢抬眼、窗外雨丝持续飘落、摄影机平稳微推），不把互为因果前提的前后动作硬揉成一团。
-
-## 2. 微表情发力先后与同框层次（`craft_default`）
-
-人物受刺激后的真实反应存在生理与心理先后顺序，避免写“平静 30% → 震惊 100%”之类的数值标签或干瘪情绪副词：
-
-- **微表情与肢体发力先后**：通常按「**感官截获（眼神骤定 / 手头动作顿住 / 呼吸屏住半拍）→ 情绪渗出（眉心微蹙 / 笑意僵在嘴角 / 下颌绷紧）→ 身体重心与决断动作（上身离开椅背 / 把文件推回 / 转身迈步）→ 落定保持**」展开。先定住眼神或停下手上动作半秒再变脸发力，比所有部位一齐乱动更有戏剧张力。
-- **说话口气与身体配合**：剧本里的 `（情绪）` 括注兼顾面部神态与念词节奏（如话到嘴边咽回半截、突然压低嗓音连名带姓点破、语速放慢一字一顿），确需改动情绪走向时退回 `short-drama-write` 技能。
-- **多人同框反应分工**：只给本镜真正发生状态变化的角色写差异化表演，使表情动作在当前景别清晰可辨；纯过场镜或神色不变的旁观者不必硬凑戏份。多人同受冲击时写出处境与反应时差（如知情者目光微沉不动声色，蒙在鼓里的人慢半拍转头追看），避免给满屋子人复制同款“全场震惊”。视线或戏眼转移时，顺手写清焦点从谁/哪件物移向谁/哪件物。
-
-### 不同制作形态的反应镜调校（`craft_default`）
-
-- **形态幅度差**：导演未另行指定时，动态漫与强冲突爽剧在情绪爆点用整脸神情与带手臂/上身的大幅度动作把张力打透；AI 真人剧日常戏收在克制的眼神与微动作里，到情绪顶点再给出一记干净利落的变化重拍（如猛然抬眼盯死、动作急停或干脆拂袖转身）。
-- **专属模型微调**：若目标视频模型对近景反应镜的定格时长或情绪词写法有特定习惯，在通用弧线基础上按对应模型写法指南微调。
-
-## 3. 动作节奏卡点与台词发声窗口（`VID-04`）
-
-### 先后衔接与标秒卡点
-
-- **常规先后衔接**：无需卡死时间码的镜头，用动作与声音互相卡准起落节奏（如“门锁咔哒落定后她停半拍再抬眼”“趁对方伸手去接的半途开口”），可顺带点明“起手定住约半秒”等局部停顿。
-- **精确标秒分段（`VID-04`）**：需要精确卡准切点或配合多段动作时，列出互不重叠的起止秒数（有重叠动作时注明重叠区间），覆盖总长必须分毫不差等于本镜分镜时长——超时会截断句尾或落幅，留出空白余秒则会让模型把动作慢放拖长：
-  ```text
-  0.0–0.8s：保持起手坐姿，听见门闩响动后笔尖顿住、视线射向木门
-  0.8–2.6s：左手按紧账册页角，上身微前倾（1.1s 起压低嗓音开口说话，与前倾同步）
-  2.6–4.0s：话音落定后保持按册握笔姿态，目光锁住门口直至镜头结束
-  ```
-
-### 台词时长估算
-
-含对白、VO 或 OS 的音画同出镜头，动笔前核对分镜留给说话的有效发声窗口：扣除起手反应停顿、无法边说边做的大动作以及同镜他人轮流接话的耗时后，剩余秒数须从容装下本句台词（已有实录配音时按实测秒数核对；未录音时按目标模型常速留足气口余量，防止字数超载导致模型赶词或吞掉句尾）。
-
-MiniMax H3（含 H3-Max）走首帧或首尾帧模式时常常隔一会儿才开口（小样本实测范围见 [MiniMax H3 提示词写法](minimax-h3.md)）。台词快要占满镜长时，结合这句台词的长短、镜长和生成模式判断要不要留出余量：加长镜长、精简台词或拆镜；生成后回听句尾是否完整（`craft_default`）。
-
-若动作与台词在规定秒数内挤不下，按以下顺序化解：（1）砍掉无关环境动静与次要手势；（2）把能边说边做的姿态变化叠入念词时段；（3）仍装不下时退回 `short-drama-storyboard` 技能加长镜长/拆镜，或退回 `short-drama-write` 技能精简台词——不在本阶段私删台词、擅改旁白或硬写“极速念完”。
-
-
-<!-- Lampiran berkas: wan-3.0.md -->
-
-# Wan 3.0 提示词写法
-
-在目标模型配置明确指定 `target_video_model: wan-3.0` 时使用。推荐配置：
-
-```json
-{
-  "target_video_model": "wan-3.0",
-  "video_prompt_dialect": "wan-3.0",
-  "video_prompt_language": "zh-CN",
-  "native_duration_seconds": {"min": 2, "max": 30},
-  "supported_generation_modes": ["text", "first_frame", "first_last_frame", "reference"],
-  "audio_generation": "same_pass"
-}
-```
-
-Wan 3.0 直接采用连贯自然的指令叙述，素材编号使用 `图1`、`视频1`、`音频1`（严格对应本镜同类参考项的 `顺序` 数字，跨时段再次提及时保持同一编号，且不放入台词引号内），不混用 `@图片N`、`{…}` 或 `<声音>` 等其他模型符号。
-
-## 模式互斥、素材上限与时间段语法
-
-| 本镜传入素材组合 | Wan 3.0 模式 | 正文指代方式 |
-|---|---|---|
-| 无参考素材（`无（文生视频）` 或 `无`） | 文生 | 完整写出开场画面，不出现素材编号 |
-| 仅 1 张 `用途：起始帧` | 首帧 | 顺着首帧起手姿态直接写动作演变，不另标 `图1` |
-| 1 张 `起始帧` + 1 张 `结束帧` | 首尾帧 | 终点保持在分镜既定结束状态 |
-| 含多张参考图、参考视频或参考音频 | 参考 | 用 `图N`、`视频N`、`音频N` 逐一点名各自职责 |
-
-- **模式互斥与按焦取舍**：首尾帧模式与 `reference_image` / `reference_video` / `reference_audio` 互斥；把开场关键帧并入「起始帧 + 角色/场景图」走参考模式时，须在 `输入参考图` 中将该槽位 `用途` 由 `起始帧` 改标为 `构图`（若无对应设定条目的 `主体` / `造型状态` 参考图覆盖，按 `CON-07` 在正文原字保留生效的 `LOCK-...` 锁定词），并在正文写明 `图1 是本镜开场画面`（未传开场画面图时写清景别切线防拉远）。单次最多传 10 张参考图、5 段参考视频、5 段参考音频（音视频单段 1–15 秒且同类总长 ≤15 秒），首尾帧各最多 1 张，提示词上限 20000 字符；超过 10 张图上限时按本镜景别与视觉焦点取舍（见 [模型与交付配置](model-and-delivery-profiles.md)）。
-- **支持时长与多镜时间段**：`duration` 支持 **2–30 秒整数**（传参考视频时输入加输出总长 ≤30 秒；传 `-1` 为智能时长，定长分镜直接传正整数秒），分辨率支持 1080P / 720P / 480P。多镜合生按 `(0:00 - 0:03) 镜头1，近景：…` 写出首尾紧接的时间段；多镜挂关键帧为 `图1、图2...` 时，同样须在 `输入参考图` 中将各关键帧 `用途` 由 `起始帧` 改标为 `构图`（单条目最多允许一张 `起始帧`，未由 `主体` / `造型状态` 参考图覆盖的生效 `LOCK-...` 锁定词按 `CON-07` 保留在正文），首句写明「图1、图2 依次是两个镜头的画面，图3 是老者」，各段写「按图N构图」。
-
-## 对白、外部参考音频与智能改写开关
-
-- **对白写法与语速**：紧跟说话人开口动作写 `说道：“逐字台词”`（如「她望着对面，声音轻稳，用普通话说道：“……”」）。Wan 3.0 中文常速约 4.6 实读字/秒，动笔前按 [台词时长估算](performance-action-timing.md#台词时长估算) 留出余量防句尾吞字；同框不说话角色的闭嘴与取景配合见 [运镜、现场声与跨镜连戏](camera-audio-continuity.md)。
-- **音画直出与外部音频边界**：项目内《视频提示词.md》不为 Wan 绑定 `- 参考音频：`（Wan 走原生音画同出，直接在正文写出剧本逐字台词即可）；如需传入单句干音对口型（「口型与音频1 逐字同步」，出片复查嘴型起止）或外部平台手动挂音频（「图1 中的女子说话时，音色参考音频1」），均走外部平台手动上传（`relay_external`），不写入文档 `- 参考音频：` 槽位。不需要配乐时写「无背景音乐」；存在乱码或伪字幕风险的场景按需补充无字幕叠加要求，并写清画内必读文字的所在表面与位置。
-- **`prompt_extend` 与视频编辑 / 延长**：官方 API 默认开启 `prompt_extend: true` 自动扩写提示词，易改乱逐字台词、切镜数或无配乐要求，直连 API 时建议显式关闭或出片后逐项核听核看。《视频提示词.md》参考槽位仅登记图片与角色音色参考；依赖 `reference_video`（`视频1`）的局部改片与续写走外部平台手动提交（`relay_external`，不写 `任务类型` 字段）：改片写「编辑视频，把视频1 中……改成……」；按需向后续写时传 `ratio: adaptive` 并写「将视频1 向后延长 N 秒」。
-
-依据（2026-09-26 核对）：[Wan 3.0 视频生成 API](https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference)：输入模式与互斥、素材上限、时长、`prompt_extend`、编辑与延长；[Wan 3.0 视频生成指南](https://platform.qianwenai.com/docs/developer-guides/video-generation/wan30-video)：时间段写法、`说道` 对白、素材编号、编辑与延长关键词。
-
-
-<!-- Lampiran berkas: kling-4.0.md -->
-
-# Kling 4.0 提示词写法
-
-在目标模型配置明确指定 `target_video_model: kling-4.0`（或快速版 `kling-4.0-flash`）时使用。推荐配置：
-
-```json
-{
-  "target_video_model": "kling-4.0",
-  "video_prompt_dialect": "kling-4.0",
-  "video_prompt_language": "en",
-  "native_duration_seconds": {"min": 3, "max": 30},
-  "supported_generation_modes": ["text", "first_frame", "first_last_frame", "reference", "edit"],
-  "audio_generation": "same_pass"
-}
-```
-
-Kling 4.0 的画面描写用英文，台词保留原语种写在引号里；素材用 `@Image1`、`@Video1` 点名，编号对应本镜同类参考项的 `顺序`（直连接口时把素材的 `id` 设成 `Image1`、`Video1`，与正文一致），不混用 `@图片N`、`<Picture N>`、`图N` 等其他模型的写法。
-
-## 输入模式与素材上限
-
-| 本镜传入素材组合 | Kling 4.0 模式（接口） | 正文写法 |
-|---|---|---|
-| 无参考素材（`无（文生视频）` 或 `无`） | 文生（`/text-to-video`） | 第一句交代主体、场景、动作与情绪，再补运镜、时序与声音 |
-| 仅 1 张 `用途：起始帧` | 首帧（`/image-to-video`） | 写起手之后发生什么；画幅跟随首帧图 |
-| `起始帧` + `结束帧` | 首尾帧（`/image-to-video`） | 写从首帧走到尾帧的过程，末句写「Ensure the final frame matches the last frame」 |
-| 含 `主体` / `外貌` / `造型状态` / `空间布局` 图，或角色音色 | 全能参考（`/omni-video`） | 开头用 `[Asset Roles]` 逐一写明每个素材管什么、保持什么 |
-
-- **首尾帧两张图用同一机位**：Kling 4.0 始终开着智能分镜。两张关键帧的机位或景别不同时，模型会在中途硬切一刀接上尾帧，不会用运镜过渡（小样本：两张图机位不同，3/3 在 2.25–2.75 秒硬切）。要一镜到底，就让分镜给出同机位的尾帧；确实要换机位，就把它当成两镜，写进多镜时间轴。
-- **关键帧可以和参考图同时挂**：全能参考接口接受 `first_frame` / `last_frame` 与参考图、视频、音色同时传入（单独的首尾帧接口只收图片）。所以要锁开场时保留 `用途：起始帧`，不必像 H3、Wan 那样改标成 `构图`。只把开场关键帧当普通参考图挂入时，模型有时直接拿它作开场，有时会重新取景（小样本：6 次里 4 次开场与该图几乎一致，2 次重新取景），开场要锁死时不能靠这种挂法。
-- **上限**：时长 **3–30 秒整数**，分辨率 720p / 1080p / 4K，输出 24 fps；最多 10 张图、5 段视频（单段 3–30 秒，合计 ≤30 秒，参考视频、待编辑视频与视频主体共用这一配额）、3 个音色、7 个主体，全部素材合计 ≤15 个。提示词上限 8000 token，约合 11000 个非英文字符；中英混写时按两者比例合算。超过 10 张图时按本镜景别与视觉焦点取舍（见 [模型与交付配置](model-and-delivery-profiles.md)）。
-- **快速版 `kling-4.0-flash`**：时长 3–20 秒，只有 720p，不支持首尾帧与中间关键帧（图生只认首帧），不支持音色绑定；其余写法同上。
-- **参数优先于正文**：接口 `settings` 里的 `duration`、`aspect_ratio` 优先于正文里写的时长与画幅；没传时模型才从正文里读。4K 与 HDR 只能在参数里开，正文写了也无效。
-
-## 四段结构与素材点名
-
-官方推荐的结构化写法，无参考素材时省去 `[Asset Roles]`：
-
-```text
-[Asset Roles] @Image1 is the opening frame of this shot; keep its framing and the two people's placement. @Image2 is the young woman: chin-length black bob, thin silver round glasses, dark green work jacket; keep her face and outfit consistent. @Image3 defines the shop; preserve its spatial layout: wooden glass counter, wall of clocks, brass lamp at the right end of the counter.
-[Overall Settings] Vertical 9:16, one continuous 6-second shot, realistic cinematic drama, dusk, warm lamp light. Medium two-shot at eye level, static camera. No subtitles, no background music.
-[Sequence of Events] 0–2 s: ... 2–4 s: ... 4 s–end: ...
-[Audio] Who says what: ... Ambient sound: ... Sound effects: ...
-```
-
-- **每个素材都写明用途**：没写用途的素材，由模型自己猜它管什么。多个素材分管人物、动作、运镜或声音时，再写明哪些不要带过来（如「只参考 @Video1 的运镜节奏，不要带入其中的人物和场景」）。`@ImageN` 与 `- 输入参考图：` 的 `顺序` 一一对应，再次提到同一角色时用同一编号，台词引号里不放编号。小样本只有两个外貌差异很大的角色，写不写 `@ImageN` 在身份、站位与动作完成度上看不出差别；同性别、外形相近的多人戏未测，照官方写法逐个点名。
-- **字幕与配乐默认会被加上**：模型可能自行加字幕和背景音乐，不要时在 `[Overall Settings]` 写 `No subtitles, no background music.`。排除项只写与本镜相关的几条，不堆长串负面词；接口没有 `negative_prompt` 与 `cfg` 参数，也没有可关的提示词扩写开关。
-- **写可见的画面**：用看得见的细节代替「高级感」「电影感」这类抽象词；不想看到的东西换成正面说法（不写「打电话时别露脸」，写「侧脸打电话」）。短提示词会被模型自行补全剧情、站位和运镜，详细提示词会被照着执行。
-- **非实拍画风**：在 `[Overall Settings]` 正面写清画风媒介，并针对性排除写实质感。
-
-## 时间轴与多镜合生
-
-- **单镜也要写明不切**：智能分镜始终开启，没有开关。单镜在 `[Overall Settings]` 写 `one continuous N-second shot`，事件段用 `0–2 s:`、`2–4 s:`、`4 s–end:` 铺满镜长。
-- **多镜合生**：在 `[Overall Settings]` 写总时长、镜数与 `hard cuts at 3.0 and 6.0 seconds`，`[Sequence of Events]` 逐镜写 `SHOT 1 — 0.0–3.0s: <景别>，<画面与动作>`，各段首尾紧接，最后一段结束于总时长（小样本：9 秒三镜，3/3 切在 3.12 / 6.17 秒，台词 3/3 落在指定的第二镜内）。按实际切点精剪。
-- **分镜板当参考时要求成片画面**：挂分镜宫格或分镜板时写明要输出成片画面，否则宫格线、标题栏或中文批注可能被画进视频。
-
-## 对白、音色与视频编辑
-
-- **对白写法**：画面与声音同轨生成并对口型。台词按原语种写在双引号里，前面写说话人、语种与声线：`she says in <口语语种，如 Mandarin> with a calm low voice: "逐字台词"`；同框不说话的人写 `listens silently with lips closed`。多人对白按说话顺序编号逐句列出，每句前写说话人的位置与动作，末尾写 `One speaker at a time; others listen silently.`。支持中文（含四川话、粤语，北京、东北、台湾口音）、英语、日语、韩语、西班牙语、葡萄牙语、德语、法语、印地语。发声窗口按 [台词时长估算](performance-action-timing.md#台词时长估算) 预算。
-- **角色音色**：《视频提示词.md》的 `- 参考音频：`（`VID-27`）对应全能参考接口里的 `voice` 素材。正文在该角色的台词处写 `using @<音色 id>`，`id` 为提交时给这段音色素材起的名字（如 `voice_1`）。音色素材须是 5–30 秒、单人、干净的人声；背景音乐与音效不能上传，只能在 `[Audio]` 里描述。快速版不支持音色。
-- **视频编辑**：依赖待编辑视频的改片走外部平台手动提交（`relay_external`，不写 `任务类型` 字段），正文写 `Edit @Video1. Change ... to .... Keep everything else unchanged.`。只写 `Reference` 不写 `Edit` 时，请求可能走参考生成，原片不会被改。向后延长官方标为即将上线，本卡不收。
-
-依据（2026-11-30 核对）：
-- [Kling 4.0 API 使用手册](https://kling.ai/document-api/api/usage-guide/kling-4-0.md)：输入模式与互斥、上限、参数优先级、对白语种、结构化写法、首尾帧与时间轴、负向控制。
-- [全能参考 API](https://kling.ai/document-api/api/video/4-0/video-omni.md)：`contents` 素材类型、`@id` 点名、音色写法、`settings`。
-- [图生视频 API](https://kling.ai/document-api/api/video/4-0/image-to-video.md)：首帧、尾帧与中间关键帧，画幅跟随首帧图。
-- [Kling 4.0 视频提示词指南](https://kling.ai/document-api/api/usage-guide/kling-4-0-prompt-guide.md)：分镜时间码与硬切写法。
-- [快速版全能参考 API](https://kling.ai/document-api/api/video/4-0-flash/video-omni.md)：快速版的时长、分辨率与能力差异。
-
-
-<!-- Lampiran berkas: seedance-2.5.md -->
-
-# Seedance 2.5 提示词写法
-
-在目标模型配置明确指定 `target_video_model: seedance-2.5` 时使用。推荐配置：
-
-```json
-{
-  "target_video_model": "seedance-2.5",
-  "video_prompt_dialect": "seedance-2.5",
-  "video_prompt_language": "zh-CN",
-  "native_duration_seconds": {"min": 4, "max": 30},
-  "supported_generation_modes": ["text", "first_frame", "first_last_frame", "reference", "edit", "extend"],
-  "audio_generation": "same_pass"
-}
-```
-
-## 时间戳分段、素材标签与首尾帧
-
-- **时间戳分段**：单镜按因果先后连贯描写；多镜合生或长调度按 `镜头 1 [0:00–0:03]：` 写出互不重叠、首尾紧接的时间区间，末段结束时刻等于总时长（模型实际切点仍有轻微浮动，后期按画面实际切点精剪）。
-- **素材标签与取舍**：`@图片N`、`@视频N`、`@音频N` 编号严格对应本镜同类参考项的 `顺序` 数字，正文中（含跨时段再次提及时）每次提及同一角色或道具保持一致标签并标明作用（如 `人物 @图片1`、`参考 @视频1 的表演节奏`），台词引号内不塞入素材标签。单次最多 30 张参考图、10 段参考视频、10 段参考音频（Seedance 2.5 Flash 为 10 / 5 / 5，参考视频与参考音频各自合计 ≤30 秒）；超过上限时按本镜景别与视觉焦点取舍（见 [模型与交付配置](model-and-delivery-profiles.md)）。`short-drama-produce` 内置投产每个任务最多收 16 个参考素材，超出的镜头走外部平台手动提交（`relay_external`）或先精简参考。
-- **`first_frame` 锁构图 vs `reference` 参考模式**：要求开场第一帧严丝合缝不跑偏时走 `first_frame`（`first_frame` 与 `last_frame` 各占连续 `@图片N` 编号，不跳号）；普通 `reference` 模式没有专用首帧硬锁位，把开场关键帧并入 `reference` 时将其 `用途` 改标为 `构图`（未由 `主体` / `造型状态` 图覆盖的生效 `LOCK-...` 锁定词按 `CON-07` 保留在正文），写“`@图片1` 是开场画面”仅作强参考而非像素级锁死。
-- **多镜合生挂关键帧与局限**：相邻子镜头均备妥首帧实图时，可将各子镜头首帧按序排在 `@图片N` 最前，在 `输入参考图` 中统一将各关键帧改标为 `用途：构图`（单条目最多允许一张 `起始帧`，未由 `主体` / `造型状态` 参考图覆盖的生效 `LOCK-...` 锁定词按 `CON-07` 保留在正文），首行写 `@图片1、@图片2 依次是镜头 1、镜头 2 的画面`，各段写 `镜头 2 [0:03–0:06]：以 @图片2 为画面，……`。注意 `reference` 合生存在开场非像素锁死、切点略微提前、前镜台词尾音易串入下镜、纯反应镜易定格不动四项特性，重头反应镜或硬接缝镜头建议单镜生成。
-- **音色参考**：挂载 `- 参考音频：` 时按音频 `顺序` 写“音色参考 `@音频1`”；模型会按本镜台词重新发声演绎而非原封不动照搬干音波形，出片后逐镜回听核对。
-
-## `任务类型` 与视频编辑 / 续写
-
-提示词写法须与接口参数 `omni_reference_task_type` 一致（不一致会被接口拦截）。《视频提示词.md》参考槽位仅登记图片与角色音色参考；依赖参考视频（`@视频1`）的 `edit` / `extend` 走外部平台手动提交（`relay_external`）。目标模型为 `seedance-2.5` 时，可在 `MOTION-...` 的 `生成方式` 下一行注明 `- 任务类型：reference | edit | extend | auto` 供人工与外部提交核对（`auto` 由服务端按输入自动判别，非 2.5 模型不写；交 `short-drama-produce` 投产时在任务参数 `parameters` 中显式传入 `omni_reference_task_type`）：
-
-- `reference`：参考传入的图片与音色音频生成新镜头，点明各素材控制项。
-- `edit`（外部手动提交 `relay_external`）：指定 `@视频1` 写清“保留 A、B，只把 C 改成……”（接口传 `ratio: adaptive`、`duration: -1`，成片时长跟随原片；改长台词前先核对原片留白够不够）。
-- `extend`（外部手动提交 `relay_external`）：仅在创作者明确需要顺着上一段真实成片往后延长时使用，写明“在 `@视频1` 的基础上向后续写 N 秒”（接口传 `ratio: adaptive`，可搭配截取的真实尾帧 `@图片1` 稳住接缝）。若需在既有片段**前面**补拍起手戏，不可用 `extend`，改走首尾帧模式——同时将补拍起手画面绑为 `起始帧`、原片第 0 帧绑为 `结束帧`（挂载 `结束帧` 时必须同时挂载 `起始帧`，不得只绑 `结束帧`）。
-
-## 动作句式、声音标记与屏幕文字
-
-- **动作句式与反应镜弧线（`craft_default`）**：单句尽量短促利落，直给核心动作指令，少堆叠修饰长句；拍摄近景反应镜时保留连贯的「触发 → 停顿消化 → 神情与肢体递进 → 落定」完整弧线，不必刻意压缩成短秒硬定格。
-
-- **声音标记**：现场对白写进声音时间线的 `{角色用中文说：“逐字台词”}`（单镜只写一次台词全文，动作段只写口型同步）；音效写 `<声音>`，音乐写 `（音乐）`；存在开头杂音风险时可按需补一句“对白直接从指定首字开始，无额外杂音或重复念词”。
-- **字幕与手机弹窗防悬空**：需显示画面外花字才用 `【字幕】`，有乱码风险时按需注明无字幕叠加且不写 `【】`。2.5 拍手机来电或通知时易画成半空悬浮气泡框，提示词需写明“通知仅在手机屏幕表面亮起，半空不出现悬浮弹窗”，关键数字留给后期叠字。
-- **支持时长**：支持 **4–30 秒整数**或 `duration: -1` 自适应；含对白时按 [台词时长估算](performance-action-timing.md#台词时长估算) 核算（`extend` 只算新增段），接口返回 `duration` 为向下取整近似值，验收以工具实测时长与句尾听感为准。
-
-依据（2026-09-07 核对；参考素材上限 2026-11-30 复核）：[视频生成 API](https://docs.volcengine.com/docs/82379/1520757)、[Seedance 2.5 提示词指南](https://docs.volcengine.com/docs/82379/2607689)。
+- Teks prompt hanya berisi gambar, aksi, kamera, suara, dan batasan yang perlu. Jangan masukkan nama file, kode aturan, status alur kerja, atau catatan revisi ("versi lalu tangannya rusak").
+- Tambahkan "tanpa subtitle/teks tambahan" hanya kalau modelnya suka memunculkan teks palsu atau ada layar/kertas/papan nama di frame. Tulisan yang harus terbaca ditulis lengkap: teksnya, bahasanya, di permukaan apa, di posisi mana.
+- Dialog dalam prompt harus sama persis dengan naskah final. Mengubah kata harus lewat penulis naskah.
+- Detail per model (Wan, Kling, Seedance, MiniMax) ada di teks asli di repo sumber. Pakai bagian ini sebagai aturan umum kalau model belum ditentukan.

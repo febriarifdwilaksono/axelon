@@ -1,251 +1,114 @@
-<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-storyboard/references · Lisensi MIT (lihat LICENSE-* di folder ini) · disalin apa adanya; berkas references/ digabung di bawah -->
+<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-storyboard/references (shot-craft, keyframe-craft, blocking-playbooks, format-spec) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal, rujukan skill lain, dan format mesin khusus dihapus/diringkas. Teks asli: storyboard-shot-zh.md -->
 
-# 镜头设计方法
+# Merancang Shot & Storyboard
 
-## 1. 场次覆盖、节拍拆镜与动作衔接（`SHT-01` / `SHT-08`）
+## 1. Cakupan adegan dan memecah ketukan
 
-`剧本.md` 每个场次都须落到具体的 `SHOT-...` 镜头上，确需整场删减不拍时在《分镜.md》正文开头注明 `- 未拍场次：<场景 ID>（理由：……）`（`SHT-01`）。按戏剧节拍拆合镜头：
+Setiap adegan di naskah harus jadi shot konkret. Kalau ada adegan yang sengaja tidak difilmkan, catat di awal storyboard beserta alasannya. Pecah shot mengikuti ketukan dramatis:
 
-| 剧本节拍类型 | 拆镜与环境带出做法 |
+| Jenis ketukan | Cara memecah |
 |---|---|
-| 一句台词配一个顺手动作 | 目的与起止变化清楚时合在一镜拍完 |
-| 连转话锋或逼出听者变脸 | 按双方攻守转换与听者反应节点切开 |
-| 爆发推搡或连环动作 | 单镜装不下时按发力阶段拆开，切点锁死双方距离与手位；掌掴等干脆单招一镜落定 |
-| 沉默对视或硬憋不响 | 接住重击或暗下决心时单给一镜，不硬塞咽口水、搓手等凑数小动作 |
+| Satu kalimat + satu gerakan wajar | Gabung dalam satu shot kalau tujuan dan awal-akhirnya jelas |
+| Arah bicara berbalik atau pendengar berubah raut | Potong di titik serang-tahan dan di reaksi pendengar |
+| Dorongan/aksi beruntun | Pecah per tahap tenaga kalau satu shot tidak muat. Kunci jarak dan posisi tangan di titik potong. Tamparan cukup satu shot. |
+| Diam saling tatap / menahan diri | Satu shot sendiri saat menerima pukulan batin atau memutuskan sesuatu. Jangan diisi gerakan remeh (menelan ludah, menggosok tangan). |
 
-- **借人物动作顺带交代环境（`craft_default`）**：快节奏短剧默认不单摆空荡荡的大全景定场镜，直接借人物推门、撑桌、落座把房间格局带出来；只有空间距离直接决定追逃输赢、横屏大场面调度或后续复杂群戏方位时，才单设带人物动作的定场镜。
-- **起止交接与动作顺接（`SHT-08`）**：每镜顺着 `起点（静止或运动半途均可）→ 动作（核心状态变化与持物交接落点）→ 终点（站位、双手、手中物落定）` 往下游交接。关键状态转变由一个主力镜头完成，禁止无意图地把刚才演完的动作倒回去重演一遍；但下列三种情形完全合规：
-  1. **跨镜动作顺接微重叠（Cutting on Action）**：推门、起身、递物在切景别时保留几帧自然动作顺接（如全景抬手递出接特写落入掌心）；
-  2. **高潮重播镜**：全集最顶点的掌掴或惊天反转可标明 `高潮重播镜：SHOT-...`，从同一动作前状态多角度分段重放，放完再接动作后状态；
-  3. **固定机位时间跳切（Jump Cut）与非线性连戏例外（`taste_option`）**：表现漫长煎熬等待、机械重复劳作或焦躁递进时，允许固定同一机位与景别做刻意时间跳切；明确标出的蒙太奇、时间省略、梦境、闪回或主观画面可按创作意图打破常规连戏。
+- **Kenalkan ruangan lewat aksi tokoh**: untuk drama pendek yang cepat, tidak perlu establishing shot kosong. Ruangan diperlihatkan saat tokoh mendorong pintu, bertumpu di meja, atau duduk. Establishing shot terpisah hanya kalau jarak ruang menentukan kejar-kejaran atau ada adegan ramai yang rumit.
+- **Serah-terima awal → aksi → akhir**: setiap shot punya titik awal (diam atau setengah gerak), aksi (perubahan inti, benda berpindah tangan), dan titik akhir (posisi, kedua tangan, benda di tangan). Jangan mengulang aksi yang baru saja selesai tanpa alasan. Pengecualian yang sah: (1) potong di tengah aksi dengan sedikit tumpang tindih (tangan menyodorkan di wide shot, lalu masuk ke telapak di close-up); (2) shot ulang puncak dari beberapa sudut untuk tamparan/plot twist terbesar episode; (3) jump cut kamera tetap untuk menunjukkan penantian panjang atau kerja berulang, serta montase, mimpi, dan kilas balik.
 
-## 2. 镜头目的、接招反应与悬念藏露（`SHT-02` / `SHT-12`）
+## 2. Tujuan shot, reaksi, dan menyimpan misteri
 
-- **镜头目的（`SHT-02`）**：写明本镜让观众新看懂了什么或场上谁的处境变了（谁堵住退路、亮出铁证、攻守易主、压住悬念），不拿“中景展示两人说话”敷衍。
-- **给足接招反应（`craft_default`）**：重话砸出、当众拆穿或局势翻盘时，画面要交代受影响一方怎么接住这记重击——可单切反应近景、双人同框拍对方僵住后撤，也可借全场死寂或茶面细纹落定；切镜密度与景别随戏份轻重和项目节奏定，同框已演透时不必多切一刀。
-- **悬念藏露对准知情进度（`SHT-12`）**：先藏后露的神秘人物或关键证物，在揭底前用拍背影、局部鞋尖衣角入画、门缝桌沿前景遮挡、浅景深虚化或顺着房间原有窗光灯位站进暗区剪影来藏住真容；轮到本镜亮证物或给关键变脸时，构图避免让前景杂物把核心信息挡死。
+- **Tujuan**: tulis apa yang baru dipahami penonton atau posisi siapa yang berubah (menutup jalan keluar, menunjukkan bukti, giliran menyerang berpindah). Jangan cuma "medium shot dua orang bicara".
+- **Beri reaksi yang cukup**: saat kalimat keras dilempar, aib dibongkar, atau keadaan berbalik, tunjukkan bagaimana pihak yang terkena menerimanya. Bisa lewat close-up reaksi, two-shot yang membeku, atau keheningan. Kalau sudah terlihat jelas dalam satu frame, tidak perlu potong lagi.
+- **Simpan misteri sesuai yang diketahui penonton**: tokoh atau barang bukti yang belum boleh terlihat bisa disembunyikan dengan punggung, ujung sepatu, ujung baju, halangan di latar depan (celah pintu, tepi meja), fokus dangkal, atau siluet di area gelap mengikuti cahaya ruangan. Saat waktunya dibuka, jangan biarkan benda di depan menutupi informasi inti.
 
-## 3. 景别起伏、机位焦段与运镜选择（`craft_default` / `taste_option`）
+## 3. Ukuran shot, sudut, lensa, dan gerak kamera
 
-### 一场戏的景别呼吸与画幅俯仰
+- **Napas ukuran shot**: buka adegan setengah tingkat lebih lebar untuk memperlihatkan hubungan tokoh, lalu kembali ke **ukuran utama** adegan (biasanya medium atau medium close-up) dan naik-turun satu tingkat di sekitarnya. Extreme long shot dan extreme close-up disimpan untuk aksen penting, jangan habis di paruh awal.
+- **Video vertikal 9:16**: kedalaman dibangun dengan latar depan (kusen pintu, tepi meja), tokoh di tengah, dan latar belakang. Sudut atas/bawah yang ekstrem membuat proporsi tubuh gepeng. Kesan menekan lebih baik lewat tinggi-rendah duduk/berdiri, jauh-dekat, dan sudut depan/samping.
+- Tulis tiga hal terpisah:
+  - **Sudut horizontal**: depan / tiga perempat / samping / belakang-samping / belakang. Ini menentukan seberapa banyak wajah terlihat dan penonton memihak siapa.
+  - **Tinggi kamera**: dari lantai / rendah mendongak / sejajar mata / tinggi menunduk / dari atas. Ini menunjukkan siapa kuat dan siapa lemah; sejajar mata berarti setara.
+  - **Lensa**: 24mm memperjauh kedalaman, 35/50mm natural, 85/135mm memampatkan ruang dan membuat latar blur.
+- **Gerak kamera**: berpindah ukuran atau menggerakkan kamera harus ada alasannya: pandangan berpindah, tekanan naik/turun, sudut pandang penonton berganti, misteri dibuka, atau ritme editing.
+  - Follow/geser untuk tokoh yang berjalan cepat.
+  - Pan/mundur untuk orang/benda baru yang masuk dari luar frame.
+  - Maju pelan untuk tekanan yang mengumpul. Mundur pelan untuk menjauh.
+  - Maju cepat untuk hook 3 detik pertama atau plot twist.
+  
+  Tulis sebagai "cara bergerak + titik awal-akhir", misalnya "maju pelan melewati meja, berhenti di wajah tegang Pak Hendro". Kamera diam cukup ditulis "diam". Kamera handheld mengikuti arah visual proyek; kalau proyeknya stabil, guncangan dipakai hanya untuk momen kaget, terpukul, atau kejar-kejaran.
 
-一场戏开场可比核心交锋区略放宽半档摆明人物关系，随即落回本场**主力景别**（多为中景或中近景；9:16 竖屏重前中后景门框桌沿拉纵深，16:9 横屏可兼顾左右空间张力），在主力景别上下一档间来回呼吸；大远景与怼脸大特写留给关键重音，用完退回主力景别，避免前半场就把大特写用尽。采用 9:16 竖屏时上下窄长、大幅俯仰易拉扁人物比例，强弱压迫感优先靠站坐高低、前后远近与正侧角度体现，确有必要再上俯仰角。
+## 4. Durasi dan dialog
 
-### 水平角度、机位高度与焦段透视分开写清
+- **Durasi sesuai kapasitas aksi**: shot 4–5 detik biasanya muat 1–2 gerakan bersambung. Kalau dijejali 3–4 gerakan besar, hasil AI mudah patah. Buang yang tidak perlu atau pecah shot. Untuk dialog, hitung dari jumlah kata, kecepatan bicara, dan jeda (kalau rekaman suara sudah ada, pakai durasi asli). Kalimat panjang dipecah ke 2–3 shot bergantian antara pembicara dan reaksi pendengar.
+- **Pola adegan dialog**: satu shot untuk satu putaran tanya atau balas, potong saat arah bicara berbalik. Kalimat paling tajam sebaiknya diberikan ke wajah pendengar. Shot/reverse shot dijaga di sisi kamera yang sama. Close-up disimpan untuk titik penting. Buang shot kosong yang tidak berisi apa-apa, kecuali jeda tegang menunggu suara di luar pintu. Gunakan insert (layar HP menyala, jari mengepal, cincin lama) untuk mengatur napas.
+- **Cek total durasi**: di akhir, jumlahkan durasi semua shot dan bandingkan dengan target durasi episode. Kalau perlu memangkas banyak, ringkas naskahnya. Jangan memangkas satu detik dari setiap shot sampai jeda akting hilang.
 
-| 维度 | 常用写法 | 戏剧作用 | 写入位置 |
-|---|---|---|---|
-| **水平角度** | `正面 / 斜侧（四分之三侧）/ 正侧 / 后斜侧 / 背面` | 观众看清几分神色、代入哪一方 | 本镜 `景别/机位` |
-| **机位高度** | `贴地 / 低机位仰拍 / 平视 / 高机位俯拍 / 垂直顶拍` | 场上强弱势对比（平视表对等） | 本镜 `景别/机位` |
-| **焦段与透视** | 结合精准毫米数与透视效果，如 `24mm 广角拉开前后纵深`、`35mm/50mm 标准焦段自然透视`、`85mm/135mm 中长焦压缩空间、浅景深剥离人物` | 控制空间疏离感或贴脸压迫感（`taste_option`） | 本镜 `### 首帧提示词`（及尾帧） |
+## 5. Frame awal/akhir dan banyak shot sekaligus
 
-### 运镜选择与手持尺度
+- **Frame akhir** hanya ditulis kalau komposisi penutup harus presisi dan model video mendukung frame akhir. Kalau adegan bersambung dan modelnya bisa melanjutkan video, pakai ujung hasil shot sebelumnya. Kalau komposisi di titik potong sama persis, frame awal shot berikutnya bisa jadi frame akhir shot sebelumnya. Kalau ukuran/sudutnya berganti, cukup sambungkan pose, jangan memaksa satu gambar untuk dua ujung.
+- **Satu shot panjang vs gabungan**: adegan emosi yang mengalir cocok satu shot panjang. Shot cepat yang lebih pendek dari durasi minimum model bisa digabung beberapa sekaligus, atau tahan pose akhir sampai durasi minimum terpenuhi.
 
-- **运动镜头写清动法与落点，固定镜头免写不动理由（`craft_default`）**：换景别或动镜头由视线与焦点转移、压迫感升降、观众代入视角切换、悬念揭晓或剪辑节奏驱动。跟拍/横移用于人物快步走位；摇镜或后拉用于画外新人新物入场；缓推用于压力聚拢或情绪逼近，缓拉用于疏离退场；急推可用于**开场前 3 秒强钩子抓眼球**或**高潮当场反转**（定格与闪白交后期剪辑，分镜只注节点）。运动镜写成「怎么动 + 起止落点」（如 `缓推，越过桌面停在周薄森绷紧的脸上`）；冷眼对峙、屏息等待、证物特写或平稳过招直接写 `运镜：固定`，无需为每个固定镜硬编不动理由。
-- **手持机位贴合项目视觉方向（`taste_option`）**：焦段透视选择、剪辑快慢以及固定机位、纪实手持呼吸感、剧烈晃动或风格化构图，统一服从项目视觉方向；若项目视觉方向定为纪实冷峻手持风格，日常镜头可按视觉方向保持克制手持呼吸微动；若项目采用常规稳定机位，则把明显的手持晃动留给突发抓拍、受击眩晕或失控追逐。
+## 6. Adegan kunci
 
-## 4. 时长推算、对白切法与全集时长核对（`SHT-16`）
+Sebelum memecah shot untuk adegan kunci (tokoh utama pertama kali menunjukkan kartu, bukti dibuka di depan orang, hubungan putus, cliffhanger akhir episode), jawab tujuh hal ini dulu: apa yang berbalik di adegan ini; penonton memihak siapa; bagaimana perabot dipakai untuk menutup ruang gerak; reaksi dulu atau bukti dulu; shot mana yang diam dan di mana kamera maju/memotong; di frame mana adegan berhenti; dan kapan suara latar mendadak hilang. Setelah itu langsung tulis storyboard final. Beri 2–3 opsi pengambilan gambar hanya kalau pengguna memintanya.
 
-### 对白估时
+## 7. Menulis prompt frame awal (gambar diam)
 
-- **按动作容量与声音时间线定镜长（`craft_default`）**：短镜头聚焦于能把本镜目的演清楚的最小动作与反应单元，按表演节奏、信息量和前后连戏决定合并或拆镜，不硬套固定镜数；对着单镜秒数掂量动作够不够舒展演完（例如 4–5 秒镜头通常从容演完 1–2 个连贯动作，硬塞三四个大动作极易抽帧变形，装不下就删枝蔓或拆镜）。有对白、`[VO]` 或 `[OS]` 的镜头，在排镜时按台词字句、语速缓急与停顿反应推算所需秒数（有实录干声时按音频实长排，不按剧本字数机械折算），长台词顺着说话人与听者反应拆成两三镜接力演完；**本镜 `- 声音：` 行只需清爽写明现场对白/VO/OS、关键音效与静默点，无需在文档里逐镜贴读秒算术账**。
-- **节奏参考区间（`craft_default`）**：项目启用了 `rhythm_profile` 时，`target_avg_shot_seconds` 与 `close_shot_share_min` 作为全集平均镜长与近景类占比的**参考区间**（密室心理交锋近景可偏高，动作追逐或多人调度场面自然放宽，不作一刀切硬门槛）。
+Prompt frame awal mengunci satu momen diam di titik awal shot, dan harus konsisten dengan tokoh, kostum, lokasi, dan properti yang tampak. Tulis urut lima langkah, tanpa istilah teknis yang tak dipahami model gambar ("kamera di sisi kiri garis imajiner"):
 
-### 对白场切法与全集总时长核对
+1. **Rasio, framing, lensa**: misalnya "9:16 vertikal, medium close-up, lensa 50mm setinggi dada, sedikit low angle", lalu titik fokus visual.
+2. **Lapisan ruang & skala**: ruangan dan arah pandang, perabot tetap yang tampak, latar depan-tengah-belakang, dan patokan tinggi (meja kasir setinggi pinggang orang dewasa).
+3. **Posisi tokoh**: di mana berdiri/duduk. Tulis **arah dada dan arah kepala terpisah**, juga pose tangan-kaki, arah pandang, dan benda di tangan. Jangan tulis "sama seperti sebelumnya"; tulis ulang posisinya.
+4. **Raut dan detail tubuh yang diam**: yang terlihat di ukuran shot itu (rahang mengeras, buku jari memutih, mata terpaku di ujung sepatu). Jangan tulis kata batin atau proses yang berubah.
+5. **Cahaya nyata, gaya, pengecualian**: arah cahaya utama ruangan, aturan tulisan di properti, kata gaya visual yang seragam untuk seluruh episode, dan larangan khusus yang benar-benar berisiko (mis. "tanpa teks, tanpa watermark, tangan belum meraih").
 
-- **对白场常规切法（`craft_default`）**：一镜拍完一轮发问或回击，话锋突转处落刀；杀伤力最重的那句台词优先切给听话人看变脸反应；正面对峙守住同一机位侧正反打；日常交锋用中景/中近景而把特写留给关键落点；砍掉纯水时长的无戏空镜（屏息听门外脚步的悬念停留除外），善用亮屏手机、攥紧指节、旧戒指等插入镜调节呼吸。
-- **全集总时长核对（`SHT-16`）**：末尾如实加总各镜秒数（标明时长待定镜），附与 `target_seconds_per_episode` 的差值说明（在回复中说明，或写入《分镜.md》末尾独立的 `## 整集汇总` 二级标题下，切勿不加 `## ` 标题直接附在最后一镜 `### 首帧提示词` 引用块下方）；秒数浮动不阻断交稿，确需大幅压时长应回剧本精简重复戏份，不靠把每镜硬砍一秒毁掉表演气口。
+Aturan tambahan:
+- **Frame awal hanya menggambar titik awal.** Jangan memasukkan hasil di tengah atau akhir aksi (kalau di awal tangan masih di sisi badan, jangan tulis sudah memegang tali). Kata urutan (lalu, kemudian), perubahan ekspresi, dan gerak kamera masuk ke prompt video, bukan ke frame awal.
+- **Kamera di posisi sama**: frame awal shot berikutnya boleh diturunkan dari frame awal shot sebelumnya lewat model edit gambar, supaya wajah, lipatan baju, dan latar tetap konsisten.
+- **Kalau sudut berbalik (reverse shot) atau latar berganti**: jangan mengedit frame lama, karena pintu dan meja mudah bengkok. Pakai gambar lokasi dari arah pandang itu ditambah gambar karakter. Tambahkan kalimat "dari kiri ke kanan layar ada …" berisi perabot tetap yang tampak, dan sebutkan yang ada di belakang kamera ("pintu kayu ada di dinding belakang kamera, tidak tampak"). Ini terbukti mengurangi perabot yang salah tempat. Setelah gambar jadi, tetap cocokkan dengan gambar lokasi.
+- **Cahaya mengikuti ruangan**: gambar desain karakter pakai cahaya rata, tapi saat masuk adegan tulis dari sisi mana cahaya datang, sisi wajah mana yang terang, dan apakah ada pantulan di mata. Tokoh yang belum boleh terlihat ditaruh di siluet atau area gelap tanpa memindahkan sumber cahaya.
+- **Gaya komik/animasi 2D** (kalau proyeknya begitu): garis bersih tertutup, bayangan cel dua tingkat, warna rata; atau garis kuas tinta; atau raster titik/arsir vintage; garis kecepatan saat ancang-ancang atau benturan. Efek seperti hujan, kabut, atau percikan tidak boleh menutupi wajah dan siluet tangan.
+- **Close-up dan insert properti** tidak perlu deskripsi ruangan dan proporsi. Untuk tiap shot, tulis hanya tokoh yang ada di shot itu, karena model akan menggambar siapa pun yang disebut.
 
-## 5. 首尾成对与多镜合生（`SHT-17`）
+## 8. Penempatan tokoh dan garis imajiner
 
-- **尾帧与跨镜接力**：仅当收尾构图非卡准不可且目标视频模型支持垫尾帧时，才补写 `### 尾帧提示词`（适用边界见 [首尾帧构图与写法](keyframe-craft.md)）。同场连续戏且模型支持视频续接时，优先用上一镜成片尾端续接；逐镜独立生成且切点机位构图完全一致时，可先定稿下一镜首帧兼作上一镜 `结束帧`；换景别或换角度顺接时只顺接人物动作姿态，不拿同一张图硬塞两头。需单独出尾帧图时交 `short-drama-image-prompts` 技能建独立 `IMG-...` 状态图。
-- **单镜到底 vs 多镜合生**：情绪连贯长戏适合一镜到底；短于模型单镜下限的快切镜头，可提议将同场相邻几镜打包做多镜合生（由 `short-drama-video-prompts` 技能按目标模型多镜格式落地，合生组总时长符合模型整数秒要求），或演完动作后稳住终点画面凑足最短秒数。
+- **Ruang di video vertikal**: banyak orang dalam satu frame ditata lewat latar depan, tengah, dan belakang. Jelaskan siapa di posisi utama, siapa menjaga pintu, siapa paling dekat dengan barang bukti, dan sisakan ruang untuk orang ketiga bereaksi.
+- **Hindari area tombol aplikasi**: kalau proyek sudah menetapkan area yang tertutup subtitle atau tombol (TikTok, Reels), taruh tulisan penting di tengah frame, kepala tokoh jangan mepet ke atas, dan aksi penting jangan di sisi kanan bawah.
+- **Blok posisi** (untuk adegan 3 orang lebih atau yang pindah-pindah tempat): tulis di awal adegan perabot tetap, posisi tiap tokoh, garis imajiner utama, dan sisi kamera, misalnya:
+  > Posisi · Kantor keuangan: meja di tengah, brankas di dinding belakang, jendela di dinding samping. Pak Hendro duduk di balik meja, Sinta berdiri di samping brankas, Raka berdiri di depan meja berhadapan. Garis utama Raka ↔ Pak Hendro, kamera di sisi jendela (Raka di kiri layar, Pak Hendro dan Sinta di kanan).
+  
+  Untuk dua orang saja, cukup tulis di titik awal/akhir tiap shot.
+- **Kiri/kanan** tanpa subjek berarti kiri/kanan layar. Untuk anggota tubuh, sebut subjeknya. Untuk pintu/jendela, tulis posisinya terhadap perabot lain.
+- **Pandangan ke luar frame**: tulis menatap siapa dan ke sisi layar mana ("menatap ke kanan layar, ke Pak Hendro di balik meja"), supaya reverse shot nyambung. Untuk suara misterius yang belum diketahui sumbernya, cukup tulis arah pandang dan arah suara.
+- **Shot/reverse shot**: kiri-kanan pandangan saling melengkapi (A di kiri menatap ke kanan, B di kanan menatap ke kiri), dan sudut atas/bawah saling membalas sesuai tinggi-rendah posisi. Untuk interogasi atau konfrontasi sengit di video vertikal, keduanya boleh menatap lurus ke kamera bergantian. Kalau garis imajiner harus dilanggar, lakukan lewat tokoh berjalan melintasinya, shot netral dari depan, atau wide shot yang memperlihatkan ulang posisi.
+- **Konfrontasi di satu ruangan**: gerakan mengikuti perebutan psikologis dan kendali atas bukti (tangan menggantung di atas amplop tanpa menyentuh, kunci didorong di atas meja, melepas gagang pintu). Jangan diisi gerakan kosong seperti menuang air atau menatap jendela. Saat bukti dibuka, tentukan siapa yang memegang, seberapa banyak yang diperlihatkan, siapa yang melihat duluan, dan raut apa yang muncul.
+- **Kelompok**: bagi sesuai poros konflik: pihak tokoh utama, sekutu, penjaga pintu, dan penonton. Figuran diberi aksi hanya saat maju menghadang, bersaksi, atau minggir. Jangan ada close-up kaget yang sama untuk tiap figuran.
+- **Benda bergerak antar-shot** (bola, kendaraan, barang rebutan): pemegang, arah, dan titik jatuhnya harus konsisten. Papan skor dan angka yang sulit digambar AI ditambahkan di editing.
+- **Gambar lokasi harus cocok arah kamera**: shot dari luar ke dalam ruangan jangan memakai gambar dari dalam ke arah pintu. Untuk shot berdiri yang lega, pilih gambar lokasi tanpa meja besar di latar depan.
 
-## 6. 重头戏导演构思与按需拍法比选（`SHT-19`）
+## 9. Format lembar storyboard (sederhana)
 
-- **重头戏拆镜前理清拍法（`craft_default`）**：主角首次亮底、当众甩铁证、关系彻底翻脸或集尾卡点场次，动笔前先理顺七个支点——这场戏翻了什么盘、观众代入谁、怎么借房间家具封堵施压、先给反应还是先亮证物、哪几镜稳架不动哪一下推切、场尾定格在哪一帧、环境声在哪一刻骤停留白——随即直接落进正式分镜，不越界改动剧本事实。
-- **仅在创作者要求比选时暂停等拍板（`SHT-19`）**：常规整集或单场拆镜请求直接一气呵成输出正式《分镜.md》。**只有创作者明确要求“比选几种分镜拍法 / 多机位试排”时**，才先在对话里给出 2–3 套在知情时机、代入视角、主场空间控制（压人物反应 / 压证物细节 / 借空间封堵 / 声音先夺人）或场尾落点上真正拉开差距的方案，待创作者选定后再写正式镜头。
+Untuk setiap shot:
 
+```
+## SHOT-01 · <nama singkat>
+- Adegan: <ID/judul adegan di naskah>
+- Durasi: 4 dtk
+- Tujuan: <apa yang berubah/dipahami penonton>
+- Ukuran/sudut: <ukuran shot, sudut horizontal, tinggi kamera>
+- Kamera: diam / <cara bergerak + titik awal-akhir>
+- Awal: … / Aksi: … / Akhir: …
+- Suara: <dialog/VO/OS, efek penting, jeda hening>
+- Tulisan di layar: <hanya kalau naskah memintanya>
+- Tokoh/lokasi/properti yang tampak: <nama sesuai lembar desain karakter/lokasi>
+- Referensi gambar: <gambar karakter/lokasi/frame awal yang dipakai, atau "tanpa (text-to-video)">
 
-<!-- Lampiran berkas: keyframe-craft.md -->
+### Prompt frame awal
+> <prompt gambar diam titik awal>
 
-# 首尾帧构图、受光与漫剧定格写法
-
-首帧与尾帧提示词用于定格镜头开场（`起点`）或收尾（可选 `终点`）那一瞬间的静态画面，并与本帧实际入画的人物与造型、地点与视角、道具与状态保持一致（`SHT-06`、`SHT-10`、`SHT-21`）。
-
-## 1. 五步编写顺序与连戏垫图策略
-
-按画面可见要素依次组织正文（不写「机位架在轴线左侧」「反打镜」等生图模型看不懂的分镜调度黑话）：
-
-1. **画幅、取景与焦段透视**：画幅比例、景别切点、俯仰高度、精准焦段与透视感（如 `9:16 vertical medium close-up, 50mm lens at chest height, slight low angle`）及视觉焦点。
-2. **空间层次与陈设尺度**：所在房间与观看朝向、同框 `固定陈设`、前中后景关系、人物步距与家具落在人身上的高度参照（如木柜台齐成年人腰带）。
-3. **人物落位与身体朝向**：入画角色站坐位置、**胸口身体朝向与转头方向分开写清**、四肢姿态、视线落点与手中物件。跨镜延续姿态直接写出具体画面，不写“同上”。
-4. **定格神态与肢体细节**：写当前景别看得见的静态神态（下颌绷紧、指节攥白、目光钉在鞋尖），不写空泛心理词或连续变化过程。
-5. **实景光线、画风与排除项**：沿用本场主光方向、道具字迹规则与全集统一画风词，只针对易抢跑终点或画错处的隐患写具体排除项。
-
-### 连戏垫图与同机位派生策略（`craft_default`）
-
-- **同机位切景或微调优先基于上一镜首帧派生**：相邻镜头处于同一机位朝向（如双人中景推切单人近景、固定机位微调表情手势或接续下一拍动作）时，**允许且推荐直接拿已确认的上一镜首帧（或定调帧）配合指令改图模型派生下一镜首帧**，最大限度锁死人物脸型、衣褶与背景陈设连戏。
-- **反打翻面或大换背景朝向时改挂场景图**：一旦正反打越过桌面换到对面背景、或大角度更换观看方向，不再拿上一镜反面首帧硬改背景（否则门窗桌椅极易扭曲错位），改挂对应观看朝向的场景空镜图（`用途：空间布局`）配角色设定图（`用途：外貌`）。近景被全景场景图拉远成全身时，把取景切点（如 `framed from mid-chest up`）提前写硬，或撤掉全景图改写浅景深虚化背景色块。
-- **换朝向的首帧写出画面里陈设的左右顺序**：机位大角度换朝向后，提示词没提到的固定陈设最容易被放错位置，换个朝向的门、灯会被挪到别的墙或别的一侧。首帧提示词按本镜机位写一句「画面从左到右依次是……」，列出本镜看得见的固定陈设，再写明哪些陈设在机位身后或画外（如「木门在机位身后的墙上，画面里看不到」）。小样本（客厅从正面换到侧面拍书架，每种写法 4 张）：只挂正面场景图、不写这句，落地灯 4/4 放错，门 2/4 挪到别的墙；写了这句，灯位 4/4 正确，门 0/4 出错；挂了侧向场景空镜但不写这句，灯位 2/4 正确。这句管不住多出的家具：写了「没有别的椅子」仍有 2/4 多出或换掉椅子，出图后对照场景图检查。
-- **按本镜入画范围裁剪共用段落**：每镜只写与本镜取景相关的当前连戏状态与 `控制：` 范围，不照搬整本视觉设定；把整场共用的比例、连戏或视角说明拼进每镜正文前按本镜裁剪，删掉本镜不在场的人和看不到的陈设，并写明本镜只有哪些人（模型会把段落里顺带提到的旁人画进画面）；**特写和道具插入镜不带比例与房间描述**。
-
-英文首帧正例（暴雨初歇的公交候车亭，科室主任陈默站在长凳前劝实习医生林舒顶锅签字，默认 `prompt_language: en`）：
-
-```markdown
-### 首帧提示词
-> 9:16 vertical two-person medium close-up, 50mm lens at chest height with a subtle five-degree low angle. Under a rain-wet bus shelter at night, the wet metal bench armrest and half a damp folded newspaper sit in the lower foreground, a blurred illuminated route lightbox in the background. Linshu sits on the right end of the bench on the right third line, torso facing forward, hands folded tight over her knees, gaze lowered onto Chenmo's leather shoe tips, a closed black long-handled umbrella leaning against the right armrest. Chenmo stands two steps in front of her on frame left, hands in his dark suit trouser pockets, body squared toward Linshu while his head turns slightly toward the street. A hard cool-white streetlight beam cuts down from upper frame right through the canopy seam, leaving the left side in deep shadow, realistic motion-comic keyframe, crisp silhouette separation, no hand-reaching motion, no rain streaks, no text, no watermark.
+### Prompt frame akhir (opsional)
+> <hanya kalau komposisi akhir harus dikunci>
 ```
 
-## 2. 实景受光方向与漫剧专属视觉词条
-
-### 光源来向与受光面连起来写
-
-- `视觉设定.md` 地点条目定好窗户与灯具方位后，同一场连续戏跨镜守住统一的主光方向与冷暖主次。角色设定图采用中性平柔光只是为了展示五官衣着，进场入镜后人物面部的明暗交界宜改按房间真实光源方向落笔——直接写明主光从画面哪一侧打来、亮哪半边脸、暗部保不保留眼神光（如 `cool window light from frame left lighting the left side of his face, soft shadow across the right cheek with clear catchlights`），不用“氛围感拉满”等空话顶替光位。
-- 暂不露真容的悬念镜，顺着房间原有窗光或门缝光把人物摆进逆光剪影或背光暗区，不临时乱改房间主光源位置。
-
-### 漫剧专属画面词条（`taste_option`）
-
-项目采用二维漫剧或条漫视觉方向时，除常规构图光影外，可按画风底子选配以下漫剧专属表现词（正文中只写具体视觉效果，不写分类标签）：
-
-- **线稿与平涂色阶**：清晰闭合线稿（`clean closed line art`）、赛璐璐硬边二分阴影（`cel-shaded hard-edge two-tone shadows`）、精简平涂色阶（`flat color blocks with simplified tonal steps`，弱化琐碎写实毛孔杂纹）。
-- **国风墨韵与港漫颗粒**：毛笔墨线粗细顿挫与衣摆水墨飞白（`expressive brush-ink line weight with dry-brush feibai strokes`）、分层水色罩染留白、复古网点纸颗粒与密集排线暗部（`halftone screentone shading and dense cross-hatching`）。
-- **定格张力与前后分离**：起手蓄力或击中瞬间的顺向速度线残影（`directional speed lines`）、大透视张力伸展与飞溅碎屑定格；遇浓密雨雾、剑气或电弧光效时，写明光效粒子不糊住人物五官轮廓、手部与器械剪影干净分离。
-
-## 3. 尾帧适用情形与防串戏守则（`SHT-06` / `SHT-10` / `SHT-17`）
-
-- **子标题格式与插值取舍（`SHT-17`）**：每镜使用 `### 首帧提示词` 小节定格镜头 `起点`，仅在后续视频生成确需锁死收尾构图时另设可选的 `### 尾帧提示词` 小节定格镜头 `终点`，小节内只保留顶格 `>` 引用行（`SHT-17 · structural_invariant`）。同时挂载首尾双帧由模型自动插值过渡，适合转身站定、递物落定、落座完毕等起止清晰的镜头；中间过程含复杂招式或精细手法的镜头，优先用单首帧配动作提示词或拆镜处理，少靠首尾两帧自动插值硬猜中间过程（`craft_default`）。
-- **单帧定格防串戏（`SHT-06`、`SHT-10`）**：`### 首帧提示词` 只画 `起点` 已到位的姿态与物件状态，绝不提前画入半途或 `终点` 才发生的结果（如起点手垂身侧、终点握住铜铃绳，首帧严禁写成已握绳）；`### 尾帧提示词` 同样删净开场已消失的旧姿态。带先后顺序的过程词（先、随后、接着）、神情渐变与推拉摇移运镜一律留给 `short-drama-video-prompts` 技能。
-
-
-<!-- Lampiran berkas: blocking-playbooks.md -->
-
-# 场面调度手册：纵深站位、轴线正反打与动态连贯
-
-## 1. 画幅多人调度与播放界面避让（`SHT-15`）
-
-- **按项目画幅组织多人空间层次**：9:16 竖屏横向偏窄，多人同框优先借前景门框桌沿、中景主人物与后景门口拉开前后三层纵深；16:9 横屏或宽画幅项目则可充分结合左右分区与前景纵深构图。无论横竖屏，都要摆清谁占主位、谁守门口、谁离证物最近，给在场第三人留出旁听变脸或插话的空间。
-- **播放界面 UI 遮挡直接靠构图让开（`SHT-15`）**：当项目声明了成片字幕条、顶部角标或右侧互动栏遮挡范围时，直接在构图和首尾帧提示词里把关键纸面/屏幕字迹抬到画面中段干净区（或切特写拍大）、让人物头顶避开顶栏、让关键掏证物动作避开右侧按钮区，**无需在《分镜.md》里额外写一段 UI 避让文字说明**；未声明遮挡区时不凭空猜安全框。
-
-## 2. 站位关系、轴线正反打与画外视线（`craft_default`）
-
-### 按需使用场头 `场景站位` 块
-
-人物相对位置分两层转化为画面：先对照 `视觉设定.md` 地点条目的 `固定陈设` 定准谁在哪件家具哪一侧及身体接触尺度（如“贴着柜台外沿站立，台面齐腰”），再在首帧提示词里翻成本镜机位看过去的前中后景、人物胸口朝向、隔挡家具和画面左右（防止生图模型把隔桌对峙的两人画到桌子同侧）。
-
-**三人以上群戏、多区域走位换位或涉及越轴调度的复杂场次**，建议在《分镜.md》该场开头写一段简短的 `## 场景站位 · <场景 ID> · <地点名>` 作为全组标尺；两人对坐、门口拦话等空间关系一目了然的简单场次，直接在各镜 `起点 / 终点` 写清即可，不必每拆两镜都硬补场头站位块：
-
-```markdown
-## 场景站位 · EP003-SC002 · 财务室
-- 固定陈设：办公桌居中；铁皮保险柜贴背墙；百叶窗在侧墙，房门在对面侧墙
-- 人物与轴线：赵经理坐桌后，林秘书立保险柜旁，沈一舟站桌前隔桌正对；主轴线为沈一舟 ↔ 赵经理，机位侧在百叶窗侧（沈一舟落画左，赵经理与林秘书落画右）
-- 变化：SHOT-EP003-017 起沈一舟走到百叶窗前转身背对桌后两人
-```
-
-### 左右方向约定、视线衔接与正反打例外
-
-- **左右方向表述统一**：单写“左/右/画左/画右”默认指观众眼里的**画面左右**；角色肢体带人物主语（“他的右手”“她的左肩”）；房间固定门窗家具用陈设相对关系描述。
-- **画外视线与未知声源例外**：常规对白单人镜看向画外时，写明看谁及朝画面哪一侧看（如“看向画右桌后的赵经理”），确保反打视线严丝合缝；当角色听到**尚未揭晓身份的异响、暗处脚步或画外冷笑**时，只需写清视线朝向与声源方位（如“猛地转头盯向画左半掩门缝暗处”），不强填未知人名。
-- **正反打互补与竖屏居中直视例外**：
-  - 常规同侧正反打保持左右视线互补（甲在画左看画右，乙在画右看画左），站坐高低对应的俯仰角成对呼应，过肩镜写清前景虚焦挂谁的肩背。
-  - **竖屏居中直视对切例外**：在高压审讯、当众逼问、宿命正面对决或强烈主观代入节点，允许双方在 9:16 竖屏里居中略偏、贴近镜头轴线直视前方对切，用迎面逼视强化压迫感。
-  - **跨轴过渡**：确需越轴时，借人物走位穿轴、正面骑轴中性镜或全景重定方位自然过渡，并从该镜起沿用新机位侧。
-
-## 3. 单房对峙、亮证物与群戏站队（`SHT-13`）
-
-- **单房文戏与亮证物**：人物动静紧扣心理博弈与证物控制（手悬在纸袋上未碰、把钥匙推过桌面、松开门把手），不塞倒水望窗等无戏闲动作。亮证物排清谁攥在手里、揭底前露几分、谁先看清、逼出什么变脸；需读清字句时遵循道具字迹规则并留够阅读停留，靠裂口血丝认物时不在提示词里多手编造字样。
-- **群戏站队层次（`SHT-13`）**：多人同场先按主角交锋主轴线、护短联手方、把守出入口方与旁观人群分区，把剧本里的站队关系落成远近站位、胸口朝向与眼神落点；只有上前拦路、开口作证或闪身让道时才单给动作，不给背景群演挨个切雷同惊呼特写。
-
-## 4. 动态对象连贯与场景视角匹配（`SHT-09` / `SHT-14`）
-
-- **跨镜运动物件连贯（`SHT-14`）**：球、车辆、兵器或争抢中的信物跨镜传递时，持有人、飞行方向、回合/倒计时进度与落点前后一致（标明时间跳切除外）；关键争夺拍清脱手与易主的空间过程，计分牌或秒表生图写不准时改走后期叠字或画外报分音效。
-- **场景视角匹配与前景避挡（`SHT-09`）**：本镜绑定的地点与场景分视角，其观看朝向、同框 `固定陈设` 和主光方向必须与本镜机位一致（门外往屋里拍绝不挂屋里朝门外看的空镜图）；挂场景参考图前留心前景吧台或大桌，拍开阔站立镜头时选前景无遮挡的视角图，防止生图把前景大桌硬塞进人物胸前。
-
-
-<!-- Lampiran berkas: format-spec.md -->
-
-# 分镜文档格式规范（完整项目模式）
-
-撰写并落盘完整项目文档 `剧集/<EP>/分镜.md`（用于跨文档自动核对、下游视频提示词对接或内置批量投产）时，按本规范组织字段与标点。若仅是轻量起草几镜草稿或单独构思镜头，可直接按 `SKILL.md` 的轻量模式输出，不必强套全套机读语法。
-
-## 一、文档结构与编号约定
-
-- **未拍场次**（仅在确需整场略过时填写）：写在文档开头、首个 `## SHOT-...` 之前，格式为 `- 未拍场次：<场景 ID>（理由：……）`，多个未拍场次之间用全角分号 `；` 分隔。
-- **镜头二级标题**：每镜使用 `## SHOT-... · <名称>`。`SHOT-` 编号后缀及所有参考槽位编号（`REF-`、`PLAN-`）仅使用大写英文字母、数字与连字符 `A-Z0-9-`。
-- **整集汇总**：全集总时长与待拍板事项可在回复中说明，或写在文档末尾独立的 `## 整集汇总` 二级标题下，切勿不加 `## ` 标题直接附在最后一镜的提示词引用块下方。
-
-## 二、单镜字段说明（区分脚本必需与展示推荐）
-
-每条 `## SHOT-... · <名称>` 下的列表字段**不强制死板排列顺序**（解析器按字段名识别，兼容 `- **字段**：值` 强调写法），推荐按阅读习惯组织；以下明确区分**脚本校验必需字段**与**创作台展示/审稿推荐字段**：
-
-### 1. 脚本确定性校验必需字段
-
-| 字段 | 写法要求 |
-|---|---|
-| `- 来源：` | 直接以 `<场景 ID>` 开头，如 `EP001-SC001「…」`，场景 ID 必须存在于 `剧本.md` |
-| `- 时长：` | 单镜秒数，如 `4s`（时长待定时明文标出） |
-| `- 输入参考图：` | 见下文第四节槽位语法（确认不垫图写 `无` 或 `无（文生视频）`） |
-| `- 出场设定：` | 见下文第三节出场设定语法（无设定条目入画写 `无`） |
-| `### 首帧提示词` | 必选小节，定格镜头 `起点` 瞬间画面（仅含顶格 `>` 引用块） |
-
-### 2. 可选关联字段与展示推荐字段
-
-| 字段 | 类别 | 写法要求 |
-|---|---|---|
-| `- 图片提示词项：` | 可选（脚本核对） | 填写时须指向《图片提示词.md》已有条目 `IMG-...《<名称>》（控制：…）` 且名称一致；未关联时写 `无` 或省略 |
-| `### 尾帧提示词` | 可选（脚本核对） | 仅在后续视频生成确需锁死收尾构图时添加，定格镜头 `终点`（仅含顶格 `>` 引用块） |
-| `- 目的：` | 展示推荐 | 本镜的戏剧或叙事作用，不写空泛套话 |
-| `- 景别/机位：` | 展示推荐 | 景别、水平角度与机位高度 |
-| `- 运镜：` | 展示推荐 | 运动镜写清动法与起止落点；固定镜直接写 `固定` |
-| `- 起点：` / `- 动作：` / `- 终点：` | 展示推荐 | 交代开场画面事实、核心位移/交接变化与收尾落定状态 |
-| `- 声音：` | 展示推荐 | 写明现场对白/VO/OS、关键音效与留白，免写读秒算术账 |
-| `- 画面文字：` | 可选推荐 | 仅含剧本 `[画面文字]` 的镜头填写 |
-
-### 首尾帧提示词小节约束
-
-- 小节内**只放顶格以 `>` 开头的引用块**，不夹普通列表或 `---` 分隔线。
-- 提示词正文语种跟随 `short-drama.json#/format/prompt_language`（无配置文件时按已有提示词或项目文档语种推断，未指定时使用用户当前语言）。
-
-## 三、出场设定语法
-
-首尾帧成稿后，对照提示词正文里**实际入画**的人物、造型、地点与道具填写 `- 出场设定：`，每项 `控制：` 只写本镜景别实际可见的部位：
-
-```text
-- 出场设定：《视觉设定.md》·<人物|造型|地点|道具>「<名称>」（控制：<范围>）；<人物|造型|地点|道具>「<名称>」（控制：<范围>）
-```
-
-- **名称一致**：`<名称>` 与《视觉设定.md》条目标题完全一致，多项用全角分号 `；` 连接。
-- **造型连戏锁联动**：当入画人物身着《视觉设定.md》单独建档的 `## 造型 · <名称>` 且该套服装在本镜画面可见时，须同时列出 `造型「<名称>」`（用于触发挂在 `造型` 条目下 `镜头：入画` 的服装连戏锁）；手部或眼部特写看不到服装时不列 `造型「…」`。
-- **画外提及条目**：脚本仅确定性核对 `- 出场设定：` 所列条目是否真实存在于《视觉设定.md》；首尾帧正文与 `出场设定` 的语义覆盖由审稿核对。正文仅因归属物或字样提及但本镜未入画的条目，可在末尾追加 `；画外：<人物|造型|地点|道具>「<名称>」`（多项用 `；` 连接）标明边界。
-- **远景与无条目情况**：远景需认出身份的角色照常列入；完全无设定条目入画时写 `无`；尚未建档的连戏物件先在提示词稳住描写，并在汇总中请 `short-drama-assets` 技能补建。
-
-## 四、输入参考图语法
-
-自动在用户提供的输入、`剧集/<EP>/制作成果/` 和文档已指向的可见媒体中核对真实图片（支持 `.png` / `.jpg` / `.jpeg` / `.webp`）后再填写：
-
-### 1. 真实图片（`REF-...`）与外部挂图计划（`PLAN-...`）
-
-- 已有项目内真实可读图片使用 `REF-...`；外部工具自挂图片预留 `PLAN-...`（将路径位置换为 `IMG-...` 或 `SHOT-...`，指向 `IMG-...` 时 `《…》` 内名称须与《图片提示词.md》标题一致；支持正反打等跨镜复用已有镜头首帧）。
-- 两者可混排，并按挂图顺序从 `1` 连续编号：
-
-```text
-REF-<slot>（顺序：<n>）· <项目相对路径>《<名称>》（用途：<用途>；控制：<范围>；不得控制：<范围>）
-PLAN-<slot>（顺序：<n>）· <IMG-...或SHOT-...>《<名称>》（用途：<用途>；控制：<范围>；不得控制：<范围>）
-```
-
-- **标点要求**：使用全角冒号 `：`、全角括号 `（）`、路径或编号前的中点 `·`；不得用 `/` 代替字段分隔符；多张图之间只用中文全角分号 `；` 连接。
-- 只有真实 `REF-...` 可直接交由 `short-drama-produce` 技能图生投产。
-
-### 2. 十项允许的 `用途` 及配额
-
-每个参考槽位从以下十项中选填**唯一**主作用（一图兼顾两事时将次要作用写入 `控制：`）：
-
-`外貌` / `主体` / `造型状态` / `空间布局` / `构图` / `尺度` / `效果` / `起始帧` / `结束帧` / `风格`
-
-- 每镜最多一张 `起始帧` 和一张 `结束帧`；挂载 `结束帧` 时必须同时挂载 `起始帧`。
-- 参考图位超出目标模型上限时，按「起始帧 → 核心动作/开口角色 → 关键道具 → 场景 → 其余角色 → 风格」或按本镜景别焦点取舍。
-
-### 3. 待补参考图与纯文生视频
-
-- **等待实图到位**：写 `无（待补参考图：<缺项>）`，或在已有槽位后追加 `；待补参考图：<缺项>`（多个缺项用顿号 `、` 分隔）。
-- **确认不垫参考图**：写 `无（文生视频）。` 或简写 `无`。
+Di akhir lembar, tulis **Ringkasan episode**: total durasi dibanding target, dan hal yang perlu diputuskan pengguna.
