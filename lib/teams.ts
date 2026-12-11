@@ -84,6 +84,37 @@ export const TEAMS: Team[] = [
       { key: "upload", agent: "Sari", emoji: "✍️", title: "Caption & jadwal", task: "Tulis caption dan hashtag untuk 3 video, plus jadwal upload yang disarankan dalam seminggu.", output: "3 caption + jadwal upload." },
     ],
   },
+  {
+    slug: "jualan-tokopedia-tiktok",
+    name: "Jualan di Tokopedia & TikTok Shop",
+    emoji: "🛒",
+    tagline: "Satu produk disiapkan untuk Tokopedia dan TikTok Shop sekaligus: harga, listing, video jualan, dan promo.",
+    forWho: "Seller yang mau buka lapak di Tokopedia/TikTok Shop",
+    free: false,
+    briefHint: "Produk apa, modal per pcs, target pembeli, keunggulan, varian, sudah jualan di marketplace lain atau belum.",
+    steps: [
+      { key: "harga", agent: "Dina", emoji: "🔎", title: "Riset & harga", task: "Tentukan posisi produk dan hitung harga jual per platform supaya tetap untung setelah potongan admin dan program gratis ongkir (sebutkan asumsi persentasenya). Cari 5 kata kunci yang biasa dicari pembeli.", output: "Tabel harga per platform (modal, potongan, harga jual, margin) dan 5 kata kunci." },
+      { key: "listing", agent: "Rani", emoji: "📝", title: "Listing 2 platform", task: "Tulis judul dan deskripsi untuk Tokopedia (lebih lengkap, kata kunci di depan) dan untuk TikTok Shop (singkat, gaya santai, manfaat utama di awal). Sertakan daftar varian.", output: "Judul + deskripsi Tokopedia, judul + deskripsi TikTok Shop, daftar varian." },
+      { key: "foto", agent: "Pixel", emoji: "🎨", title: "Foto produk", task: "Rancang foto utama dan 2 foto pendukung. Tulis prompt bahasa Inggris lalu panggil buat_gambar (rasio 1:1). Kalau kuota habis, berikan prompt-nya saja.", output: "3 gambar (atau prompt-nya)." },
+      { key: "video", agent: "Yoga", emoji: "🎬", title: "Video jualan", task: "Tulis 3 naskah video TikTok Shop 15-30 detik dengan hook 3 detik, adegan per detik, teks di layar, dan ajakan klik keranjang kuning.", output: "3 naskah video siap syuting." },
+      { key: "promo", agent: "Bayu", emoji: "🎟️", title: "Promo 2 minggu", task: "Susun promo 14 hari untuk kedua platform: voucher, flash sale, bundling, dan ikut kampanye tanggal kembar. Pastikan margin tidak minus.", output: "Kalender promo 14 hari per platform." },
+    ],
+  },
+  {
+    slug: "wa-broadcast",
+    name: "WhatsApp Jualan",
+    emoji: "📲",
+    tagline: "Pelanggan lama jadi pembeli lagi: profil bisnis, katalog, pesan broadcast, dan template balas cepat.",
+    forWho: "Usaha yang jualan lewat WhatsApp",
+    free: false,
+    briefHint: "Nama usaha, produk, jumlah kontak pelanggan, promo yang mau dijalankan, jam buka.",
+    steps: [
+      { key: "profil", agent: "Laras", emoji: "🧭", title: "Profil & katalog", task: "Tulis deskripsi profil WhatsApp Business, pesan sambutan, pesan saat tutup, dan susunan katalog (kategori, nama produk, deskripsi singkat, harga).", output: "Teks profil, 2 pesan otomatis, dan daftar katalog." },
+      { key: "broadcast", agent: "Sari", emoji: "✍️", title: "Pesan broadcast", task: "Buat rencana 4 minggu broadcast (1-2 kali seminggu supaya tidak dianggap spam): tujuan tiap pesan dan isi pesannya. Pendek, personal, ada CTA jelas.", output: "Jadwal dan 6 pesan broadcast siap kirim." },
+      { key: "visual", agent: "Pixel", emoji: "🎨", title: "Gambar status", task: "Buat 3 gambar promo untuk status WhatsApp. Tulis prompt bahasa Inggris dan panggil buat_gambar (rasio 9:16 bila tersedia).", output: "3 gambar status (atau prompt-nya)." },
+      { key: "balas", agent: "Bima", emoji: "💬", title: "Balas cepat", task: "Buat 10 template balas cepat dengan shortcut (/harga, /ongkir, /stok, /cara-order, /rekening, dll). Ramah dan mengarah ke pembelian.", output: "10 template balas cepat beserta shortcut-nya." },
+    ],
+  },
 ];
 
 export const getTeam = (slug: string) => TEAMS.find((t) => t.slug === slug);
