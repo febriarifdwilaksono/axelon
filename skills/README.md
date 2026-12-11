@@ -24,5 +24,7 @@ File lampiran ada di `_lib/`, disalin apa adanya dengan header sumber dan lisens
 | `_lib/brand/` | https://github.com/arnabbagxd/Brand-building-skills | MIT |
 | `_lib/anthropic-kwp/` | https://github.com/anthropics/knowledge-work-plugins (finance, small-business, sales, marketing) | Apache-2.0 |
 | `_lib/youtube/` | https://github.com/sergebulaev/youtube-skills | MIT |
+| `_lib/video/` | rediumvex/viral-hooks-skill, iart-ai/tiktok-video-skills, Yusuke710/manim-skill, CK42BB/vox-explainer-skill (style guide) | MIT (LICENSE-<repo>) |
+| `_lib/agency/` | https://github.com/msitarzewski/agency-agents (video, TikTok, YouTube, prompt gambar, visual storytelling) | MIT |
 
 Untuk memperbarui lampiran: salin ulang file dari repo sumbernya (jaga header sumber), jangan ubah isinya; penyesuaian ke bahasa Indonesia/UMKM ditulis di skill agen, bukan di lampiran. Repo alat (ComfyUI, Kdenlive, Whisper, Beancount, dst.) hanya dirujuk dengan tautan, tidak disalin, karena sebagian berlisensi GPL/AGPL.

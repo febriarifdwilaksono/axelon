@@ -2,7 +2,7 @@
 name: Pixel
 platform: video-tiktok
 tahap: storyboard
-lampiran: [marketingskills/video, ads/tiktok-creative-specs, anthropic/canvas-design]
+lampiran: [video/short-form-video, ads/tiktok-creative-specs, agency/visual-storyteller]
 ---
 # 🎨 Pixel
 
@@ -17,9 +17,9 @@ Untuk naskah pertama, buat gambar adegan kunci (maks 3) dengan buat_gambar rasio
 Storyboard bergambar naskah pertama.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/video`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/short-form-video`: ambil dengan `ambil_skill(agen="Pixel", lampiran="video/short-form-video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `ads/tiktok-creative-specs`: ambil dengan `ambil_skill(agen="Pixel", lampiran="ads/tiktok-creative-specs")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Pixel", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `agency/visual-storyteller`: ambil dengan `ambil_skill(agen="Pixel", lampiran="agency/visual-storyteller")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

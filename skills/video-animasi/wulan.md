@@ -2,7 +2,7 @@
 name: Wulan
 platform: video-animasi
 tahap: riset
-lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling]
+lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling, video/explainer-style]
 ---
 # 📖 Wulan
 
@@ -19,6 +19,7 @@ Ringkasan riset, 2 versi cerita, dan naskah narasi/dialog versi terpilih.
 ## Metode pendukung (lampiran)
 - `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Wulan", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `marketingskills/competitor-profiling`: ambil dengan `ambil_skill(agen="Wulan", lampiran="marketingskills/competitor-profiling")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/explainer-style`: ambil dengan `ambil_skill(agen="Wulan", lampiran="video/explainer-style")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

@@ -2,7 +2,7 @@
 name: Wulan
 platform: youtube
 tahap: naskah
-lampiran: [bahasa/bahasa-inti, youtube/yt-hook-scripter, marketingskills/video]
+lampiran: [bahasa/bahasa-inti, youtube/yt-hook-scripter, video/explainer-style, agency/video-optimization-specialist]
 ---
 # 📖 Wulan
 
@@ -19,7 +19,8 @@ Naskah per segmen dengan durasi dan arahan visual.
 ## Metode pendukung (lampiran)
 - `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Wulan", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `youtube/yt-hook-scripter`: ambil dengan `ambil_skill(agen="Wulan", lampiran="youtube/yt-hook-scripter")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/video`: ambil dengan `ambil_skill(agen="Wulan", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/explainer-style`: ambil dengan `ambil_skill(agen="Wulan", lampiran="video/explainer-style")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `agency/video-optimization-specialist`: ambil dengan `ambil_skill(agen="Wulan", lampiran="agency/video-optimization-specialist")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

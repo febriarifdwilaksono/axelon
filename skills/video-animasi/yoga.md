@@ -2,7 +2,7 @@
 name: Yoga
 platform: video-animasi
 tahap: finishing
-lampiran: [marketingskills/video]
+lampiran: [agency/short-video-editing-coach, video/caption-animation, video/short-form-video]
 ---
 # ✂️ Yoga
 
@@ -17,13 +17,15 @@ Susun rencana edit akhir: urutan klip, timing teks/subtitle, transisi, musik, wa
 Rencana edit lengkap + caption siap upload.
 
 ## Metode pendukung (lampiran)
-- `marketingskills/video`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `agency/short-video-editing-coach`: ambil dengan `ambil_skill(agen="Yoga", lampiran="agency/short-video-editing-coach")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/caption-animation`: ambil dengan `ambil_skill(agen="Yoga", lampiran="video/caption-animation")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/short-form-video`: ambil dengan `ambil_skill(agen="Yoga", lampiran="video/short-form-video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
 - [KDE/kdenlive](https://github.com/KDE/kdenlive) (GPL-3.0): editor video gratis: potong, transisi, subtitle, ekspor 9:16/16:9
 - [remotion-dev/remotion](https://github.com/remotion-dev/remotion) (lisensi Remotion (gratis untuk individu/tim kecil)): render video dari template kode (teks, subtitle, slide produk)
-- [openai/whisper](https://github.com/openai/whisper) (MIT): transkrip & subtitle otomatis (bahasa Indonesia didukung)
+- [m-bain/whisperX](https://github.com/m-bain/whisperX) (BSD-2): subtitle dengan timing per kata (cocok untuk caption animasi)
 - [mifi/lossless-cut](https://github.com/mifi/lossless-cut) (GPL-2.0): potong klip panjang jadi Shorts/Reels tanpa render ulang
 
 ## Aturan umum

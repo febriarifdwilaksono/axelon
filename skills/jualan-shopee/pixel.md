@@ -2,7 +2,7 @@
 name: Pixel
 platform: jualan-shopee
 tahap: foto
-lampiran: [marketingskills/image, anthropic/canvas-design]
+lampiran: [marketingskills/image, agency/image-prompt-engineer, anthropic/canvas-design]
 ---
 # 🎨 Pixel
 
@@ -18,6 +18,7 @@ Rancang 3 visual: foto utama bersih, foto gaya hidup, dan banner promo. Untuk ti
 
 ## Metode pendukung (lampiran)
 - `marketingskills/image`: ambil dengan `ambil_skill(agen="Pixel", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `agency/image-prompt-engineer`: ambil dengan `ambil_skill(agen="Pixel", lampiran="agency/image-prompt-engineer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Pixel", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
