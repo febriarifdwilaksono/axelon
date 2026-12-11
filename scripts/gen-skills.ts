@@ -65,15 +65,27 @@ const MAP: Record<string, Record<string, { lib: string[]; tools: string[] }>> = 
   "pembukuan": { riset: L([M+"customer-research"], ["markitdown"]), akun: L([KW+"journal-entry"], ["beancount","akaunting","firefly"]), template: L([KW+"journal-entry"], ["akaunting","beancount"]), laporan: L([KW+"financial-statements", KW+"close-month"], ["beancount","akaunting"]), saran: L([M+"pricing", KW+"close-month"], ["firefly"]) },
   "ekspor": { riset: L([M+"customer-research", M+"competitor-profiling", EC+"cross-border-ecommerce"], ["gptr","crawl","markitdown"]), dokumen: L([EC+"cross-border-ecommerce"], ["markitdown","pandoc"]), harga: L([M+"pricing"], ["zerotrade"]), katalog: L([M+"product-marketing", M+"copywriting"], ["typst","pandoc"]), buyer: L([KW+"draft-outreach", KW+"handle-objection", M+"emails"], ["zerotrade"]) },
 };
+// Platform yang skill-nya sudah disusun rapi per folder agen (owner 2026-12-12): <NN>-<agen>-<fungsi>/SKILL.md
+const FOLDER: Record<string, Record<string, string>> = {
+  ebook: { direktur: "00-direktur-citra", nara: "01-nara-riset-pembaca", galih: "02-galih-outline-wawancara", hana: "03-hana-penulis-naskah", rizal: "04-rizal-editor-cek-fakta", kanaya: "05-kanaya-cover-listing", dewa: "06-dewa-produksi-qc" },
+};
+const VERSI: Record<string, { v: string; tgl: string }> = { ebook: { v: "1.4.0", tgl: "2026-12-12" } };
+const out = (dir: string, slug: string, who: string) => {
+  const f = FOLDER[slug]?.[who];
+  if (!f) return `${dir}/${who}.md`;
+  fs.mkdirSync(`${dir}/${f}`, { recursive: true });
+  return `${dir}/${f}/SKILL.md`;
+};
+const meta = (slug: string) => (VERSI[slug] ? `versi: ${VERSI[slug].v}\ndiperbarui: ${VERSI[slug].tgl}\nriwayat: skills/${slug}/CHANGELOG.md\n` : "");
 for (const t of TEAMS) {
   const dir = `${ROOT}/${t.slug}`;
   fs.mkdirSync(dir, { recursive: true });
   const agents = new Map<string, typeof t.steps>();
   for (const s of t.steps) agents.set(s.agent, [...(agents.get(s.agent) ?? []), s]);
   const roster = [...agents.entries()].map(([a, ss]) => `- ${ss[0].emoji} **${a}** (\`${slugify(a)}\`): ${ss.map((x) => x.title).join(", ")}`).join("\n");
-  fs.writeFileSync(`${dir}/direktur.md`, `---
+  fs.writeFileSync(out(dir, t.slug, "direktur"), `---
 name: ${t.director.name}
-role: ${t.director.role}
+${meta(t.slug)}role: ${t.director.role}
 platform: ${t.slug}
 ---
 # ${t.director.emoji} ${t.director.name}, ${t.director.role}
@@ -106,9 +118,9 @@ ${t.slug !== "ebook" ? "- Standar mutu: setiap hasil agen wajib lolos STANDAR HA
       m.lib.forEach((x) => libs.add(x)); m.tools.forEach((x) => tools.add(x as keyof typeof T));
     }
     const libList = [...libs]; for (const l of libList) if (!fs.existsSync(`${ROOT}/_lib/${l}.md`)) throw new Error("missing "+l);
-    fs.writeFileSync(`${dir}/${slugify(a)}.md`, `---
+    fs.writeFileSync(out(dir, t.slug, slugify(a)), `---
 name: ${a}
-platform: ${t.slug}
+${meta(t.slug)}platform: ${t.slug}
 tahap: ${ss.map((x) => x.key).join(", ")}
 lampiran: [${libList.join(", ")}]
 ---

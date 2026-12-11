@@ -1,5 +1,8 @@
 ---
 name: Citra
+versi: 1.4.0
+diperbarui: 2026-12-12
+riwayat: skills/ebook/CHANGELOG.md
 role: Direktur Ebook & Modul
 platform: ebook
 ---

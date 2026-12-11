@@ -33,7 +33,7 @@ Untuk memperbarui lampiran: salin ulang file dari repo sumbernya (jaga header su
 
 ## Generator
 
-File skills/<platform>/<agen>.md dibuat dari lib/teams.ts lewat `npx tsx scripts/gen-skills.ts`. Ubah tugas agen di lib/teams.ts (dan peta lampiran di skrip), lalu jalankan ulang.
+File skills/<platform>/<agen>.md (Ebook: skills/ebook/<NN>-<agen>-<fungsi>/SKILL.md) dibuat dari lib/teams.ts lewat `npx tsx scripts/gen-skills.ts`. Ubah tugas agen di lib/teams.ts (dan peta lampiran di skrip), lalu jalankan ulang.
 
 ## Standar profesional per platform
 

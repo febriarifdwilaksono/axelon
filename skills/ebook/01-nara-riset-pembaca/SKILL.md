@@ -1,5 +1,8 @@
 ---
 name: Nara
+versi: 1.4.0
+diperbarui: 2026-12-12
+riwayat: skills/ebook/CHANGELOG.md
 platform: ebook
 tahap: riset
 lampiran: [marketingskills/customer-research, marketingskills/competitor-profiling]

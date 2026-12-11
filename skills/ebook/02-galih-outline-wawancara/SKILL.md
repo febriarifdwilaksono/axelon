@@ -1,5 +1,8 @@
 ---
 name: Galih
+versi: 1.4.0
+diperbarui: 2026-12-12
+riwayat: skills/ebook/CHANGELOG.md
 platform: ebook
 tahap: outline, wawancara
 lampiran: [marketingskills/lead-magnets, marketingskills/product-marketing, bahasa/bahasa-inti, marketingskills/customer-research]

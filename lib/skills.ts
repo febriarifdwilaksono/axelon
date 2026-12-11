@@ -7,6 +7,17 @@ export const agentSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "
 const ROOT = path.join(process.cwd(), "skills");
 const cache = new Map<string, { at: number; text: string | null }>();
 
+/** Lokasi file skill: skills/<platform>/<agen>.md, atau folder rapi skills/<platform>/<NN>-<agen>-<fungsi>/SKILL.md. */
+export function skillPath(platform: string, who: string): string | null {
+  const flat = path.join(ROOT, platform, `${who}.md`);
+  if (fs.existsSync(flat)) return flat;
+  try {
+    const d = fs.readdirSync(path.join(ROOT, platform)).find((n) => new RegExp(`^\\d+-${who}(-|$)`).test(n));
+    if (d) { const f = path.join(ROOT, platform, d, "SKILL.md"); if (fs.existsSync(f)) return f; }
+  } catch { /* platform tidak ada */ }
+  return null;
+}
+
 export function loadSkill(platform: string, who: string): string | null {
   const key = `${platform}/${who}`;
   const hit = cache.get(key);
@@ -14,7 +25,8 @@ export function loadSkill(platform: string, who: string): string | null {
   let text: string | null = null;
   if (/^[a-z0-9-]+$/.test(platform) && /^[a-z0-9-]+$/.test(who)) {
     try {
-      text = fs.readFileSync(path.join(ROOT, platform, `${who}.md`), "utf8").replace(/^---[\s\S]*?---\s*/, "");
+      const f = skillPath(platform, who);
+      text = f ? fs.readFileSync(f, "utf8").replace(/^---[\s\S]*?---\s*/, "") : null;
     } catch {
       text = null;
     }
@@ -54,7 +66,9 @@ export function loadLampiran(name: string): string | null {
 export function agentLampiran(platform: string, who: string): string[] {
   if (!/^[a-z0-9-]+$/.test(platform) || !/^[a-z0-9-]+$/.test(who)) return [];
   try {
-    const raw = fs.readFileSync(path.join(ROOT, platform, `${who}.md`), "utf8");
+    const f = skillPath(platform, who);
+    if (!f) return [];
+    const raw = fs.readFileSync(f, "utf8");
     const m = raw.match(/^---[\s\S]*?\nlampiran:\s*\[([^\]]*)\]/);
     return m ? m[1].split(",").map((x) => x.trim()).filter(Boolean) : [];
   } catch {
