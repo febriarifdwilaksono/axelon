@@ -24,6 +24,13 @@ export type Team = {
   steps: Step[];
 };
 
+// Aturan menulis untuk agen penulis (orisinal Axelon).
+const ATURAN_TULIS = `ATURAN MENULIS:
+- Suara penulis: orang pertama "aku/saya" sesuai profil; sapaan pembaca konsisten (kamu ATAU Anda, jangan campur). Kutip frasa khas penulis dari docs/pakar.md apa adanya.
+- Anatomi bab: baris pertama "# <judul persis dari outline>"; pembuka 100-200 kata dari kondisi pembaca sekarang; 3-6 sub-bab "## ..."; tiap sub-bab: pembuka menarik, satu ide inti, contoh konkret (utamakan contoh penulis), langkah praktis (daftar/tabel/tips), jembatan; penutup 3-5 poin rekap atau satu aksi + jembatan ke bab berikutnya.
+- Anti-ngarang: fakta/statistik hanya dari docs/sumber.md dengan sitasi singkat (Penerbit, Tahun); klaim tentang penulis/produk/hasil hanya dari docs/klaim.md. Yang belum ada tulis [CERITA PENULIS: ...] atau [___]. Dilarang mengarang cerita, klien, angka, testimoni, kutipan, gelar. Contoh hipotetis boleh asal diawali "misalnya". Tidak menyalin/parafrase buku lain; kerangka orang lain diberi kredit.
+- Seperti manusia: tanpa basa-basi pembuka, tanpa frasa klise ("di era digital ini", "tidak dapat dipungkiri", dsb.), tanpa pertanyaan retoris beruntun, tanpa moral di tiap paragraf. Kalimat rata-rata 15-20 kata, maksimal 35. Paragraf 2-5 kalimat, satu ide.`;
+
 // Tahap riset bersama: hasilnya jadi dasar semua agen sesudahnya.
 const RISET: Step = {
   key: "riset",
@@ -182,19 +189,22 @@ const TEAMS_RAW: Team[] = [
   {
     slug: "ebook",
     category: "Konten",
-    director: { name: "Citra", emoji: "📚", role: "Editor Kepala" },
+    director: { name: "Citra", emoji: "📚", role: "Direktur Ebook & Modul" },
     name: "Ebook & Modul",
     emoji: "📘",
-    tagline: "Keahlian kamu jadi ebook atau modul yang bisa dijual: outline, isi bab, sunting, cover, dan halaman jualan.",
+    tagline: "Keahlian kamu jadi ebook atau modul siap jual: riset pembaca, outline, bab sampel, naskah lengkap, edit, cover, dan file DOCX.",
     forWho: "Pemilik usaha, mentor, atau kreator yang mau jual produk digital",
     free: false,
-    briefHint: "Topik, siapa pembacanya, hasil yang didapat pembaca, panjang (jumlah bab), pengalaman/cerita pribadi yang boleh dipakai.",
+    briefHint: "Topik/judul kerja, siapa pembacanya, hasil yang didapat pembaca (sebelum → sesudah), gaya bahasa (santai 'kamu' / formal 'Anda'), perkiraan panjang, ebook atau modul ber-latihan, pengalaman/cerita/angka nyata yang boleh dipakai.",
     steps: [
-      { key: "outline", agent: "Hana", emoji: "🗺️", title: "Outline", task: "Susun judul, janji utama, dan outline 6-10 bab dengan poin per bab. Tandai bagian yang butuh cerita/data dari pemilik.", output: "Judul + outline bab berpoin." },
-      { key: "tulis", agent: "Hana", emoji: "✍️", title: "Tulis bab", task: "Tulis isi bab demi bab sesuai outline yang disetujui, bahasa mudah, ada contoh dan latihan. Bagian yang butuh data pemilik pakai [ISI: ...].", output: "Naskah lengkap per bab." },
-      { key: "sunting", agent: "Rizal", emoji: "🔍", title: "Sunting", task: "Sunting naskah: perjelas kalimat, buang pengulangan, cek konsistensi istilah, dan buat daftar isi serta ringkasan tiap bab.", output: "Naskah tersunting + catatan perubahan." },
-      { key: "cover", agent: "Pixel", emoji: "🎨", title: "Cover", task: "Buat 2 konsep cover ebook dengan buat_gambar (rasio 3:4 bila tersedia, kalau tidak 1:1), judul terbaca jelas.", output: "2 cover (atau prompt-nya)." },
-      { key: "jual", agent: "Sari", emoji: "🛒", title: "Halaman jualan", task: "Tulis teks halaman jualan: headline, masalah pembaca, isi ebook, bonus, harga, FAQ, dan ajakan beli. Jangan mengarang testimoni.", output: "Teks halaman jualan siap pakai." },
+      { key: "riset", agent: "Nara", emoji: "🔎", title: "Riset pembaca", task: "Validasi topik: siapa pembacanya, masalah dan keinginan mereka dalam bahasa mereka sendiri (kutip contoh ungkapan), 3-5 produk pesaing beserta celahnya, dan patokan harga. Kalau ada pencarian web, pakai; setiap temuan wajib bersumber. Simpan dengan simpan_dokumen: riset/pembaca.md, riset/suara-pembaca.md, dan daftar sumber di docs/sumber.md (judul, penerbit, URL, tanggal akses). Yang tidak bisa dipastikan catat di docs/asumsi.md.", output: "Ringkasan riset + 3 dokumen riset tersimpan." },
+      { key: "outline", agent: "Galih", emoji: "🗺️", title: "Rangkuman & outline", task: "Rangkum brief: judul, subjudul, pembaca, transformasi SEBELUM → SESUDAH, dan gaya sapaan (pilih satu: 'kamu' atau 'Anda'). Buat 10 opsi judul dan simpan di outline/judul.md dengan baris 'FINAL: <judul terpilih>' dan 'SUBJUDUL: <subjudul>'. Susun outline sebagai tabel di outline/outline.md dengan kolom | Kode | Judul bab | Tujuan | Poin kunci | Slot cerita/contoh | Latihan | Kata |. Kode C00 = pengantar, C01..Cnn = bab inti, C99 = penutup. Setiap bab wajib punya tujuan dan anggaran kata (ebook ringkas ±500-900 kata per sub-bab, 3-6 sub-bab per bab). GERBANG: tampilkan rangkuman + outline, tawarkan tambahan (mis. bab khusus), dan tunggu pengguna bilang lanjut.", output: "outline/judul.md + outline/outline.md yang disetujui." },
+      { key: "wawancara", agent: "Galih", emoji: "🎤", title: "Wawancara penulis", task: "Agar tidak mengarang, ajukan 5-10 pertanyaan singkat ke pengguna (beri nomor P1, P2, ...): cerita pribadi yang relevan, angka/hasil nyata, contoh klien/kasus (boleh disamarkan), istilah atau frasa khas, kredensial. Simpan jawaban apa adanya di docs/pakar.md (sertakan nomor pertanyaan), klaim yang boleh dipakai di docs/klaim.md. Kalau pengguna melewati wawancara, catat di docs/asumsi.md bahwa cerita/angka akan menjadi placeholder.", output: "docs/pakar.md + docs/klaim.md (atau catatan lewati)." },
+      { key: "sampel", agent: "Hana", emoji: "✍️", title: "Bab sampel", task: "Baca outline, pakar, klaim, sumber dengan baca_dokumen. Tulis SATU bab inti yang paling menunjukkan metodenya (biasanya C01 atau C02, bukan C00) dengan panjang penuh sesuai anggaran, simpan sebagai naskah/Cxx.md, lalu jalankan cek_naskah. Tulis juga 'Catatan gaya' (sapaan, panjang kalimat, nada, contoh) untuk dikoreksi pengguna. GERBANG: pengguna menyetujui sampel & gaya, atau minta revisi.\n" + ATURAN_TULIS, output: "1 bab sampel + catatan gaya, lolos cek_naskah." },
+      { key: "naskah", agent: "Hana", emoji: "📝", title: "Naskah lengkap", task: "Tulis bab sisanya berurutan dalam batch 3-5 bab; tiap batch simpan naskah/Cxx.md dan jalankan cek_naskah sampai tidak ada OUT/NO-#. C00 (pengantar: untuk siapa, janji, cara memakai buku, alasan penulis menulis) dan C99 (penutup + langkah berikutnya) ditulis paling akhir. Untuk modul, tiap bab punya blok 'Latihan' dengan ruang isian ____ , tabel kosong, atau checklist - [ ]. Terakhir tulis naskah/blurb.md memakai judul FINAL persis, dan naskah/catatan-revisi.md berisi '## Istilah' (istilah dipakai vs varian yang dihindari).\n" + ATURAN_TULIS, output: "Semua bab + blurb + catatan revisi, lolos cek_naskah." },
+      { key: "edit", agent: "Rizal", emoji: "🔍", title: "Edit & cek fakta", task: "Edit struktur (alur antarbab, benang SEBELUM → SESUDAH), lalu copyedit (ejaan, konsistensi istilah, kalimat > 35 kata, frasa klise). Cocokkan setiap fakta/angka dengan docs/sumber.md dan setiap klaim dengan docs/klaim.md; yang tidak bersumber diganti placeholder atau dihapus. Tandai angka dari sumber berumur > 5 tahun. Timpa naskah/Cxx.md dengan versi bersih, simpan final/gaya.md (style sheet) dan final/laporan-edit.md (apa yang diubah, placeholder yang tersisa). Jalankan cek_naskah sampai lolos.", output: "Naskah final bersih + laporan edit." },
+      { key: "cover", agent: "Kanaya", emoji: "🎨", title: "Cover & listing", task: "Usulkan 2 konsep cover (ilustrasi tanpa teks, rasio 3:4, sesuai pembaca & warna brand dari profil). Tunjukkan prompt dan biayanya (1 gambar dari kuota, atau 150 koin), tunggu persetujuan, lalu panggil buat_cover. Siapkan juga listing untuk dijual: judul, subjudul, deskripsi 150 kata, 7 kata kunci, saran harga dari riset, dan prompt mockup 3D. Simpan listing di final/listing.md.", output: "Cover proyek + final/listing.md." },
+      { key: "produksi", agent: "Citra", emoji: "📦", title: "QC & file DOCX", task: "QC akhir sebagai direktur: semua bab di outline ada, cek_naskah lolos, tiap bab menggerakkan pembaca dari kondisi awal ke tujuan bab, cerita tidak dipakai dua kali, fakta bersumber, klaim dari docs/klaim.md, tidak ada yang dikarang, placeholder spesifik, latihan lengkap (modul). Lalu panggil rakit_ebook dan berikan link unduhan DOCX. Laporkan ringkas: jumlah bab, total kata, placeholder yang harus diisi penulis, dan saran revisi berikutnya (mis. 'revisi bab 5 lebih banyak contoh', '10 judul alternatif').", output: "Laporan QC + link DOCX." },
     ],
   },
   {

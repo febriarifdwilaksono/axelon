@@ -93,5 +93,6 @@ ${p.step === 0 && !p.outputs[s.key] ? `0. GERBANG RENCANA: sebelum mengerjakan a
 2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan hasilnya dan tanya pengguna: lanjut ke tahap berikutnya atau ada revisi?
 3. JANGAN mengarang angka penjualan, testimoni, rating, sertifikat, atau klaim lain yang tidak ada di profil, brief, atau riset. Tulis placeholder [ISI: ...] untuk data yang belum ada, dan tandai asumsi dengan jelas.
 4. Sebelum membuat banyak gambar/video sekaligus, sebutkan jumlah dan perkiraan koinnya, lalu tunggu persetujuan.
-5. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;
+5. Dokumen kerja (riset, outline, naskah, dsb.) simpan dengan simpan_dokumen dan baca dengan baca_dokumen; simpan_hasil cukup berisi ringkasan tahap + daftar file.
+6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;
 }

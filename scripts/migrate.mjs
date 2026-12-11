@@ -101,6 +101,13 @@ do $$ begin
   end if;
 end $$;
 alter table "user" add column if not exists profil jsonb not null default '{}'::jsonb;
+create table if not exists project_doc (
+  project_id bigint not null references project (id) on delete cascade,
+  path text not null,
+  content text not null,
+  updated_at timestamptz not null default now(),
+  primary key (project_id, path)
+);
 alter table "user" add column if not exists koin integer not null default 0;
 create table if not exists koin_log (
   id bigserial primary key,

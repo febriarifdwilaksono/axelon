@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/session";
 import { getProject } from "@/lib/projects";
 import { getTeam } from "@/lib/teams";
 import { CopyButton } from "@/components/copy-button";
+import { chapters, getDoc, listDocs } from "@/lib/docs";
+import { anggaranDariOutline, cekBab } from "@/lib/naskah-cek";
 
 export const metadata = { title: "Papan proyek" };
 export const dynamic = "force-dynamic";
@@ -18,6 +20,11 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   const t = getTeam(p.team);
   if (!t) notFound();
   const done = p.status === "selesai";
+  const docs = await listDocs(p.id);
+  const bab = await chapters(p.id);
+  const budget = anggaranDariOutline(await getDoc(p.id, "outline/outline.md"));
+  const cek = bab.map((c) => cekBab(c.path, c.content, budget.get(c.path)));
+  const adaCover = docs.some((d) => d.path === "cover.jpg");
   const prompt = done ? `Tampilkan hasil proyek Axelon #${p.id}` : `Lanjutkan proyek Axelon #${p.id}`;
   const claudeUrl = `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
 
@@ -46,6 +53,43 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
           <a href={claudeUrl} target="_blank" rel="noopener noreferrer" className="btn-primary text-xs">Buka di Claude ↗</a>
         </div>
       </div>
+
+      {docs.length > 0 && (
+        <section className="card mt-6 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">📁 Folder proyek</div>
+            {bab.length > 0 && <a href={`/api/proyek/${p.id}/ebook`} className="btn-primary px-3 py-1.5 text-xs">⬇ Unduh ebook (.docx)</a>}
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
+            <ul className="space-y-1 text-sm">
+              {docs.filter((d) => d.path !== "cover.jpg").map((d) => (
+                <li key={d.path}>
+                  <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(d.path)}`} target="_blank" className="text-mute hover:text-white">📄 {d.path}</a>
+                  <span className="ml-2 text-xs text-mute/60">{Math.round(d.size / 100) / 10}k</span>
+                </li>
+              ))}
+            </ul>
+            {adaCover && <img src={`/api/proyek/${p.id}/dok?path=cover.jpg`} alt="Cover" className="w-36 rounded-lg" />}
+          </div>
+          {cek.length > 0 && (
+            <div className="mt-4 overflow-x-auto">
+              <div className="mb-2 text-xs font-semibold text-mute">Cek naskah</div>
+              <table className="w-full text-xs">
+                <tbody>
+                  {cek.map((c) => (
+                    <tr key={c.path} className="border-t border-line/50">
+                      <td className="py-1.5 pr-2"><span className={`rounded px-1.5 py-0.5 ${c.status === "OK" ? "bg-lime/15 text-lime" : c.status === "WARN" ? "bg-orange-400/15 text-orange-300" : "bg-red-400/15 text-red-300"}`}>{c.status}</span></td>
+                      <td className="py-1.5 pr-2">{c.judul || c.path}</td>
+                      <td className="py-1.5 pr-2 text-mute">{c.kata}{c.target ? `/${c.target}` : ""} kata</td>
+                      <td className="py-1.5 text-mute">{c.catatan.join(" ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <ol className="relative mt-8 space-y-4 border-l border-line pl-6">
         {t.steps.map((s, i) => {

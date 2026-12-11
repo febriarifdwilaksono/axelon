@@ -9,6 +9,8 @@ import { usedToday } from "@/lib/quota";
 import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
 import { TEAMS, getTeam } from "@/lib/teams";
+import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
+import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
 import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
 
@@ -163,6 +165,109 @@ function buildServer(userId: string) {
       if (!ada) return text(profilText(cur) || `Profil bisnis belum diisi. Tanyakan ke pengguna lalu simpan dengan tool ini, atau isi di ${BASE_URL}/app/profil.`);
       const baru = await saveProfil(userId, { ...cur, ...Object.fromEntries(Object.entries(args).filter(([, v]) => v && v.trim())) });
       return text(`Profil bisnis tersimpan:\n${profilText(baru)}`);
+    },
+  );
+
+  server.registerTool(
+    "simpan_dokumen",
+    {
+      title: "Simpan dokumen proyek",
+      description: "Simpan/timpa dokumen di folder proyek (markdown). Dipakai agen untuk menyerahkan hasil ke agen berikutnya. Contoh path: riset/pembaca.md, outline/outline.md, outline/judul.md, docs/pakar.md, docs/sumber.md, docs/klaim.md, docs/asumsi.md, naskah/C01.md, naskah/blurb.md, final/laporan-edit.md.",
+      inputSchema: z.object({ proyek_id: z.number().int(), path: z.string().min(3).max(120), isi: z.string().min(1).max(MAX_DOC) }),
+    },
+    async ({ proyek_id, path, isi }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const cp = cleanPath(path);
+      if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
+      await saveDoc(p.id, cp, isi);
+      return text(`Tersimpan: ${cp} (${isi.length.toLocaleString("id-ID")} karakter). Folder proyek: ${BASE_URL}/app/proyek/${p.id}`);
+    },
+  );
+
+  server.registerTool(
+    "baca_dokumen",
+    {
+      title: "Baca dokumen proyek",
+      description: "Tanpa path: daftar semua dokumen proyek. Dengan path: isi dokumen itu. Selalu baca dokumen input sebelum mengerjakan tahap.",
+      inputSchema: z.object({ proyek_id: z.number().int(), path: z.string().max(120).optional() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id, path }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      if (!path) {
+        const ds = await listDocs(p.id);
+        return text(ds.length ? ds.map((d) => `- ${d.path} (${d.size.toLocaleString("id-ID")} karakter)`).join("\n") : "Folder proyek masih kosong.");
+      }
+      const cp = cleanPath(path);
+      const c = cp && cp !== "cover.jpg" ? await getDoc(p.id, cp) : null;
+      return text(c ?? `Dokumen ${path} belum ada. Ikuti aturan: kalau input wajib belum ada, kembalikan ke direktur / tanya pengguna, jangan mengarang.`);
+    },
+  );
+
+  server.registerTool(
+    "cek_naskah",
+    {
+      title: "Cek naskah",
+      description: "Cek bentuk semua bab naskah/Cxx.md: jumlah kata vs anggaran di outline/outline.md (±15%), judul '# ', placeholder, frasa klise, kalimat > 35 kata. Jalankan setiap selesai satu batch bab.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const budget = anggaranDariOutline(await getDoc(p.id, "outline/outline.md"));
+      const hasil = (await chapters(p.id)).map((c) => cekBab(c.path, c.content, budget.get(c.path)));
+      return text(ringkasCek(hasil) + "\n\nOUT/NO-# wajib diperbaiki. WARN perbaiki atau jelaskan alasannya.");
+    },
+  );
+
+  server.registerTool(
+    "buat_cover",
+    {
+      title: "Buat cover proyek",
+      description: "Buat gambar cover (rasio 3:4) dan simpan sebagai cover proyek untuk ebook. Sebelum memanggil, tunjukkan prompt & biaya (1 gambar dari kuota, atau 150 koin bila kuota habis) dan tunggu persetujuan pengguna. Model gambar kurang rapi menulis teks: minta ilustrasi tanpa teks, judul ditambahkan di halaman judul.",
+      inputSchema: z.object({ proyek_id: z.number().int(), prompt: z.string().min(3).max(1500) }),
+    },
+    async ({ proyek_id, prompt }) => {
+      const u = await getUserById(userId);
+      const p = await getProject(userId, proyek_id);
+      if (!u || !p) return text("Proyek tidak ditemukan.");
+      if (!imageProvider()) return text("Gambar AI belum aktif.");
+      const charge = await ambilGambar(userId, u.planInfo);
+      if (!charge) return text(`Kuota gambar habis dan koin kurang (${HARGA.gambar} koin). Isi di ${BASE_URL}/app/koin.`);
+      const r = await generateImage(prompt, "3:4" as Ratio).catch(() => ({ error: "Gagal membuat gambar." }));
+      if ("error" in r || !r.url.startsWith("data:")) {
+        await kembalikanGambar(userId, charge);
+        return { ...text("error" in r ? r.error : "Format gambar tidak didukung."), isError: true };
+      }
+      await saveDoc(p.id, "cover.jpg", r.url.split(",")[1]);
+      const [meta, data] = r.url.split(",");
+      return {
+        content: [
+          { type: "image" as const, data, mimeType: meta.slice(5, meta.indexOf(";")) },
+          { type: "text" as const, text: `Cover tersimpan di proyek #${p.id}. Tanyakan ke pengguna: pakai cover ini atau buat ulang?` },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "rakit_ebook",
+    {
+      title: "Rakit ebook DOCX",
+      description: "Rakit semua bab naskah/C00..C99 + cover menjadi file .docx yang bisa diunduh. Judul/subjudul diambil dari outline/judul.md (baris 'FINAL:' dan 'SUBJUDUL:') bila ada.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const bab = await chapters(p.id);
+      if (!bab.length) return text("Belum ada bab di naskah/Cxx.md.");
+      const total = bab.reduce((a, b) => a + b.content.split(/\s+/).filter(Boolean).length, 0);
+      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${BASE_URL}/api/proyek/${p.id}/ebook\n(Pengguna harus login di Axelon untuk mengunduh.) Ingatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
     },
   );
 
