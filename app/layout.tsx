@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "https://axelon.online"),
   title: { default: "Axelon: Karyawan AI untuk UMKM", template: "%s | Axelon" },
   description:
-    "Karyawan AI yang bantu bikin caption, balas chat pembeli, deskripsi produk, dan konten. Plus alat edit gambar gratis langsung di browser.",
+    "Tim AI Ebook & Modul yang bantu bikin ebook siap jual: riset, outline, naskah, cover, sampai PDF/EPUB. Plus alat edit gambar gratis langsung di browser.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

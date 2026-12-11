@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AGENTS } from "@/lib/agents";
+import { TEAMS_AKTIF } from "@/lib/teams";
 import { TOOLS } from "@/lib/tools";
 import { PLANS, rupiah } from "@/lib/plans";
 
@@ -15,7 +15,7 @@ export default function Home() {
             Punya <span className="grad-text">tim karyawan AI</span> tanpa gaji bulanan
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-mute">
-            Caption, balas chat pembeli, deskripsi produk, iklan, dan naskah video, langsung di dalam Claude kamu.
+            Bikin ebook dan modul siap jual bareng tim Ebook & Modul: dari riset pembaca, outline, naskah, cover, sampai file PDF/EPUB, langsung di dalam Claude kamu.
             Plus alat edit gambar gratis selamanya, langsung di browser.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -28,26 +28,35 @@ export default function Home() {
 
       <section id="karyawan" className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-3xl font-bold">Kenalan dengan tim kamu</h2>
-        <p className="mt-2 text-mute">Pasang Axelon sebagai konektor di Claude (claude.ai, Desktop, atau Code), lalu panggil karyawan sesuai kebutuhan.</p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {AGENTS.map((a) => (
-            <div key={a.slug} className="card p-5">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{a.emoji}</span>
+        <p className="mt-2 text-mute">Pasang Axelon sebagai konektor di Claude (claude.ai, Desktop, atau Code), lalu minta Citra memimpin timnya bikin ebook kamu.</p>
+        {TEAMS_AKTIF.map((t) => {
+          const agen = Array.from(new Map(t.steps.map((st) => [st.agent, st])).values());
+          return (
+            <div key={t.slug} className="mt-8">
+              <div className="card flex items-center gap-3 p-5">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{t.director.emoji}</span>
                 <div>
-                  <div className="font-semibold">{a.name}</div>
-                  <div className="text-sm text-mute">{a.role}</div>
+                  <div className="font-semibold">{t.director.name}</div>
+                  <div className="text-sm text-mute">{t.director.role}</div>
                 </div>
-                {a.free ? (
-                  <span className="ml-auto rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime">Gratis</span>
-                ) : (
-                  <span className="ml-auto rounded-full bg-brand/20 px-2 py-0.5 text-xs text-violet-300">Hemat+</span>
-                )}
+                <span className="ml-auto rounded-full bg-brand/20 px-2 py-0.5 text-xs text-violet-300">{t.name}</span>
               </div>
-              <p className="mt-4 text-sm text-mute">{a.intro}</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {agen.map((st) => (
+                  <div key={st.agent} className="card p-5">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{st.emoji}</span>
+                      <div>
+                        <div className="font-semibold capitalize">{st.agent}</div>
+                        <div className="text-sm text-mute">{t.steps.filter((x) => x.agent === st.agent).map((x) => x.title).join(", ")}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16">
@@ -75,7 +84,7 @@ export default function Home() {
           {[
             ["1", "Daftar gratis", "Cukup email dan password, tanpa kartu kredit."],
             ["2", "Hubungkan ke Claude", "Tempel 1 link Axelon di menu Connectors Claude, klik Izinkan."],
-            ["3", "Panggil karyawan", "Ketik \"panggil Sari dari Axelon\" lalu ceritakan produkmu. Hasil siap posting."],
+            ["3", "Mulai proyek ebook", "Ketik \"Citra, bikinin ebook tentang ...\" lalu isi data penulis. Tim mengerjakan tahap demi tahap sampai file siap jual."],
           ].map(([n, t, d]) => (
             <div key={n} className="card p-5">
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand font-bold">{n}</div>
