@@ -7,6 +7,7 @@ import { SignOut } from "@/components/signout";
 import { imageProvider } from "@/lib/image";
 import { ConnectGuide } from "@/components/connect-guide";
 import { MCP_RESOURCE } from "@/lib/auth";
+import { saldo } from "@/lib/koin";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function Dashboard() {
   const plan = userPlan(user);
   const used = await usedToday(user.id);
   const imageOn = !!imageProvider();
+  const koin = await saldo(user.id);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -50,13 +52,18 @@ export default async function Dashboard() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
         <Meter label="Gambar AI hari ini" used={used.image} limit={plan.imagePerDay} />
         <div className="card p-5">
           <div className="text-sm text-mute">Karyawan AI</div>
           <div className="mt-2 text-lg font-semibold">{plan.allAgents ? "Semua 6 karyawan" : "3 karyawan gratis"}</div>
           <div className="mt-1 text-xs text-mute">Chat tanpa batas dari Axelon, dipakai lewat Claude kamu</div>
         </div>
+        <Link href="/app/koin" className="card p-5 transition hover:border-brand">
+          <div className="flex justify-between text-sm"><span className="text-mute">Koin</span><span className="text-xs text-violet-300">Isi →</span></div>
+          <div className="mt-2 text-lg font-semibold">🪙 {koin.toLocaleString("id-ID")}</div>
+          <div className="mt-1 text-xs text-mute">Dipakai kalau kuota harian habis</div>
+        </Link>
       </div>
 
       <Link href="/app/proyek" className="card mt-4 flex items-center gap-4 border-brand/50 p-5 transition hover:border-brand">

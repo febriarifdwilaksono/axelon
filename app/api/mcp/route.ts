@@ -4,7 +4,8 @@ import { z } from "zod";
 import { auth, BASE_URL, MCP_RESOURCE } from "@/lib/auth";
 import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
-import { refundQuota, takeQuota, usedToday } from "@/lib/quota";
+import { usedToday } from "@/lib/quota";
+import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
 import { TEAMS, getTeam } from "@/lib/teams";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
@@ -83,15 +84,19 @@ function buildServer(userId: string) {
       if (!u) return text("Akun Axelon tidak ditemukan.");
       if (!imageProvider()) return text("Gambar AI Axelon belum diaktifkan oleh admin.");
       const limit = u.planInfo.imagePerDay;
-      if (!(await takeQuota(userId, "image", limit)))
-        return text(`Kuota ${limit} gambar hari ini sudah habis (reset 00.00 WIB). Upgrade di ${BASE_URL}/harga.`);
+      const charge = await ambilGambar(userId, u.planInfo);
+      if (!charge)
+        return text(`Kuota ${limit} gambar hari ini sudah habis dan koin tidak cukup (${HARGA.gambar} koin per gambar). Isi koin di ${BASE_URL}/app/koin atau tunggu reset 00.00 WIB.`);
       const r = await generateImage(prompt, (rasio ?? "1:1") as Ratio).catch(() => ({ error: "Gagal membuat gambar." }));
       if ("error" in r) {
-        await refundQuota(userId, "image");
+        await kembalikanGambar(userId, charge);
         return { ...text(r.error), isError: true };
       }
       const used = await usedToday(userId);
-      const note = `Sisa kuota gambar hari ini: ${Math.max(limit - used.image, 0)} dari ${limit}.`;
+      const note =
+        charge.via === "koin"
+          ? `Kuota harian habis, gambar ini memakai ${HARGA.gambar} koin. Sisa koin: ${charge.sisa.toLocaleString("id-ID")}.`
+          : `Sisa kuota gambar hari ini: ${Math.max(limit - used.image, 0)} dari ${limit}.`;
       if (r.url.startsWith("data:")) {
         const [meta, data] = r.url.split(",");
         const mimeType = meta.slice(5, meta.indexOf(";"));
@@ -117,7 +122,7 @@ function buildServer(userId: string) {
           ? ` (aktif sampai ${new Date(u.planUntil).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })})`
           : "";
       return text(
-        `Akun: ${u.name} <${u.email}>\nPaket: ${u.planInfo.name}${until}\nGambar AI hari ini: ${used.image}/${u.planInfo.imagePerDay}\nKaryawan: ${u.planInfo.allAgents ? "semua" : "3 karyawan gratis"}\nUpgrade: ${BASE_URL}/harga`,
+        `Akun: ${u.name} <${u.email}>\nPaket: ${u.planInfo.name}${until}\nGambar AI hari ini: ${used.image}/${u.planInfo.imagePerDay}\nKoin: ${(await saldo(userId)).toLocaleString("id-ID")} (gambar di luar kuota ${HARGA.gambar} koin)\nKaryawan: ${u.planInfo.allAgents ? "semua" : "3 karyawan gratis"}\nUpgrade: ${BASE_URL}/harga`,
       );
     },
   );

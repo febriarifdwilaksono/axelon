@@ -1,5 +1,5 @@
 import { getUser, userPlan } from "@/lib/session";
-import { refundQuota, takeQuota } from "@/lib/quota";
+import { HARGA, ambilGambar, kembalikanGambar } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
 
 export const dynamic = "force-dynamic";
@@ -16,22 +16,23 @@ export async function POST(req: Request) {
   const ratio: Ratio = RATIOS.includes(body?.ratio as Ratio) ? (body!.ratio as Ratio) : "1:1";
 
   const plan = userPlan(user);
-  if (!(await takeQuota(user.id, "image", plan.imagePerDay)))
+  const charge = await ambilGambar(user.id, plan);
+  if (!charge)
     return Response.json(
-      { error: `Kuota ${plan.imagePerDay} gambar hari ini sudah habis. Reset jam 00.00 WIB, atau upgrade paket.` },
+      { error: `Kuota ${plan.imagePerDay} gambar hari ini sudah habis dan koin kurang (${HARGA.gambar} koin/gambar). Isi koin di menu Koin, atau tunggu reset jam 00.00 WIB.` },
       { status: 429 },
     );
 
   try {
     const r = await generateImage(prompt, ratio);
     if ("error" in r) {
-      await refundQuota(user.id, "image");
+      await kembalikanGambar(user.id, charge);
       return Response.json({ error: r.error }, { status: r.status ?? 502 });
     }
-    return Response.json({ url: r.url });
+    return Response.json({ url: r.url, via: charge.via });
   } catch (e) {
     console.error("image error", e);
-    await refundQuota(user.id, "image");
+    await kembalikanGambar(user.id, charge);
     return Response.json({ error: "Gagal membuat gambar, coba lagi." }, { status: 502 });
   }
 }

@@ -94,6 +94,17 @@ create table if not exists project (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table "user" add column if not exists koin integer not null default 0;
+create table if not exists koin_log (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  amount integer not null,
+  balance integer not null,
+  reason text not null,
+  by_email text,
+  created_at timestamptz not null default now()
+);
+create index if not exists koin_log_user_idx on koin_log (user_id, created_at desc);
 create index if not exists project_user_idx on project (user_id, updated_at desc);
 `;
 
