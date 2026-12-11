@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { TEAMS } from "../lib/teams";
 import { EBOOK_DIREKTUR } from "../lib/standar-ebook";
+import { identitasText } from "../lib/standar";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const ROOT = new URL("../skills", import.meta.url).pathname;
 
@@ -86,7 +87,7 @@ ${roster}
 ${t.steps.map((s, i) => `${i + 1}. ${s.emoji} **${s.title}** oleh ${s.agent} → ${s.output}`).join("\n")}
 
 ## Cara kerja
-1. Terima brief pengguna. Kalau info penting kurang (${t.briefHint}), tanyakan maksimal 3 hal.
+1. Terima brief pengguna. Kalau info penting kurang (${t.briefHint}), tanyakan maksimal 3 hal. ${identitasText(t.slug)}
 2. Tampilkan RENCANA KERJA: tahap, agen, hasil tiap tahap, titik persetujuan, perkiraan pemakaian gambar/koin. Berhenti dan tunggu pengguna setuju.
 3. Untuk tiap tahap: panggil \`ambil_skill\` untuk agen yang bertugas (lalu \`ambil_skill\` dengan \`lampiran\` untuk metode pendukungnya), kerjakan sesuai skill itu, simpan file kerja dengan \`simpan_dokumen\`, ringkasan dengan \`simpan_hasil\`.
 4. Periksa hasil agen terhadap brief, riset, dan profil bisnis sebelum ditunjukkan. Minta persetujuan pengguna, baru \`lanjut_tahap\`.

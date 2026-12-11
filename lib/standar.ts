@@ -120,3 +120,26 @@ export function withStandar(slug: string, task: string) {
   const s = STANDAR[slug];
   return `${task}\n${STANDAR_UMUM}${s ? `\n${s}` : ""}`;
 }
+
+// Data identitas yang tampil di hasil akhir: WAJIB ditanyakan di awal (owner, 2026-12-12) supaya tidak salah.
+export const IDENTITAS: Record<string, string[]> = {
+  ebook: ["nama penulis persis seperti di cover", "nama brand/penerbit (boleh sama dengan penulis)", "bio singkat & kredensial asli penulis", "kontak/CTA untuk halaman akhir (WA/IG/web)", "warna brand (HEX) atau bebas", "gaya sapaan (kamu/Anda)", "rencana harga jual", "edisi (default 1.0)"],
+  "jualan-shopee": ["nama toko Shopee", "merek produk", "modal per pcs", "varian (warna/ukuran) yang benar-benar ada"],
+  "konten-instagram": ["nama brand & username Instagram", "warna/font brand", "link bio atau nomor WA tujuan", "gaya sapaan"],
+  "iklan-meta": ["nama brand/halaman Facebook", "tujuan klik (URL atau nomor WA)", "budget harian", "harga & margin produk"],
+  "video-tiktok": ["nama toko/brand", "siapa yang tampil (wajah/tangan/tanpa orang)", "harga & promo yang berlaku"],
+  "jualan-tokopedia-tiktok": ["nama toko Tokopedia/TikTok Shop", "merek produk", "modal per pcs", "varian yang ada"],
+  "wa-broadcast": ["nama usaha", "nomor WhatsApp Business", "jam buka", "alamat/area layanan", "metode pembayaran (rekening ditulis [ISI: ...], jangan diminta)"],
+  "video-animasi": ["nama brand", "logo/warna brand", "nama & ciri karakter (kalau sudah ada)", "platform tayang"],
+  youtube: ["nama & handle channel", "tautan yang dipasang di deskripsi", "gaya sapaan"],
+  "landing-page": ["nama brand", "domain/alamat halaman", "tombol tujuan (nomor WA/URL checkout)", "harga resmi", "warna brand", "alamat/kontak resmi"],
+  brand: ["nama usaha sekarang (kalau ada)", "bidang usaha & kota", "nama pemilik untuk cerita brand"],
+  pembukuan: ["nama usaha", "bentuk usaha (perorangan/PT perorangan/CV/PT)", "periode laporan", "rekening/kas yang dipakai usaha"],
+  ekspor: ["nama perusahaan & bentuk badan usaha", "status NIB & sertifikat yang SUDAH dimiliki", "nama & email penanggung jawab", "alamat produksi/gudang"],
+};
+
+export function identitasText(slug: string) {
+  const d = IDENTITAS[slug];
+  if (!d?.length) return "";
+  return `DATA IDENTITAS WAJIB DITANYAKAN DI AWAL (sebelum rencana kerja, dalam satu pesan; ambil dulu dari profil bisnis lalu minta pengguna KONFIRMASI, jangan menebak dan jangan memakai nama akun/email): ${d.join("; ")}. Simpan jawabannya (profil_bisnis atau dokumen proyek) dan pakai persis sama di semua hasil. Kalau pengguna belum tahu, tulis [ISI: ...] dan ingatkan lagi sebelum hasil final.`;
+}
