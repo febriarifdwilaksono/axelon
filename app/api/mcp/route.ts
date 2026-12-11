@@ -72,7 +72,7 @@ function buildServer(userId: string) {
         "Buat gambar dari deskripsi teks (foto produk, ilustrasi, konten sosmed). Tulis prompt dalam bahasa Inggris yang detail untuk hasil terbaik. Memakai kuota gambar harian pengguna.",
       inputSchema: z.object({
         prompt: z.string().min(3).max(1500).describe("Deskripsi gambar, sebaiknya bahasa Inggris"),
-        rasio: z.enum(RATIOS).optional().describe("Rasio gambar (hanya didukung sebagian penyedia)"),
+        rasio: z.enum(RATIOS).optional().describe("Rasio gambar (opsional)"),
       }),
     },
     async ({ prompt, rasio }) => {
