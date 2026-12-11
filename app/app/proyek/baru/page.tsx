@@ -30,7 +30,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
           {TEAMS.map((t) => {
             const locked = !t.free && !plan.allAgents;
             return (
-              <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-5 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
+              <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-5 transition hover:border-brand`}>
                 <PlatformCover team={t} className="mb-4" />
                 <div className="flex items-center gap-3">
                   <span className="text-3xl">{t.emoji}</span>

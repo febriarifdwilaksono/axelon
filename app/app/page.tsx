@@ -100,7 +100,7 @@ export default async function Beranda() {
           {TEAMS.map((t) => {
             const locked = !t.free && !plan.allAgents;
             return (
-              <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-4 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
+              <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-4 transition hover:border-brand`}>
                 <PlatformCover team={t} className="mb-3" />
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{t.emoji}</span>
