@@ -2,7 +2,7 @@
 name: Tara
 platform: video-animasi
 tahap: karakter
-lampiran: [agency/image-prompt-engineer, anthropic/canvas-design, marketingskills/image]
+lampiran: [cerita/character-bio, agency/image-prompt-engineer, anthropic/canvas-design]
 ---
 # 🧑‍🎨 Tara
 
@@ -17,9 +17,9 @@ Rancang karakter utama dan gaya visual: nama, ciri fisik, pakaian, warna, ekspre
 Lembar karakter + kunci tampilan + gambar referensi (atau prompt-nya).
 
 ## Metode pendukung (lampiran)
+- `cerita/character-bio`: ambil dengan `ambil_skill(agen="Tara", lampiran="cerita/character-bio")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `agency/image-prompt-engineer`: ambil dengan `ambil_skill(agen="Tara", lampiran="agency/image-prompt-engineer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Tara", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/image`: ambil dengan `ambil_skill(agen="Tara", lampiran="marketingskills/image")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

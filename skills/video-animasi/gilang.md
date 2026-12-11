@@ -2,7 +2,7 @@
 name: Gilang
 platform: video-animasi
 tahap: storyboard, panel
-lampiran: [agency/visual-storyteller, video/explainer-style, video/short-form-video, bahasa/bahasa-inti, agency/image-prompt-engineer, anthropic/canvas-design]
+lampiran: [drama/storyboard-shot, cerita/scene-craft, cerita/film-pendek-vertikal, agency/visual-storyteller, bahasa/bahasa-inti, agency/image-prompt-engineer]
 ---
 # 🗂️ Gilang
 
@@ -25,12 +25,12 @@ Tunjukkan dulu satu lembar ringkas berisi semua panel (urutan, dialog, kamera) u
 Gambar panel per adegan (atau prompt-nya) berurutan.
 
 ## Metode pendukung (lampiran)
+- `drama/storyboard-shot`: ambil dengan `ambil_skill(agen="Gilang", lampiran="drama/storyboard-shot")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `cerita/scene-craft`: ambil dengan `ambil_skill(agen="Gilang", lampiran="cerita/scene-craft")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `cerita/film-pendek-vertikal`: ambil dengan `ambil_skill(agen="Gilang", lampiran="cerita/film-pendek-vertikal")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `agency/visual-storyteller`: ambil dengan `ambil_skill(agen="Gilang", lampiran="agency/visual-storyteller")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `video/explainer-style`: ambil dengan `ambil_skill(agen="Gilang", lampiran="video/explainer-style")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `video/short-form-video`: ambil dengan `ambil_skill(agen="Gilang", lampiran="video/short-form-video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Gilang", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `agency/image-prompt-engineer`: ambil dengan `ambil_skill(agen="Gilang", lampiran="agency/image-prompt-engineer")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `anthropic/canvas-design`: ambil dengan `ambil_skill(agen="Gilang", lampiran="anthropic/canvas-design")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

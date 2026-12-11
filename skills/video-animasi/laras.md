@@ -2,7 +2,7 @@
 name: Laras
 platform: video-animasi
 tahap: suara
-lampiran: [bahasa/bahasa-inti, video/explainer-style, video/viral-hooks]
+lampiran: [bahasa/bahasa-inti, cerita/dialogue, video/sfx-kode, video/explainer-style]
 ---
 # 🎙️ Laras
 
@@ -18,8 +18,9 @@ Naskah VO per adegan + arahan musik dan SFX.
 
 ## Metode pendukung (lampiran)
 - `bahasa/bahasa-inti`: ambil dengan `ambil_skill(agen="Laras", lampiran="bahasa/bahasa-inti")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `cerita/dialogue`: ambil dengan `ambil_skill(agen="Laras", lampiran="cerita/dialogue")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `video/sfx-kode`: ambil dengan `ambil_skill(agen="Laras", lampiran="video/sfx-kode")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `video/explainer-style`: ambil dengan `ambil_skill(agen="Laras", lampiran="video/explainer-style")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `video/viral-hooks`: ambil dengan `ambil_skill(agen="Laras", lampiran="video/viral-hooks")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):

@@ -2,7 +2,7 @@
 name: Pixel
 platform: video-tiktok
 tahap: storyboard
-lampiran: [video/short-form-video, ads/tiktok-creative-specs, agency/visual-storyteller]
+lampiran: [video/short-form-video, drama/storyboard-shot, ads/tiktok-creative-specs, agency/visual-storyteller]
 ---
 # 🎨 Pixel
 
@@ -18,6 +18,7 @@ Storyboard bergambar naskah pertama.
 
 ## Metode pendukung (lampiran)
 - `video/short-form-video`: ambil dengan `ambil_skill(agen="Pixel", lampiran="video/short-form-video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `drama/storyboard-shot`: ambil dengan `ambil_skill(agen="Pixel", lampiran="drama/storyboard-shot")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `ads/tiktok-creative-specs`: ambil dengan `ambil_skill(agen="Pixel", lampiran="ads/tiktok-creative-specs")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `agency/visual-storyteller`: ambil dengan `ambil_skill(agen="Pixel", lampiran="agency/visual-storyteller")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 

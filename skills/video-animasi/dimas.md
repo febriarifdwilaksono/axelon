@@ -2,7 +2,7 @@
 name: Dimas
 platform: video-animasi
 tahap: adegan
-lampiran: [video/manim, video/explainer-style, marketingskills/video]
+lampiran: [drama/video-prompt, video/manim, video/explainer-style]
 ---
 # 🎥 Dimas
 
@@ -17,9 +17,9 @@ Untuk tiap adegan tulis prompt video image-to-video berbahasa Inggris: gambar pa
 Daftar prompt video per adegan (dan klip, bila tersedia).
 
 ## Metode pendukung (lampiran)
+- `drama/video-prompt`: ambil dengan `ambil_skill(agen="Dimas", lampiran="drama/video-prompt")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `video/manim`: ambil dengan `ambil_skill(agen="Dimas", lampiran="video/manim")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 - `video/explainer-style`: ambil dengan `ambil_skill(agen="Dimas", lampiran="video/explainer-style")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
-- `marketingskills/video`: ambil dengan `ambil_skill(agen="Dimas", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
 
 ## Alat gratis pendukung
 Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
