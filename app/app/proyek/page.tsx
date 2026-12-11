@@ -32,7 +32,7 @@ export default async function Proyek() {
             return (
               <Link key={p.id} href={`/app/proyek/${p.id}`} className="card block p-5 transition hover:border-brand">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-semibold">{t.emoji} {p.title}</div>
+                  <div className="flex items-center gap-3 font-semibold"><img src={`/platform/${t.slug}.jpg`} alt="" className="h-10 w-16 rounded-lg object-cover" />{p.title}</div>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs ${done ? "bg-lime/15 text-lime" : p.status === "review" ? "bg-orange-400/15 text-orange-300" : "bg-brand/20 text-violet-200"}`}>
                     {done ? "Selesai" : p.status === "review" ? "Menunggu persetujuan" : `Tahap ${p.step + 1} dari ${t.steps.length}`}
                   </span>

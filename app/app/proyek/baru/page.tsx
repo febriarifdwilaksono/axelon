@@ -1,3 +1,4 @@
+import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
 import { TEAMS, getTeam } from "@/lib/teams";
@@ -30,6 +31,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
             const locked = !t.free && !plan.allAgents;
             return (
               <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-5 transition hover:border-brand ${locked ? "opacity-60" : ""}`}>
+                <PlatformCover team={t} className="mb-4 h-36" />
                 <div className="flex items-center gap-3">
                   <span className="text-3xl">{t.emoji}</span>
                   <div>
@@ -48,6 +50,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
       <Link href="/app/proyek/baru" className="text-sm text-mute hover:text-white">← Ganti pekerjaan</Link>
+      <PlatformCover team={team} className="mt-3 h-48" />
       <h1 className="mt-3 text-2xl font-bold">{team.emoji} {team.name}</h1>
       <p className="mt-1 text-sm text-mute">{team.tagline}</p>
       <div className="mt-4"><TeamFlow team={team} /></div>

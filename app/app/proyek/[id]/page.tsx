@@ -1,3 +1,4 @@
+import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
@@ -23,6 +24,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
       <Link href="/app/proyek" className="text-sm text-mute hover:text-white">← Semua proyek</Link>
+      <PlatformCover team={t} className="mt-3 h-44" />
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{t.emoji} {p.title}</h1>
