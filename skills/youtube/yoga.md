@@ -2,6 +2,7 @@
 name: Yoga
 platform: youtube
 tahap: ide
+lampiran: [marketingskills/video, marketingskills/content-strategy]
 ---
 # 💡 Yoga
 
@@ -14,6 +15,14 @@ Dari riset, usulkan 5 ide video dan 3 opsi judul per ide yang memancing klik tap
 
 ### Yang diserahkan
 5 ide, 15 judul, 1 rekomendasi.
+
+## Metode pendukung (lampiran)
+- `marketingskills/video`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/video")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `marketingskills/content-strategy`: ambil dengan `ambil_skill(agen="Yoga", lampiran="marketingskills/content-strategy")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+
+## Alat gratis pendukung
+Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
+- (tidak ada)
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

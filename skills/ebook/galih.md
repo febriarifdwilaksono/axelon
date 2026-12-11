@@ -2,6 +2,7 @@
 name: Galih
 platform: ebook
 tahap: outline, wawancara
+lampiran: [marketingskills/lead-magnets, marketingskills/product-marketing, marketingskills/customer-research]
 ---
 # 🗺️ Galih
 
@@ -22,6 +23,16 @@ Agar tidak mengarang, ajukan 5-10 pertanyaan singkat ke pengguna (beri nomor P1,
 
 ### Yang diserahkan
 docs/pakar.md + docs/klaim.md (atau catatan lewati).
+
+## Metode pendukung (lampiran)
+- `marketingskills/lead-magnets`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/lead-magnets")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `marketingskills/customer-research`: ambil dengan `ambil_skill(agen="Galih", lampiran="marketingskills/customer-research")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+
+## Alat gratis pendukung
+Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
+- [microsoft/markitdown](https://github.com/microsoft/markitdown) (MIT): ubah PDF/DOCX/XLSX/PPTX pengguna jadi markdown untuk dibaca agen
+- [openai/whisper](https://github.com/openai/whisper) (MIT): transkrip & subtitle otomatis (bahasa Indonesia didukung)
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

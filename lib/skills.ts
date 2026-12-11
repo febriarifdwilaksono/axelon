@@ -29,6 +29,35 @@ export function stepSkill(platform: string, agent: string, stepKey: string) {
   if (!full) return null;
   const parts = full.split(/\n(?=## )/);
   const sec = parts.find((p) => p.startsWith("## Tahap:") && p.includes(`(\`${stepKey}\`)`));
-  const umum = parts.find((p) => p.startsWith("## Aturan umum"));
-  return [sec ?? full, umum].filter(Boolean).join("\n\n");
+  const extra = parts.filter((p) => /^## (Metode pendukung|Alat gratis pendukung|Aturan umum)/.test(p));
+  return [sec ?? full, ...extra].filter(Boolean).join("\n\n");
+}
+
+/** Lampiran = metode dari repo open source yang disalin ke skills/_lib/<sumber>/<nama>.md (lihat skills/README.md). */
+export function loadLampiran(name: string): string | null {
+  const n = name.trim().replace(/\.md$/, "");
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(n)) return null;
+  const key = `_lib/${n}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.text;
+  let text: string | null = null;
+  try {
+    text = fs.readFileSync(path.join(ROOT, "_lib", `${n}.md`), "utf8");
+  } catch {
+    text = null;
+  }
+  cache.set(key, { at: Date.now(), text });
+  return text;
+}
+
+/** Daftar lampiran yang dipasang di frontmatter skill agen (lampiran: [a/b, c/d]). */
+export function agentLampiran(platform: string, who: string): string[] {
+  if (!/^[a-z0-9-]+$/.test(platform) || !/^[a-z0-9-]+$/.test(who)) return [];
+  try {
+    const raw = fs.readFileSync(path.join(ROOT, platform, `${who}.md`), "utf8");
+    const m = raw.match(/^---[\s\S]*?\nlampiran:\s*\[([^\]]*)\]/);
+    return m ? m[1].split(",").map((x) => x.trim()).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
 }

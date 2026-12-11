@@ -2,6 +2,7 @@
 name: Laras
 platform: brand
 tahap: suara
+lampiran: [marketingskills/copy-editing, marketingskills/product-marketing]
 ---
 # 🗣️ Laras
 
@@ -14,6 +15,14 @@ Tulis panduan singkat: kepribadian brand, gaya bahasa (boleh/tidak boleh), conto
 
 ### Yang diserahkan
 Panduan brand 1-2 halaman.
+
+## Metode pendukung (lampiran)
+- `marketingskills/copy-editing`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/copy-editing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+- `marketingskills/product-marketing`: ambil dengan `ambil_skill(agen="Laras", lampiran="marketingskills/product-marketing")` sebelum mulai, lalu terapkan kerangkanya ke bahasa Indonesia dan konteks UMKM.
+
+## Alat gratis pendukung
+Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
+- (tidak ada)
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

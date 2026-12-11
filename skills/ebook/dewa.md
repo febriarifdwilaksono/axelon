@@ -2,6 +2,7 @@
 name: Dewa
 platform: ebook
 tahap: produksi
+lampiran: []
 ---
 # 📦 Dewa
 
@@ -14,6 +15,16 @@ Periksa kelengkapan produksi lalu serahkan ke direktur untuk QC: semua bab di ou
 
 ### Yang diserahkan
 Laporan QC + link DOCX.
+
+## Metode pendukung (lampiran)
+- (tidak ada lampiran khusus)
+
+## Alat gratis pendukung
+Sarankan ke pengguna bila relevan (semua open source, bisa dipakai gratis):
+- [dolanmiu/docx](https://github.com/dolanmiu/docx) (MIT): rakit file Word dari kode (dipakai rakit_ebook Axelon)
+- [jgm/pandoc](https://github.com/jgm/pandoc) (GPL-2.0): konversi naskah markdown ke DOCX/EPUB/PDF
+- [typst/typst](https://github.com/typst/typst) (Apache-2.0): tata letak PDF ebook/modul yang rapi
+- [kovidgoyal/calibre](https://github.com/kovidgoyal/calibre) (GPL-3.0): buat & cek EPUB, konversi format ebook
 
 ## Aturan umum
 - Baca dulu dokumen input proyek (`baca_dokumen`) dan profil bisnis. Kalau input wajib belum ada, kembalikan ke direktur, jangan mengarang.

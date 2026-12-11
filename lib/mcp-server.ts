@@ -9,7 +9,7 @@ import { usedToday } from "@/lib/quota";
 import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
 import { TEAMS, getTeam } from "@/lib/teams";
-import { agentSlug, loadSkill } from "@/lib/skills";
+import { agentLampiran, agentSlug, loadLampiran, loadSkill } from "@/lib/skills";
 import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
@@ -41,17 +41,25 @@ export function buildServer(userId: string, platform?: string) {
     "ambil_skill",
     {
       title: "Ambil skill agen",
-      description: "Ambil instruksi kerja (skill) direktur atau agen spesialis sebuah platform. Panggil sebelum mengerjakan tahap agen itu.",
+      description: "Ambil instruksi kerja (skill) direktur atau agen spesialis sebuah platform. Panggil sebelum mengerjakan tahap agen itu. Isi `lampiran` (mis. marketingskills/copywriting) untuk membaca metode pendukung yang tercantum di skill agen.",
       inputSchema: z.object({
         platform: z.string().optional().describe("Kode platform, mis. ebook"),
         agen: z.string().describe("Nama agen (mis. Hana) atau 'direktur'"),
+        lampiran: z.string().optional().describe("Nama lampiran dari bagian 'Metode pendukung' skill agen, mis. humanizer/humanizer"),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ platform: pf, agen }) => {
+    async ({ platform: pf, agen, lampiran }) => {
       const slug = team?.slug ?? pf ?? "";
       const t = getTeam(slug);
       if (!t) return text("Platform tidak ditemukan. Lihat daftar_tim.");
+      if (lampiran) {
+        const boleh = agentLampiran(t.slug, agentSlug(agen));
+        const n = lampiran.trim().replace(/\.md$/, "");
+        if (!boleh.includes(n)) return text(`Lampiran "${lampiran}" tidak terpasang untuk ${agen}. Lampiran ${agen}: ${boleh.join(", ") || "(tidak ada)"}.`);
+        const isi = loadLampiran(n);
+        return text(isi ? `${isi}\n\n---\nCatatan Axelon: terapkan metode ini dalam bahasa Indonesia untuk UMKM. Contoh berbahasa Inggris hanya ilustrasi; jangan disalin ke hasil. Ikuti tetap aturan skill ${agen} dan larangan mengarang data.` : "Lampiran tidak ditemukan.");
+      }
       const sk = loadSkill(t.slug, agentSlug(agen));
       const roster = Array.from(new Set(t.steps.map((x) => x.agent))).join(", ");
       return text(sk ?? `Skill "${agen}" tidak ada di platform ${t.name}. Pilihan: direktur, ${roster}.`);
