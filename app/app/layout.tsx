@@ -26,8 +26,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       title: "Pengaturan",
       items: [
-        { href: "/app/profil", label: "Profil Bisnis", icon: "🏪", ...(profilKurang ? { badge: "Belum lengkap" } : {}) },
-        { href: "/app/sambung", label: "Sambungkan Claude", icon: "🔌" },
+        { href: "/app/profil", label: "Profil Bisnis", icon: "🏪", ...(profilKurang ? { badge: "Lengkapi" } : {}) },
+        { href: "/app/sambung", label: "Sambungkan Claude", icon: "🔗" },
         { href: "/app/koin", label: "Koin", icon: "🪙", badge: koin.toLocaleString("id-ID") },
       ],
     },
@@ -40,16 +40,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     },
   ];
   const footer = (
-    <div className="space-y-3 px-1">
-      <div className="text-sm">
-        <div className="truncate font-semibold">{user.name}</div>
-        <div className="truncate text-xs text-mute">{user.email}</div>
-      </div>
+    <div className="space-y-2 px-1">
       <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs">
         <span>Paket <b>{plan.name}</b></span>
         {plan.id !== "pro" && <Link href="/harga" className="font-semibold text-violet-300 hover:text-white">Upgrade</Link>}
       </div>
-      <SignOut />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 text-xs">
+          <div className="truncate font-semibold">{user.name}</div>
+          <div className="truncate text-mute">{user.email}</div>
+        </div>
+        <SignOut compact />
+      </div>
     </div>
   );
   return (

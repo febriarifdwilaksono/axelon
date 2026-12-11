@@ -103,7 +103,7 @@ export default async function Beranda() {
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{t.emoji}</span>
                   <span className="text-sm font-semibold">{t.name}</span>
-                  {t.free ? <span className="ml-auto rounded-full bg-lime/15 px-2 py-0.5 text-[10px] text-lime">Gratis</span> : locked && <span className="ml-auto text-[10px] text-mute">🔒 Hemat+</span>}
+                  {t.free ? <span className="ml-auto rounded-full bg-lime/15 px-2 py-0.5 text-[10px] text-lime">Gratis</span> : locked && <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-mute">🔒 Hemat+</span>}
                 </div>
                 <p className="mt-2 line-clamp-2 text-xs text-mute">{t.tagline}</p>
                 <p className="mt-2 text-[11px] text-mute">{t.steps.length} tahap · mulai dari riset</p>

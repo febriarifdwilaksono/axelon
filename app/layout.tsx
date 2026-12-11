@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { PublicOnly } from "@/components/public-only";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "https://axelon.online"),
@@ -22,9 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen antialiased">
-        <Header />
+        <PublicOnly><Header /></PublicOnly>
         <main className="min-h-[70vh]">{children}</main>
-        <Footer />
+        <PublicOnly><Footer /></PublicOnly>
       </body>
     </html>
   );
