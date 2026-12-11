@@ -17,7 +17,10 @@ export function Footer() {
         </div>
         <div className="flex flex-col gap-2">
           <span className="font-semibold text-white">Info</span>
-          <Link href="/syarat" className="hover:text-white">Syarat & Privasi</Link>
+          <Link href="/faq" className="hover:text-white">FAQ</Link>
+          <Link href="/syarat" className="hover:text-white">Syarat & Ketentuan</Link>
+          <Link href="/refund" className="hover:text-white">Kebijakan Refund</Link>
+          <Link href="/kontak" className="hover:text-white">Kontak</Link>
           <span>© {new Date().getFullYear()} Axelon</span>
         </div>
       </div>

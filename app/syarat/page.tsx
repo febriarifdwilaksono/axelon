@@ -4,7 +4,7 @@ export default function Syarat() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 text-mute [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white">
       <h1 className="text-3xl font-extrabold text-white">Syarat Layanan & Privasi</h1>
-      <p className="mt-4">Versi awal. Dengan memakai Axelon kamu menyetujui ketentuan berikut.</p>
+      <p className="mt-4">Dengan memakai Axelon kamu menyetujui ketentuan berikut.</p>
       <h2>Alat gambar gratis</h2>
       <p>Diproses di browser kamu. File tidak dikirim ke server Axelon.</p>
       <h2>Karyawan AI dan gambar AI</h2>
@@ -23,7 +23,9 @@ export default function Syarat() {
         lewat admin.
       </p>
       <h2>Pembayaran</h2>
-      <p>Paket berlaku 30 hari sejak aktivasi dan tidak diperpanjang otomatis.</p>
+      <p>Paket berlaku 30 hari sejak aktivasi dan tidak diperpanjang otomatis. Koin (1 koin = Rp1) tidak dapat diuangkan. Pengembalian dana mengikuti <a href="/refund" className="underline">Kebijakan Refund</a>.</p>
+      <h2>Perubahan & kontak</h2>
+      <p>Ketentuan ini dapat diperbarui dan versi terbaru selalu ada di halaman ini. Pertanyaan: <a href="/kontak" className="underline">halaman Kontak</a>.</p>
     </div>
   );
 }
