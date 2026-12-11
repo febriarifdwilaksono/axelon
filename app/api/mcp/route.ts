@@ -6,6 +6,8 @@ import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
 import { refundQuota, takeQuota, usedToday } from "@/lib/quota";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
+import { TEAMS, getTeam } from "@/lib/teams";
+import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
 import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ function buildServer(userId: string) {
     { name: "axelon", version: "1.0.0" },
     {
       instructions:
-        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.",
+        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video), pakai tim agen: `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.",
     },
   );
 
@@ -116,6 +118,120 @@ function buildServer(userId: string) {
           : "";
       return text(
         `Akun: ${u.name} <${u.email}>\nPaket: ${u.planInfo.name}${until}\nGambar AI hari ini: ${used.image}/${u.planInfo.imagePerDay}\nKaryawan: ${u.planInfo.allAgents ? "semua" : "3 karyawan gratis"}\nUpgrade: ${BASE_URL}/harga`,
+      );
+    },
+  );
+
+  // ---------------- Tim agen & proyek ----------------
+  const teamOk = (free: boolean, all: boolean) => free || all;
+
+  server.registerTool(
+    "daftar_tim",
+    {
+      title: "Daftar tim agen",
+      description: "Lihat tim agen Axelon. Tiap tim mengerjakan satu pekerjaan besar secara bertahap dengan beberapa agen.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const u = await getUserById(userId);
+      if (!u) return text("Akun Axelon tidak ditemukan.");
+      return text(
+        TEAMS.map((t) => {
+          const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: paket Hemat/Pro]";
+          return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
+        }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
+      );
+    },
+  );
+
+  server.registerTool(
+    "mulai_proyek",
+    {
+      title: "Mulai proyek dengan tim agen",
+      description: "Buat proyek baru untuk sebuah tim agen dari brief pengguna. Mengembalikan instruksi tahap pertama.",
+      inputSchema: z.object({
+        tim: z.enum(TEAMS.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
+        judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
+        brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
+      }),
+    },
+    async ({ tim, judul, brief }) => {
+      const u = await getUserById(userId);
+      const t = getTeam(tim);
+      if (!u || !t) return text("Tim tidak ditemukan.");
+      if (!teamOk(t.free, u.planInfo.allAgents))
+        return text(`Tim ${t.name} khusus paket Hemat atau Pro. Ajak pengguna upgrade di ${BASE_URL}/harga, atau tawarkan tim gratis "Jualan di Shopee".`);
+      const max = u.planInfo.id === "gratis" ? 2 : 20;
+      if ((await countActive(userId)) >= max)
+        return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
+      const p = await createProject(userId, t.slug, judul, brief);
+      return text(`${stepBrief(p, t)}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+    },
+  );
+
+  server.registerTool(
+    "simpan_hasil",
+    {
+      title: "Simpan hasil tahap",
+      description: "Simpan hasil lengkap tahap yang sedang dikerjakan ke papan proyek Axelon.",
+      inputSchema: z.object({ proyek_id: z.number().int(), hasil: z.string().min(1).max(60000) }),
+    },
+    async ({ proyek_id, hasil }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      if (p.status === "selesai") return text("Proyek ini sudah selesai.");
+      await saveOutput(p, hasil);
+      const t = getTeam(p.team)!;
+      const last = p.step + 1 >= t.steps.length;
+      return text(
+        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju.`,
+      );
+    },
+  );
+
+  server.registerTool(
+    "lanjut_tahap",
+    {
+      title: "Lanjut ke tahap berikutnya",
+      description: "Panggil HANYA setelah pengguna menyetujui hasil tahap sekarang. Mengembalikan instruksi tahap berikutnya.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const t = getTeam(p.team)!;
+      if (!p.outputs[t.steps[p.step].key]) return text("Hasil tahap ini belum disimpan. Panggil simpan_hasil dulu.");
+      const done = await advance(p);
+      if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
+      const np = (await getProject(userId, proyek_id))!;
+      return text(stepBrief(np, t));
+    },
+  );
+
+  server.registerTool(
+    "lihat_proyek",
+    {
+      title: "Lihat proyek",
+      description: "Lihat proyek Axelon pengguna. Dengan proyek_id: lanjutkan proyek itu dari tahap aktifnya. Tanpa proyek_id: daftar proyek.",
+      inputSchema: z.object({ proyek_id: z.number().int().optional() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      if (proyek_id) {
+        const p = await getProject(userId, proyek_id);
+        if (!p) return text("Proyek tidak ditemukan.");
+        const t = getTeam(p.team)!;
+        if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
+        const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
+        return text(stepBrief(p, t) + note);
+      }
+      const ps = await listProjects(userId, 20);
+      if (!ps.length) return text("Belum ada proyek. Mulai dengan daftar_tim lalu mulai_proyek.");
+      return text(
+        ps.map((p) => {
+          const t = getTeam(p.team);
+          return `- #${p.id} ${p.title} · ${t?.name ?? p.team} · ${p.status === "selesai" ? "selesai" : `tahap ${p.step + 1}/${t?.steps.length ?? "?"}`}`;
+        }).join("\n"),
       );
     },
   );

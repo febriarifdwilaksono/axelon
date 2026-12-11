@@ -59,6 +59,15 @@ export default async function Dashboard() {
         </div>
       </div>
 
+      <Link href="/app/proyek" className="card mt-4 flex items-center gap-4 border-brand/50 p-5 transition hover:border-brand">
+        <span className="text-3xl">🧑‍🤝‍🧑</span>
+        <div>
+          <div className="font-semibold">Tim agen & proyek</div>
+          <div className="text-sm text-mute">Satu pekerjaan, satu tim: brief sekali, agen kerja per tahap, kamu tinggal setujui</div>
+        </div>
+        <span className="ml-auto text-mute">→</span>
+      </Link>
+
       <Link href="/app/shopee" className="card mt-4 flex items-center gap-4 border-[#ee4d2d]/40 p-5 transition hover:border-[#ee4d2d]">
         <span className="text-3xl">🛍️</span>
         <div>

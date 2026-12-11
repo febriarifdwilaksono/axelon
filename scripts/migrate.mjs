@@ -81,6 +81,20 @@ create table if not exists shopee_shop (
   updated_at timestamptz not null default now(),
   unique (user_id, shop_id)
 );
+
+create table if not exists project (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  team text not null,
+  title text not null,
+  brief text not null,
+  step integer not null default 0,
+  status text not null default 'jalan',
+  outputs jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists project_user_idx on project (user_id, updated_at desc);
 `;
 
 const url = process.env.DATABASE_URL;

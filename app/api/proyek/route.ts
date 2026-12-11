@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { getUser, userPlan } from "@/lib/session";
+import { getTeam } from "@/lib/teams";
+import { countActive, createProject } from "@/lib/projects";
+import { BASE_URL } from "@/lib/auth";
+
+export async function POST(req: Request) {
+  const user = await getUser();
+  if (!user) return NextResponse.redirect(`${BASE_URL}/masuk?next=/app/proyek/baru`, 303);
+  const f = await req.formData();
+  const team = getTeam(String(f.get("tim") ?? ""));
+  const title = String(f.get("judul") ?? "").trim();
+  const brief = String(f.get("brief") ?? "").trim();
+  const back = (e: string) => NextResponse.redirect(`${BASE_URL}/app/proyek/baru?tim=${team?.slug ?? ""}&err=${e}`, 303);
+  if (!team) return back("tim");
+  if (title.length < 2 || brief.length < 5) return back("isi");
+  const plan = userPlan(user);
+  if (!team.free && !plan.allAgents) return back("paket");
+  if ((await countActive(user.id)) >= (plan.id === "gratis" ? 2 : 20)) return back("batas");
+  const p = await createProject(user.id, team.slug, title, brief);
+  return NextResponse.redirect(`${BASE_URL}/app/proyek/${p.id}?baru=1`, 303);
+}

@@ -1,0 +1,89 @@
+import { pool } from "./db";
+import { getTeam, type Team } from "./teams";
+
+export type Project = {
+  id: number;
+  user_id: string;
+  team: string;
+  title: string;
+  brief: string;
+  step: number; // indeks tahap aktif
+  status: "jalan" | "review" | "selesai";
+  outputs: Record<string, string>;
+  created_at: Date;
+  updated_at: Date;
+};
+
+export async function createProject(userId: string, team: string, title: string, brief: string) {
+  const r = await pool.query<Project>(
+    `insert into project (user_id, team, title, brief) values ($1,$2,$3,$4) returning *`,
+    [userId, team, title.slice(0, 120), brief.slice(0, 6000)],
+  );
+  return r.rows[0];
+}
+
+export async function getProject(userId: string, id?: number) {
+  const r = id
+    ? await pool.query<Project>(`select * from project where user_id=$1 and id=$2`, [userId, id])
+    : await pool.query<Project>(`select * from project where user_id=$1 and status<>'selesai' order by updated_at desc limit 1`, [userId]);
+  return r.rows[0] ?? null;
+}
+
+export async function listProjects(userId: string, limit = 30) {
+  const r = await pool.query<Project>(`select * from project where user_id=$1 order by updated_at desc limit $2`, [userId, limit]);
+  return r.rows;
+}
+
+export async function countActive(userId: string) {
+  const r = await pool.query<{ n: string }>(`select count(*) n from project where user_id=$1 and status<>'selesai'`, [userId]);
+  return Number(r.rows[0].n);
+}
+
+export async function saveOutput(p: Project, text: string) {
+  const team = getTeam(p.team)!;
+  const key = team.steps[p.step].key;
+  await pool.query(
+    `update project set outputs = outputs || jsonb_build_object($2::text, $3::text), status='review', updated_at=now() where id=$1`,
+    [p.id, key, text.slice(0, 60000)],
+  );
+}
+
+export async function advance(p: Project) {
+  const team = getTeam(p.team)!;
+  const next = p.step + 1;
+  const done = next >= team.steps.length;
+  await pool.query(`update project set step=$2, status=$3, updated_at=now() where id=$1`, [p.id, done ? p.step : next, done ? "selesai" : "jalan"]);
+  return done;
+}
+
+export async function deleteProject(userId: string, id: number) {
+  await pool.query(`delete from project where user_id=$1 and id=$2`, [userId, id]);
+}
+
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "\n…(dipotong)" : s);
+
+// Instruksi kerja untuk Claude pada tahap aktif.
+export function stepBrief(p: Project, team: Team) {
+  const s = team.steps[p.step];
+  const prev = team.steps
+    .slice(0, p.step)
+    .filter((x) => p.outputs[x.key])
+    .map((x) => `### ${x.title} (${x.agent})\n${cut(p.outputs[x.key], 2500)}`)
+    .join("\n\n");
+  const alur = team.steps.map((x, i) => `${i === p.step ? "▶" : i < p.step ? "✓" : "○"} ${i + 1}. ${x.title} (${x.agent})`).join("\n");
+  return `PROYEK #${p.id} · Tim ${team.name} · "${p.title}"
+Alur:
+${alur}
+
+SEKARANG: tahap ${p.step + 1}/${team.steps.length}, kamu berperan sebagai ${s.emoji} ${s.agent} (${s.title}).
+Tugas: ${s.task}
+Yang harus diserahkan: ${s.output}
+
+Brief pengguna:
+${p.brief}
+${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
+ATURAN:
+1. Perkenalkan diri satu kalimat sebagai ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
+2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan hasilnya dan tanya pengguna: lanjut ke tahap berikutnya atau ada revisi?
+3. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;
+}
