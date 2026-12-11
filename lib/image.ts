@@ -1,4 +1,4 @@
-// Penyedia gambar AI. Default: Cloudflare Workers AI (FLUX.1 schnell) karena paling murah
+// Penyedia gambar AI (internal; jangan tampilkan nama penyedia ke pelanggan). Default: Cloudflare Workers AI (FLUX.1 schnell) karena paling murah
 // dan ada jatah gratis 10.000 neuron/hari (~170 gambar). Alternatif: kie.ai (bisa pilih rasio).
 
 export type ImageResult = { url: string } | { error: string; status?: number };
@@ -76,7 +76,15 @@ async function kie(prompt: string, ratio: Ratio): Promise<ImageResult> {
     if (d?.state === "success") {
       try {
         const url = (JSON.parse(d.resultJson ?? "{}") as { resultUrls?: string[] }).resultUrls?.[0];
-        if (url) return { url };
+        // Unduh lalu kirim sebagai data URL supaya alamat penyedia tidak terlihat pelanggan.
+        if (url) {
+          const img = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+          if (img.ok) {
+            const type = img.headers.get("content-type") || "image/png";
+            const b64 = Buffer.from(await img.arrayBuffer()).toString("base64");
+            return { url: `data:${type};base64,${b64}` };
+          }
+        }
       } catch {}
       return { error: "Gagal membaca hasil gambar.", status: 502 };
     }
