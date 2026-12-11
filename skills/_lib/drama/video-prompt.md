@@ -1,4 +1,4 @@
-<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-video-prompts/references (video-prompt-guide, camera-audio-continuity, performance-action-timing) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal dan rujukan ke skill lain dihapus. Teks asli: video-prompt-zh.md -->
+<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-video-prompts/references (video-prompt-guide, camera-audio-continuity, performance-action-timing) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal dan rujukan ke skill lain dihapus. Teks asli: lihat repo sumber -->
 
 # Menulis Prompt Video AI per Shot
 

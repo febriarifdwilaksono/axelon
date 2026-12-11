@@ -1,4 +1,4 @@
-<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-storyboard/references (shot-craft, keyframe-craft, blocking-playbooks, format-spec) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal, rujukan skill lain, dan format mesin khusus dihapus/diringkas. Teks asli: storyboard-shot-zh.md -->
+<!-- Sumber: https://github.com/zenstory-ai/drama-skills/tree/main/skills/short-drama-storyboard/references (shot-craft, keyframe-craft, blocking-playbooks, format-spec) · Lisensi MIT, Copyright drama-skills contributors (lihat LICENSE-drama-skills) · Terjemahan & adaptasi bahasa Indonesia oleh Axelon; kode aturan internal, rujukan skill lain, dan format mesin khusus dihapus/diringkas. Teks asli: lihat repo sumber -->
 
 # Merancang Shot & Storyboard
 
