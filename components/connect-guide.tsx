@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function ConnectGuide({ url }: { url: string }) {
+export function ConnectGuide({ url, nama = "Axelon", contoh = "Panggil karyawan Sari dari Axelon, buatkan 3 caption IG untuk kopi susu gula aren Rp18rb" }: { url: string; nama?: string; contoh?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="card p-6">
@@ -24,14 +24,14 @@ export function ConnectGuide({ url }: { url: string }) {
       </div>
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm">
         <li>Buka Claude, masuk ke <b>Settings → Connectors</b>.</li>
-        <li>Klik <b>Add custom connector</b>, isi nama <b>Axelon</b> dan tempel URL di atas.</li>
+        <li>Klik <b>Add custom connector</b>, isi nama <b>{nama}</b> dan tempel URL di atas.</li>
         <li>Klik <b>Connect</b>, masuk dengan akun Axelon ini, lalu klik <b>Izinkan</b>.</li>
         <li>
-          Di chat baru, coba: <i>&quot;Panggil karyawan Sari dari Axelon, buatkan 3 caption IG untuk kopi susu gula aren Rp18rb&quot;</i>
+          Di chat baru, coba: <i>&quot;{contoh}&quot;</i>
         </li>
       </ol>
       <p className="mt-4 text-xs text-mute">
-        Claude Code: <code className="text-white">claude mcp add --transport http axelon {url}</code>
+        Claude Code: <code className="text-white">claude mcp add --transport http {nama.toLowerCase().replace(/\s+/g, "-")} {url}</code>
       </p>
     </div>
   );
