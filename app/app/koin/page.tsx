@@ -2,11 +2,14 @@ import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
 import { HARGA, PAKET_ISI, riwayat, saldo } from "@/lib/koin";
 import { rupiah } from "@/lib/plans";
+import { payReady } from "@/lib/pay";
 
 export const metadata = { title: "Koin" };
 export const dynamic = "force-dynamic";
 
-export default async function Koin() {
+export default async function Koin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  const auto = payReady();
   const user = await requireUser();
   const plan = userPlan(user);
   const [s, log] = await Promise.all([saldo(user.id), riwayat(user.id)]);
@@ -31,7 +34,22 @@ export default async function Koin() {
       </div>
 
       <h2 className="mt-8 text-lg font-bold">Isi koin</h2>
-      {wa ? (
+      {sp.err && <div className="card mt-3 border-red-400/40 p-3 text-sm text-red-300">Pembayaran belum bisa dibuat. Coba lagi sebentar.</div>}
+      {auto ? (
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {PAKET_ISI.map((n) => (
+            <form key={n} action="/api/bayar" method="post">
+              <input type="hidden" name="kind" value="koin" />
+              <input type="hidden" name="amount" value={n} />
+              <button className="card w-full p-4 text-center transition hover:border-brand">
+                <div className="text-lg font-bold">{n.toLocaleString("id-ID")}</div>
+                <div className="text-xs text-mute">{rupiah(n)}</div>
+                <div className="mt-1 text-xs text-mute">≈ {Math.floor(n / HARGA.gambar)} gambar</div>
+              </button>
+            </form>
+          ))}
+        </div>
+      ) : wa ? (
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {PAKET_ISI.map((n) => (
             <a key={n} href={link(n)} target="_blank" rel="noopener" className="card p-4 text-center transition hover:border-brand">
@@ -44,7 +62,7 @@ export default async function Koin() {
       ) : (
         <p className="mt-3 text-sm text-mute">Pengisian koin segera tersedia.</p>
       )}
-      <p className="mt-2 text-xs text-mute">Pembayaran lewat admin (transfer/QRIS). Koin masuk setelah pembayaran dicek. Koin tidak bisa diuangkan.</p>
+      <p className="mt-2 text-xs text-mute">{auto ? "Bayar pakai QRIS (semua e-wallet & m-banking) atau transfer VA. Koin masuk otomatis setelah lunas." : "Pembayaran lewat admin (transfer/QRIS). Koin masuk setelah pembayaran dicek."} Koin tidak bisa diuangkan.</p>
 
       <h2 className="mt-8 text-lg font-bold">Riwayat</h2>
       {log.length === 0 ? (

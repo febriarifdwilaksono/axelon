@@ -105,6 +105,20 @@ create table if not exists koin_log (
   created_at timestamptz not null default now()
 );
 create index if not exists koin_log_user_idx on koin_log (user_id, created_at desc);
+create table if not exists payment (
+  id bigserial primary key,
+  order_id text not null unique,
+  user_id text not null references "user" ("id") on delete cascade,
+  kind text not null,
+  item text not null,
+  amount integer not null,
+  status text not null default 'pending',
+  provider text not null,
+  provider_ref text,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create index if not exists payment_user_idx on payment (user_id, created_at desc);
 create index if not exists project_user_idx on project (user_id, updated_at desc);
 `;
 

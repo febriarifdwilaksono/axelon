@@ -25,6 +25,7 @@ ENV
   chmod 600 .env
 fi
 
+grep -q '^IPAYMU_VA=' .env || printf '\n# Pembayaran iPaymu\nIPAYMU_VA=\nIPAYMU_API_KEY=\nIPAYMU_SANDBOX=\n' >> .env
 grep -q '^SHOPEE_PARTNER_ID=' .env || printf '\n# Shopee Open Platform\nSHOPEE_PARTNER_ID=\nSHOPEE_PARTNER_KEY=\n' >> .env
 
 git -C .. pull --ff-only || true
