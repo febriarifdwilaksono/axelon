@@ -204,7 +204,7 @@ const TEAMS_RAW: Team[] = [
       { key: "naskah", agent: "Hana", emoji: "📝", title: "Naskah lengkap", task: "Tulis bab sisanya berurutan dalam batch 3-5 bab; tiap batch simpan naskah/Cxx.md dan jalankan cek_naskah sampai tidak ada OUT/NO-#. C00 (pengantar: untuk siapa, janji, cara memakai buku, alasan penulis menulis) dan C99 (penutup + langkah berikutnya) ditulis paling akhir. Untuk modul, tiap bab punya blok 'Latihan' dengan ruang isian ____ , tabel kosong, atau checklist - [ ]. Terakhir tulis naskah/blurb.md memakai judul FINAL persis, dan naskah/catatan-revisi.md berisi '## Istilah' (istilah dipakai vs varian yang dihindari).\n" + ATURAN_TULIS, output: "Semua bab + blurb + catatan revisi, lolos cek_naskah." },
       { key: "edit", agent: "Rizal", emoji: "🔍", title: "Edit & cek fakta", task: "Edit struktur (alur antarbab, benang SEBELUM → SESUDAH), lalu copyedit (ejaan, konsistensi istilah, kalimat > 35 kata, frasa klise). Cocokkan setiap fakta/angka dengan docs/sumber.md dan setiap klaim dengan docs/klaim.md; yang tidak bersumber diganti placeholder atau dihapus. Tandai angka dari sumber berumur > 5 tahun. Timpa naskah/Cxx.md dengan versi bersih, simpan final/gaya.md (style sheet) dan final/laporan-edit.md (apa yang diubah, placeholder yang tersisa). Jalankan cek_naskah sampai lolos.", output: "Naskah final bersih + laporan edit." },
       { key: "cover", agent: "Kanaya", emoji: "🎨", title: "Cover & listing", task: "Usulkan 2 konsep cover (ilustrasi tanpa teks, rasio 3:4, sesuai pembaca & warna brand dari profil). Tunjukkan prompt dan biayanya (1 gambar dari kuota, atau 150 koin), tunggu persetujuan, lalu panggil buat_cover. Siapkan juga listing untuk dijual: judul, subjudul, deskripsi 150 kata, 7 kata kunci, saran harga dari riset, dan prompt mockup 3D. Simpan listing di final/listing.md.", output: "Cover proyek + final/listing.md." },
-      { key: "produksi", agent: "Citra", emoji: "📦", title: "QC & file DOCX", task: "QC akhir sebagai direktur: semua bab di outline ada, cek_naskah lolos, tiap bab menggerakkan pembaca dari kondisi awal ke tujuan bab, cerita tidak dipakai dua kali, fakta bersumber, klaim dari docs/klaim.md, tidak ada yang dikarang, placeholder spesifik, latihan lengkap (modul). Lalu panggil rakit_ebook dan berikan link unduhan DOCX. Laporkan ringkas: jumlah bab, total kata, placeholder yang harus diisi penulis, dan saran revisi berikutnya (mis. 'revisi bab 5 lebih banyak contoh', '10 judul alternatif').", output: "Laporan QC + link DOCX." },
+      { key: "produksi", agent: "Dewa", emoji: "📦", title: "QC & file DOCX", task: "Periksa kelengkapan produksi lalu serahkan ke direktur untuk QC: semua bab di outline ada, cek_naskah lolos, tiap bab menggerakkan pembaca dari kondisi awal ke tujuan bab, cerita tidak dipakai dua kali, fakta bersumber, klaim dari docs/klaim.md, tidak ada yang dikarang, placeholder spesifik, latihan lengkap (modul). Lalu panggil rakit_ebook dan berikan link unduhan DOCX. Laporkan ringkas: jumlah bab, total kata, placeholder yang harus diisi penulis, dan saran revisi berikutnya (mis. 'revisi bab 5 lebih banyak contoh', '10 judul alternatif').", output: "Laporan QC + link DOCX." },
     ],
   },
   {
@@ -218,7 +218,7 @@ const TEAMS_RAW: Team[] = [
     free: false,
     briefHint: "Produk, harga, target pembeli, tombol tujuan (WA/checkout), warna brand, info kontak.",
     steps: [
-      { key: "struktur", agent: "Bagas", emoji: "🧭", title: "Struktur & tawaran", task: "Rancang struktur halaman (hero, masalah, solusi, manfaat, bukti, harga, FAQ, CTA) dan rumuskan tawaran yang jelas.", output: "Kerangka halaman per bagian + tawaran." },
+      { key: "struktur", agent: "Raisa", emoji: "🧭", title: "Struktur & tawaran", task: "Rancang struktur halaman (hero, masalah, solusi, manfaat, bukti, harga, FAQ, CTA) dan rumuskan tawaran yang jelas.", output: "Kerangka halaman per bagian + tawaran." },
       { key: "copy", agent: "Sari", emoji: "✍️", title: "Copywriting", task: "Tulis semua teks per bagian sesuai kerangka. Bukti/testimoni yang belum ada pakai [ISI: ...].", output: "Copy lengkap per bagian." },
       { key: "visual", agent: "Pixel", emoji: "🎨", title: "Visual", task: "Buat gambar hero dan 2 gambar pendukung dengan buat_gambar.", output: "3 gambar (atau prompt-nya)." },
       { key: "kode", agent: "Rio", emoji: "💻", title: "Kode HTML", task: "Buat satu file HTML lengkap (CSS di dalam, responsif, cepat dibuka di HP) memakai copy dan gambar yang disetujui, tombol CTA ke tujuan dari brief.", output: "Kode HTML satu file siap upload." },
@@ -236,7 +236,7 @@ const TEAMS_RAW: Team[] = [
     free: false,
     briefHint: "Apa usahanya, nilai yang mau ditonjolkan, pesaing yang dikenal, nama sekarang (kalau ada), kesan yang diinginkan.",
     steps: [
-      { key: "posisi", agent: "Intan", emoji: "🎯", title: "Positioning", task: "Rumuskan positioning: untuk siapa, masalah apa, beda dari pesaing apa, dan janji brand dalam 1 kalimat.", output: "Pernyataan positioning + alasan." },
+      { key: "posisi", agent: "Tegar", emoji: "🎯", title: "Positioning", task: "Rumuskan positioning: untuk siapa, masalah apa, beda dari pesaing apa, dan janji brand dalam 1 kalimat.", output: "Pernyataan positioning + alasan." },
       { key: "nama", agent: "Sari", emoji: "✍️", title: "Nama & tagline", task: "Usulkan 10 nama (cek kesan dan mudah diucap) dan 5 tagline. Ingatkan pengguna cek merek di PDKI sebelum dipakai.", output: "10 nama, 5 tagline, 3 rekomendasi." },
       { key: "logo", agent: "Pixel", emoji: "🎨", title: "Konsep logo & warna", task: "Buat 3 konsep logo dengan buat_gambar, palet warna (kode HEX), dan pasangan font.", output: "3 konsep logo + palet + font." },
       { key: "suara", agent: "Laras", emoji: "🗣️", title: "Panduan brand", task: "Tulis panduan singkat: kepribadian brand, gaya bahasa (boleh/tidak boleh), contoh caption, dan cara pakai logo.", output: "Panduan brand 1-2 halaman." },
@@ -253,11 +253,11 @@ const TEAMS_RAW: Team[] = [
     free: false,
     briefHint: "Jenis usaha, sumber pemasukan, pengeluaran rutin, cara mencatat sekarang, data penjualan/pengeluaran bulan lalu (boleh tempel).",
     steps: [
-      { key: "riset", agent: "Hendra", emoji: "🔎", title: "Kenali usaha", task: "Pahami model usaha dari brief: sumber uang masuk, biaya tetap dan variabel, siklus stok, dan masalah keuangan utama. Tanyakan data yang kurang (maks 3 pertanyaan).", output: "Ringkasan kondisi keuangan + daftar data yang dibutuhkan." },
-      { key: "akun", agent: "Hendra", emoji: "🗂️", title: "Struktur akun", task: "Susun daftar akun sederhana (kas, bank, piutang, stok, utang, modal, pendapatan, HPP, biaya) dan pisahkan uang pribadi vs usaha.", output: "Daftar akun + aturan pencatatan." },
+      { key: "riset", agent: "Wina", emoji: "🔎", title: "Kenali usaha", task: "Pahami model usaha dari brief: sumber uang masuk, biaya tetap dan variabel, siklus stok, dan masalah keuangan utama. Tanyakan data yang kurang (maks 3 pertanyaan).", output: "Ringkasan kondisi keuangan + daftar data yang dibutuhkan." },
+      { key: "akun", agent: "Wina", emoji: "🗂️", title: "Struktur akun", task: "Susun daftar akun sederhana (kas, bank, piutang, stok, utang, modal, pendapatan, HPP, biaya) dan pisahkan uang pribadi vs usaha.", output: "Daftar akun + aturan pencatatan." },
       { key: "template", agent: "Rizal", emoji: "📊", title: "Template catatan", task: "Buat template tabel harian/bulanan (kolom dan contoh isi) yang bisa disalin ke Google Sheets, lengkap dengan rumus.", output: "Template tabel + rumus." },
-      { key: "laporan", agent: "Hendra", emoji: "📈", title: "Laba rugi", task: "Dari data yang diberikan pengguna, susun laporan laba rugi dan arus kas sederhana. Jangan mengarang angka: data yang belum ada tulis [ISI: ...].", output: "Laporan laba rugi + arus kas." },
-      { key: "saran", agent: "Hendra", emoji: "💡", title: "Saran", task: "Beri 5 saran konkret untuk memperbaiki margin dan arus kas, berdasarkan angka di laporan.", output: "5 saran berangka." },
+      { key: "laporan", agent: "Wina", emoji: "📈", title: "Laba rugi", task: "Dari data yang diberikan pengguna, susun laporan laba rugi dan arus kas sederhana. Jangan mengarang angka: data yang belum ada tulis [ISI: ...].", output: "Laporan laba rugi + arus kas." },
+      { key: "saran", agent: "Wina", emoji: "💡", title: "Saran", task: "Beri 5 saran konkret untuk memperbaiki margin dan arus kas, berdasarkan angka di laporan.", output: "5 saran berangka." },
     ],
   },
   {
@@ -271,8 +271,8 @@ const TEAMS_RAW: Team[] = [
     free: false,
     briefHint: "Produk, kapasitas produksi per bulan, harga pokok, sertifikat yang dimiliki, negara yang diincar (kalau ada).",
     steps: [
-      { key: "riset", agent: "Yudha", emoji: "🔎", title: "Riset negara tujuan", task: "Pilih 3 negara tujuan yang masuk akal untuk produk ini (permintaan, aturan, pesaing) dan jelaskan alasannya. Sarankan cek data di Kemendag/ITPC untuk angka resmi.", output: "3 negara + alasan + sumber yang perlu dicek." },
-      { key: "dokumen", agent: "Yudha", emoji: "📑", title: "Dokumen & aturan", task: "Daftar dokumen dan izin yang biasanya dibutuhkan (NIB, sertifikat, SKA/COO, label, dll) untuk negara terpilih, dengan urutan mengurusnya.", output: "Checklist dokumen berurutan." },
+      { key: "riset", agent: "Sekar", emoji: "🔎", title: "Riset negara tujuan", task: "Pilih 3 negara tujuan yang masuk akal untuk produk ini (permintaan, aturan, pesaing) dan jelaskan alasannya. Sarankan cek data di Kemendag/ITPC untuk angka resmi.", output: "3 negara + alasan + sumber yang perlu dicek." },
+      { key: "dokumen", agent: "Sekar", emoji: "📑", title: "Dokumen & aturan", task: "Daftar dokumen dan izin yang biasanya dibutuhkan (NIB, sertifikat, SKA/COO, label, dll) untuk negara terpilih, dengan urutan mengurusnya.", output: "Checklist dokumen berurutan." },
       { key: "harga", agent: "Dina", emoji: "💰", title: "Hitung harga", task: "Hitung harga ekspor EXW, FOB, dan CIF dengan asumsi yang disebutkan jelas, plus MOQ yang disarankan.", output: "Tabel harga EXW/FOB/CIF + MOQ." },
       { key: "katalog", agent: "Rani", emoji: "📝", title: "Katalog Inggris", task: "Tulis katalog produk bahasa Inggris: deskripsi, spesifikasi, kemasan, MOQ, lead time. Buat foto katalog dengan buat_gambar.", output: "Katalog teks + gambar." },
       { key: "buyer", agent: "Bima", emoji: "✉️", title: "Pesan ke buyer", task: "Tulis email perkenalan dan 2 follow-up ke calon buyer dalam bahasa Inggris, serta cara mencari buyer (pameran, direktori, marketplace B2B).", output: "3 email + daftar cara cari buyer." },

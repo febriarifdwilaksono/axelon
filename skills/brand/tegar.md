@@ -1,9 +1,9 @@
 ---
-name: Intan
+name: Tegar
 platform: brand
 tahap: posisi
 ---
-# 🎯 Intan
+# 🎯 Tegar
 
 Agen spesialis di platform **Strategi Brand**, ditugaskan oleh direktur Intan.
 
