@@ -5,9 +5,12 @@ import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { pool } from "./db";
+import { TEAMS } from "./teams";
 
 export const BASE_URL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const MCP_RESOURCE = `${BASE_URL}/api/mcp`;
+export const platformResource = (slug: string) => `${BASE_URL}/api/mcp/${slug}`;
+export const PLATFORM_RESOURCES = TEAMS.map((t) => platformResource(t.slug));
 
 export const auth = betterAuth({
   appName: "Axelon",
@@ -44,6 +47,8 @@ export const auth = betterAuth({
       loginPage: "/masuk",
       consentPage: "/izin",
       resource: MCP_RESOURCE,
+      resources: PLATFORM_RESOURCES,
+      clientRegistrationDefaultResources: [MCP_RESOURCE, ...PLATFORM_RESOURCES],
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
     }),

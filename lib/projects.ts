@@ -1,6 +1,7 @@
 import { pool } from "./db";
 import { getTeam, type Team } from "./teams";
 import { profilText, type Profil } from "./profil";
+import { stepSkill } from "./skills";
 
 export type Project = {
   id: number;
@@ -79,8 +80,7 @@ Alur:
 ${alur}
 
 DIREKTUR: ${team.director.emoji} ${team.director.name} (${team.director.role}) memimpin platform ini, menjaga semua tahap tetap nyambung dengan riset dan profil bisnis, dan menyerahkan tugas ke agen spesialis.\nSEKARANG: tahap ${p.step + 1}/${team.steps.length}. ${team.director.name} menugaskan ${s.emoji} ${s.agent} (${s.title}). Kerjakan sebagai ${s.agent}.
-Tugas: ${s.task}
-Yang harus diserahkan: ${s.output}
+${(() => { const sk = stepSkill(team.slug, s.agent, s.key); return sk ? `SKILL ${s.agent} (dari skills/${team.slug}):\n${sk}` : `Tugas: ${s.task}\nYang harus diserahkan: ${s.output}`; })()}
 
 PROFIL BISNIS (berlaku untuk semua tahap):
 ${prof || "(belum diisi; minta pengguna mengisi lewat tool profil_bisnis atau di https://axelon.online/app/profil, atau tanyakan yang penting saja)"}

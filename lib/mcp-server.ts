@@ -1,0 +1,577 @@
+import { getProfil, saveProfil, profilText, PROFIL_FIELDS } from "@/lib/profil";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { z } from "zod";
+import { auth, BASE_URL, MCP_RESOURCE } from "@/lib/auth";
+import { AGENTS, getAgent } from "@/lib/agents";
+import { getUserById } from "@/lib/account";
+import { usedToday } from "@/lib/quota";
+import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
+import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
+import { TEAMS, getTeam } from "@/lib/teams";
+import { agentSlug, loadSkill } from "@/lib/skills";
+import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
+import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
+import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
+import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
+
+
+const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+
+const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
+const EXTRA_TOOLS: Record<string, string[]> = {
+  ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
+  "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
+};
+
+export function buildServer(userId: string, platform?: string) {
+  const team = platform ? getTeam(platform) : undefined;
+  const instructions = team
+    ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
+    : "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
+  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions });
+  if (team) {
+    const allowed = new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
+    const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
+    (server as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (name: unknown, ...rest: unknown[]) =>
+      allowed.has(name as string) ? orig(name, ...rest) : undefined;
+  }
+
+  server.registerTool(
+    "ambil_skill",
+    {
+      title: "Ambil skill agen",
+      description: "Ambil instruksi kerja (skill) direktur atau agen spesialis sebuah platform. Panggil sebelum mengerjakan tahap agen itu.",
+      inputSchema: z.object({
+        platform: z.string().optional().describe("Kode platform, mis. ebook"),
+        agen: z.string().describe("Nama agen (mis. Hana) atau 'direktur'"),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ platform: pf, agen }) => {
+      const slug = team?.slug ?? pf ?? "";
+      const t = getTeam(slug);
+      if (!t) return text("Platform tidak ditemukan. Lihat daftar_tim.");
+      const sk = loadSkill(t.slug, agentSlug(agen));
+      const roster = Array.from(new Set(t.steps.map((x) => x.agent))).join(", ");
+      return text(sk ?? `Skill "${agen}" tidak ada di platform ${t.name}. Pilihan: direktur, ${roster}.`);
+    },
+  );
+
+  server.registerTool(
+    "daftar_karyawan",
+    {
+      title: "Daftar karyawan AI",
+      description: "Lihat semua karyawan AI Axelon beserta keahliannya dan mana yang bisa dipakai di paket pengguna.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const u = await getUserById(userId);
+      if (!u) return text("Akun Axelon tidak ditemukan.");
+      const lines = AGENTS.map((a) => {
+        const ok = a.free || u.planInfo.allAgents;
+        return `- ${a.emoji} ${a.name} (${a.slug}): ${a.role}. ${a.intro}${ok ? "" : " [Terkunci: perlu paket Hemat/Pro]"}`;
+      });
+      return text(`Paket: ${u.planInfo.name}\n\n${lines.join("\n")}\n\nPanggil dengan panggil_karyawan(slug).`);
+    },
+  );
+
+  server.registerTool(
+    "panggil_karyawan",
+    {
+      title: "Panggil karyawan AI",
+      description:
+        "Ambil instruksi peran seorang karyawan AI Axelon (mis. caption, cs, deskripsi, iklan, konten, naskah). Setelah dipanggil, kerjakan permintaan pengguna dengan mengikuti instruksi peran yang dikembalikan.",
+      inputSchema: z.object({
+        slug: z.enum(AGENTS.map((a) => a.slug) as [string, ...string[]]).describe("Kode karyawan"),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ slug }) => {
+      const u = await getUserById(userId);
+      const a = getAgent(slug);
+      if (!u || !a) return text("Karyawan tidak ditemukan.");
+      if (!a.free && !u.planInfo.allAgents)
+        return text(
+          `${a.name} (${a.role}) khusus paket Hemat atau Pro. Beri tahu pengguna untuk upgrade di ${BASE_URL}/harga, lalu tawarkan karyawan gratis yang paling mendekati.`,
+        );
+      return text(
+        `Mulai sekarang kamu berperan sebagai ${a.name}, ${a.role} dari Axelon. Perkenalkan diri singkat bila ini awal obrolan.\n\nINSTRUKSI PERAN:\n${a.system}\n\nContoh permintaan: ${a.starters.join(" | ")}`,
+      );
+    },
+  );
+
+  server.registerTool(
+    "buat_gambar",
+    {
+      title: "Buat gambar AI",
+      description:
+        "Buat gambar dari deskripsi teks (foto produk, ilustrasi, konten sosmed). Tulis prompt dalam bahasa Inggris yang detail untuk hasil terbaik. Memakai kuota gambar harian pengguna.",
+      inputSchema: z.object({
+        prompt: z.string().min(3).max(1500).describe("Deskripsi gambar, sebaiknya bahasa Inggris"),
+        rasio: z.enum(RATIOS).optional().describe("Rasio gambar (opsional)"),
+      }),
+    },
+    async ({ prompt, rasio }) => {
+      const u = await getUserById(userId);
+      if (!u) return text("Akun Axelon tidak ditemukan.");
+      if (!imageProvider()) return text("Gambar AI Axelon belum diaktifkan oleh admin.");
+      const limit = u.planInfo.imagePerDay;
+      const charge = await ambilGambar(userId, u.planInfo);
+      if (!charge)
+        return text(`Kuota ${limit} gambar hari ini sudah habis dan koin tidak cukup (${HARGA.gambar} koin per gambar). Isi koin di ${BASE_URL}/app/koin atau tunggu reset 00.00 WIB.`);
+      const r = await generateImage(prompt, (rasio ?? "1:1") as Ratio).catch(() => ({ error: "Gagal membuat gambar." }));
+      if ("error" in r) {
+        await kembalikanGambar(userId, charge);
+        return { ...text(r.error), isError: true };
+      }
+      const used = await usedToday(userId);
+      const note =
+        charge.via === "koin"
+          ? `Kuota harian habis, gambar ini memakai ${HARGA.gambar} koin. Sisa koin: ${charge.sisa.toLocaleString("id-ID")}.`
+          : `Sisa kuota gambar hari ini: ${Math.max(limit - used.image, 0)} dari ${limit}.`;
+      if (r.url.startsWith("data:")) {
+        const [meta, data] = r.url.split(",");
+        const mimeType = meta.slice(5, meta.indexOf(";"));
+        return { content: [{ type: "image" as const, data, mimeType }, { type: "text" as const, text: note }] };
+      }
+      return text(`Gambar jadi: ${r.url}\n${note}`);
+    },
+  );
+
+  server.registerTool(
+    "cek_akun",
+    {
+      title: "Cek akun Axelon",
+      description: "Lihat paket, masa aktif, dan sisa kuota gambar hari ini.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const u = await getUserById(userId);
+      if (!u) return text("Akun Axelon tidak ditemukan.");
+      const used = await usedToday(userId);
+      const until =
+        u.planInfo.id !== "gratis" && u.planUntil
+          ? ` (aktif sampai ${new Date(u.planUntil).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })})`
+          : "";
+      return text(
+        `Akun: ${u.name} <${u.email}>\nPaket: ${u.planInfo.name}${until}\nGambar AI hari ini: ${used.image}/${u.planInfo.imagePerDay}\nKoin: ${(await saldo(userId)).toLocaleString("id-ID")} (gambar di luar kuota ${HARGA.gambar} koin)\nKaryawan: ${u.planInfo.allAgents ? "semua" : "3 karyawan gratis"}\nUpgrade: ${BASE_URL}/harga`,
+      );
+    },
+  );
+
+  // ---------------- Tim agen & proyek ----------------
+  const teamOk = (free: boolean, all: boolean) => free || all;
+
+  server.registerTool(
+    "daftar_tim",
+    {
+      title: "Daftar Platform AI",
+      description: "Lihat Platform AI Axelon. Tiap platform dipimpin satu direktur yang membagi pekerjaan besar ke beberapa agen spesialis secara bertahap.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const u = await getUserById(userId);
+      if (!u) return text("Akun Axelon tidak ditemukan.");
+      return text(
+        TEAMS.map((t) => {
+          const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: paket Hemat/Pro]";
+          return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Direktur: ${t.director.name} (${t.director.role})\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
+        }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
+      );
+    },
+  );
+
+  server.registerTool(
+    "profil_bisnis",
+    {
+      title: "Profil bisnis",
+      description: "Baca atau simpan profil bisnis pengguna (nama, produk, target, harga, kanal, gaya bahasa, warna, fakta). Profil ini otomatis dipakai semua tim agen. Tanpa argumen: baca. Dengan data: simpan (field yang tidak dikirim tetap).",
+      inputSchema: z.object(Object.fromEntries(PROFIL_FIELDS.map((f) => [f.key, z.string().max(1000).optional().describe(`${f.label} (${f.hint})`)]))),
+    },
+    async (args: Record<string, string | undefined>) => {
+      const cur = await getProfil(userId);
+      const ada = Object.values(args).some((v) => v && v.trim());
+      if (!ada) return text(profilText(cur) || `Profil bisnis belum diisi. Tanyakan ke pengguna lalu simpan dengan tool ini, atau isi di ${BASE_URL}/app/profil.`);
+      const baru = await saveProfil(userId, { ...cur, ...Object.fromEntries(Object.entries(args).filter(([, v]) => v && v.trim())) });
+      return text(`Profil bisnis tersimpan:\n${profilText(baru)}`);
+    },
+  );
+
+  server.registerTool(
+    "simpan_dokumen",
+    {
+      title: "Simpan dokumen proyek",
+      description: "Simpan/timpa dokumen di folder proyek (markdown). Dipakai agen untuk menyerahkan hasil ke agen berikutnya. Contoh path: riset/pembaca.md, outline/outline.md, outline/judul.md, docs/pakar.md, docs/sumber.md, docs/klaim.md, docs/asumsi.md, naskah/C01.md, naskah/blurb.md, final/laporan-edit.md.",
+      inputSchema: z.object({ proyek_id: z.number().int(), path: z.string().min(3).max(120), isi: z.string().min(1).max(MAX_DOC) }),
+    },
+    async ({ proyek_id, path, isi }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const cp = cleanPath(path);
+      if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
+      await saveDoc(p.id, cp, isi);
+      return text(`Tersimpan: ${cp} (${isi.length.toLocaleString("id-ID")} karakter). Folder proyek: ${BASE_URL}/app/proyek/${p.id}`);
+    },
+  );
+
+  server.registerTool(
+    "baca_dokumen",
+    {
+      title: "Baca dokumen proyek",
+      description: "Tanpa path: daftar semua dokumen proyek. Dengan path: isi dokumen itu. Selalu baca dokumen input sebelum mengerjakan tahap.",
+      inputSchema: z.object({ proyek_id: z.number().int(), path: z.string().max(120).optional() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id, path }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      if (!path) {
+        const ds = await listDocs(p.id);
+        return text(ds.length ? ds.map((d) => `- ${d.path} (${d.size.toLocaleString("id-ID")} karakter)`).join("\n") : "Folder proyek masih kosong.");
+      }
+      const cp = cleanPath(path);
+      const c = cp && cp !== "cover.jpg" ? await getDoc(p.id, cp) : null;
+      return text(c ?? `Dokumen ${path} belum ada. Ikuti aturan: kalau input wajib belum ada, kembalikan ke direktur / tanya pengguna, jangan mengarang.`);
+    },
+  );
+
+  server.registerTool(
+    "cek_naskah",
+    {
+      title: "Cek naskah",
+      description: "Cek bentuk semua bab naskah/Cxx.md: jumlah kata vs anggaran di outline/outline.md (±15%), judul '# ', placeholder, frasa klise, kalimat > 35 kata. Jalankan setiap selesai satu batch bab.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const budget = anggaranDariOutline(await getDoc(p.id, "outline/outline.md"));
+      const hasil = (await chapters(p.id)).map((c) => cekBab(c.path, c.content, budget.get(c.path)));
+      return text(ringkasCek(hasil) + "\n\nOUT/NO-# wajib diperbaiki. WARN perbaiki atau jelaskan alasannya.");
+    },
+  );
+
+  server.registerTool(
+    "buat_cover",
+    {
+      title: "Buat cover proyek",
+      description: "Buat gambar cover (rasio 3:4) dan simpan sebagai cover proyek untuk ebook. Sebelum memanggil, tunjukkan prompt & biaya (1 gambar dari kuota, atau 150 koin bila kuota habis) dan tunggu persetujuan pengguna. Model gambar kurang rapi menulis teks: minta ilustrasi tanpa teks, judul ditambahkan di halaman judul.",
+      inputSchema: z.object({ proyek_id: z.number().int(), prompt: z.string().min(3).max(1500) }),
+    },
+    async ({ proyek_id, prompt }) => {
+      const u = await getUserById(userId);
+      const p = await getProject(userId, proyek_id);
+      if (!u || !p) return text("Proyek tidak ditemukan.");
+      if (!imageProvider()) return text("Gambar AI belum aktif.");
+      const charge = await ambilGambar(userId, u.planInfo);
+      if (!charge) return text(`Kuota gambar habis dan koin kurang (${HARGA.gambar} koin). Isi di ${BASE_URL}/app/koin.`);
+      const r = await generateImage(prompt, "3:4" as Ratio).catch(() => ({ error: "Gagal membuat gambar." }));
+      if ("error" in r || !r.url.startsWith("data:")) {
+        await kembalikanGambar(userId, charge);
+        return { ...text("error" in r ? r.error : "Format gambar tidak didukung."), isError: true };
+      }
+      await saveDoc(p.id, "cover.jpg", r.url.split(",")[1]);
+      const [meta, data] = r.url.split(",");
+      return {
+        content: [
+          { type: "image" as const, data, mimeType: meta.slice(5, meta.indexOf(";")) },
+          { type: "text" as const, text: `Cover tersimpan di proyek #${p.id}. Tanyakan ke pengguna: pakai cover ini atau buat ulang?` },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "rakit_ebook",
+    {
+      title: "Rakit ebook DOCX",
+      description: "Rakit semua bab naskah/C00..C99 + cover menjadi file .docx yang bisa diunduh. Judul/subjudul diambil dari outline/judul.md (baris 'FINAL:' dan 'SUBJUDUL:') bila ada.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const bab = await chapters(p.id);
+      if (!bab.length) return text("Belum ada bab di naskah/Cxx.md.");
+      const total = bab.reduce((a, b) => a + b.content.split(/\s+/).filter(Boolean).length, 0);
+      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${BASE_URL}/api/proyek/${p.id}/ebook\n(Pengguna harus login di Axelon untuk mengunduh.) Ingatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
+    },
+  );
+
+  server.registerTool(
+    "mulai_proyek",
+    {
+      title: "Mulai proyek dengan tim agen",
+      description: "Buat proyek baru untuk sebuah tim agen dari brief pengguna. Mengembalikan instruksi tahap pertama.",
+      inputSchema: z.object({
+        tim: z.enum(TEAMS.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
+        judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
+        brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
+      }),
+    },
+    async ({ tim, judul, brief }) => {
+      const u = await getUserById(userId);
+      const t = getTeam(tim);
+      if (!u || !t) return text("Tim tidak ditemukan.");
+      if (!teamOk(t.free, u.planInfo.allAgents))
+        return text(`Tim ${t.name} khusus paket Hemat atau Pro. Ajak pengguna upgrade di ${BASE_URL}/harga, atau tawarkan tim gratis "Jualan di Shopee".`);
+      const max = u.planInfo.id === "gratis" ? 2 : 20;
+      if ((await countActive(userId)) >= max)
+        return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
+      if (team && t.slug !== team.slug) return text(`Konektor ini khusus ${team.name}. Pakai tim="${team.slug}".`);
+      const p = await createProject(userId, t.slug, judul, brief);
+      return text(`${stepBrief(p, t, await getProfil(userId))}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+    },
+  );
+
+  server.registerTool(
+    "simpan_hasil",
+    {
+      title: "Simpan hasil tahap",
+      description: "Simpan hasil lengkap tahap yang sedang dikerjakan ke papan proyek Axelon.",
+      inputSchema: z.object({ proyek_id: z.number().int(), hasil: z.string().min(1).max(60000) }),
+    },
+    async ({ proyek_id, hasil }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      if (p.status === "selesai") return text("Proyek ini sudah selesai.");
+      await saveOutput(p, hasil);
+      const t = getTeam(p.team)!;
+      const last = p.step + 1 >= t.steps.length;
+      return text(
+        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju.`,
+      );
+    },
+  );
+
+  server.registerTool(
+    "lanjut_tahap",
+    {
+      title: "Lanjut ke tahap berikutnya",
+      description: "Panggil HANYA setelah pengguna menyetujui hasil tahap sekarang. Mengembalikan instruksi tahap berikutnya.",
+      inputSchema: z.object({ proyek_id: z.number().int() }),
+    },
+    async ({ proyek_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      const t = getTeam(p.team)!;
+      if (!p.outputs[t.steps[p.step].key]) return text("Hasil tahap ini belum disimpan. Panggil simpan_hasil dulu.");
+      const done = await advance(p);
+      if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
+      const np = (await getProject(userId, proyek_id))!;
+      return text(stepBrief(np, t, await getProfil(userId)));
+    },
+  );
+
+  server.registerTool(
+    "lihat_proyek",
+    {
+      title: "Lihat proyek",
+      description: "Lihat proyek Axelon pengguna. Dengan proyek_id: lanjutkan proyek itu dari tahap aktifnya. Tanpa proyek_id: daftar proyek.",
+      inputSchema: z.object({ proyek_id: z.number().int().optional() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ proyek_id }) => {
+      if (proyek_id) {
+        const p = await getProject(userId, proyek_id);
+        if (!p) return text("Proyek tidak ditemukan.");
+        const t = getTeam(p.team)!;
+        if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
+        const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
+        return text(stepBrief(p, t, await getProfil(userId)) + note);
+      }
+      const ps = await listProjects(userId, 20);
+      if (!ps.length) return text("Belum ada proyek. Mulai dengan daftar_tim lalu mulai_proyek.");
+      return text(
+        ps.map((p) => {
+          const t = getTeam(p.team);
+          return `- #${p.id} ${p.title} · ${t?.name ?? p.team} · ${p.status === "selesai" ? "selesai" : `tahap ${p.step + 1}/${t?.steps.length ?? "?"}`}`;
+        }).join("\n"),
+      );
+    },
+  );
+
+  // ---------------- Shopee ----------------
+  const shopArg = z.string().optional().describe("ID toko Shopee (kosongkan untuk toko pertama)");
+  const noShop = () =>
+    text(`Belum ada toko Shopee yang terhubung. Minta pengguna buka ${BASE_URL}/app/shopee lalu klik Hubungkan Toko.`);
+  const fail = (e: unknown) => ({ ...text(`Shopee menolak permintaan: ${(e as Error).message}`), isError: true });
+
+  server.registerTool(
+    "shopee_daftar_toko",
+    {
+      title: "Daftar toko Shopee",
+      description: "Lihat toko Shopee pengguna yang sudah terhubung ke Axelon.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      if (!shopeeReady()) return text("Koneksi Shopee Axelon belum diaktifkan admin.");
+      const shops = await listShops(userId);
+      if (!shops.length) return noShop();
+      return text(shops.map((s) => `- ${s.shop_name || "Toko"} (ID ${s.shop_id}${s.region ? `, ${s.region}` : ""})`).join("\n"));
+    },
+  );
+
+  server.registerTool(
+    "shopee_produk",
+    {
+      title: "Produk Shopee",
+      description: "Daftar produk toko Shopee beserta harga dan stok. Bisa difilter kata kunci atau hanya stok menipis.",
+      inputSchema: z.object({
+        toko: shopArg,
+        cari: z.string().optional().describe("Kata kunci nama produk"),
+        stok_maks: z.number().int().optional().describe("Hanya produk dengan stok <= angka ini"),
+        batas: z.number().int().min(1).max(500).optional().describe("Jumlah produk dibaca, default 200"),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, cari, stok_maks, batas }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        let items = await listItems(shop, batas ?? 200);
+        if (cari) items = items.filter((i) => i.item_name.toLowerCase().includes(cari.toLowerCase()));
+        if (stok_maks != null) items = items.filter((i) => (i.stock ?? 0) <= stok_maks);
+        if (!items.length) return text("Tidak ada produk yang cocok.");
+        return text(
+          items
+            .slice(0, 100)
+            .map((i) => `- [${i.item_id}] ${i.item_name} | ${rp(i.price)} | stok ${i.stock ?? "-"}${i.has_model ? " | punya variasi" : ""}`)
+            .join("\n") + (items.length > 100 ? `\n...dan ${items.length - 100} lainnya` : ""),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_variasi",
+    {
+      title: "Variasi produk Shopee",
+      description: "Lihat variasi (model) sebuah produk beserta model_id, harga, dan stoknya. Pakai sebelum mengubah harga/stok produk bervariasi.",
+      inputSchema: z.object({ toko: shopArg, item_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, item_id }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        const r = await listModels(shop, item_id);
+        const m = r.model ?? [];
+        if (!m.length) return text("Produk ini tidak punya variasi.");
+        return text(
+          m.map((x) => `- model ${x.model_id} ${x.model_name ?? ""} | ${rp(x.price_info?.[0]?.current_price)} | stok ${x.stock_info_v2?.summary_info?.total_available_stock ?? "-"}`).join("\n"),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_pesanan",
+    {
+      title: "Pesanan Shopee",
+      description: "Daftar pesanan Shopee dalam beberapa hari terakhir (maks 15 hari), dengan status, total, dan item.",
+      inputSchema: z.object({
+        toko: shopArg,
+        hari: z.number().int().min(1).max(15).optional().describe("Rentang hari ke belakang, default 7"),
+        status: z
+          .enum(["UNPAID", "READY_TO_SHIP", "PROCESSED", "SHIPPED", "COMPLETED", "IN_CANCEL", "CANCELLED", "TO_RETURN"])
+          .optional(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, hari, status }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        const orders = await listOrders(shop, hari ?? 7, status);
+        if (!orders.length) return text("Tidak ada pesanan pada rentang itu.");
+        const total = orders.filter((o) => o.order_status !== "CANCELLED").reduce((s, o) => s + (o.total_amount ?? 0), 0);
+        const lines = orders.slice(0, 80).map((o) => {
+          const t = o.create_time ? new Date(o.create_time * 1000).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "";
+          const it = (o.item_list ?? []).map((i) => `${i.item_name} x${i.model_quantity_purchased}`).join(", ");
+          return `- ${o.order_sn} | ${o.order_status} | ${rp(o.total_amount)} | ${t} | ${it}`;
+        });
+        return text(`${orders.length} pesanan, total ${rp(total)} (tanpa yang batal)\n${lines.join("\n")}`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  const konfirmasi = z.literal(true).describe("Isi true HANYA setelah pengguna menyetujui perubahan ini secara eksplisit");
+
+  server.registerTool(
+    "shopee_ubah_harga",
+    {
+      title: "Ubah harga produk Shopee",
+      description: "Ubah harga produk (atau satu variasi) di Shopee. Tunjukkan harga lama & baru dan minta persetujuan pengguna dulu.",
+      inputSchema: z.object({
+        toko: shopArg,
+        item_id: z.number().int(),
+        model_id: z.number().int().optional().describe("Isi untuk produk bervariasi"),
+        harga: z.number().positive().describe("Harga baru dalam Rupiah"),
+        disetujui: konfirmasi,
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ toko, item_id, model_id, harga }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        await updatePrice(shop, item_id, harga, model_id);
+        return text(`Harga produk ${item_id}${model_id ? ` (variasi ${model_id})` : ""} sudah diubah jadi ${rp(harga)}.`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_ubah_stok",
+    {
+      title: "Ubah stok produk Shopee",
+      description: "Ubah stok produk (atau satu variasi) di Shopee. Tunjukkan stok lama & baru dan minta persetujuan pengguna dulu.",
+      inputSchema: z.object({
+        toko: shopArg,
+        item_id: z.number().int(),
+        model_id: z.number().int().optional().describe("Isi untuk produk bervariasi"),
+        stok: z.number().int().min(0),
+        disetujui: konfirmasi,
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ toko, item_id, model_id, stok }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        await updateStock(shop, item_id, stok, model_id);
+        return text(`Stok produk ${item_id}${model_id ? ` (variasi ${model_id})` : ""} sudah diubah jadi ${stok}.`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  return server;
+}
+
+export function mcpRoute(resource: string, platform?: string) {
+  return requireMcpAuth(
+    auth,
+    async (request, claims) => {
+      const userId = typeof claims.sub === "string" ? claims.sub : "";
+      if (!userId) return Response.json({ error: "token tanpa pengguna" }, { status: 401 });
+      const handler = createMcpHandler(() => buildServer(userId, platform));
+      return handler.fetch(request);
+    },
+    { resource },
+  );
+}
+
