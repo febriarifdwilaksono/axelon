@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { AuthForm } from "@/components/auth-form";
 import { getUser } from "@/lib/session";
 
@@ -8,6 +9,6 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const { next, client_id } = sp;
   const qs = new URLSearchParams(sp).toString();
-  if (!client_id && (await getUser().catch(() => null))) redirect(next && /^\/[^/\\]/.test(next) ? next : "/app");
+  if (!client_id && (await getUser().catch(() => null))) redirect(safeNext(next));
   return <AuthForm mode="masuk" next={next} query={qs ? `?${qs}` : ""} />;
 }

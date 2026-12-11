@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import { safeNext } from "@/lib/safe-next";
 
 export function AuthForm({ mode, next, query = "" }: { mode: "masuk" | "daftar"; next?: string; query?: string }) {
   const [loading, setLoading] = useState(false);
@@ -39,7 +40,7 @@ export function AuthForm({ mode, next, query = "" }: { mode: "masuk" | "daftar";
       window.location.href = data.url;
       return;
     }
-    window.location.href = next && /^\/[^/\\]/.test(next) ? next : "/app";
+    window.location.href = safeNext(next);
   }
 
   return (
