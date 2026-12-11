@@ -39,7 +39,7 @@ export function AuthForm({ mode, next, query = "" }: { mode: "masuk" | "daftar";
       window.location.href = data.url;
       return;
     }
-    window.location.href = next && next.startsWith("/") ? next : "/app";
+    window.location.href = next && /^\/[^/\\]/.test(next) ? next : "/app";
   }
 
   return (

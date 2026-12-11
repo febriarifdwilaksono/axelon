@@ -59,6 +59,15 @@ export default async function Dashboard() {
         </div>
       </div>
 
+      <Link href="/app/shopee" className="card mt-4 flex items-center gap-4 border-[#ee4d2d]/40 p-5 transition hover:border-[#ee4d2d]">
+        <span className="text-3xl">🛍️</span>
+        <div>
+          <div className="font-semibold">Toko Shopee</div>
+          <div className="text-sm text-mute">Hubungkan toko, pantau pesanan &amp; stok, ubah harga lewat AI ({plan.shopeeShops} toko di paket kamu)</div>
+        </div>
+        <span className="ml-auto text-mute">→</span>
+      </Link>
+
       <div className="mt-8"><ConnectGuide url={MCP_RESOURCE} /></div>
 
       <h2 className="mt-12 text-xl font-bold">Karyawan AI</h2>

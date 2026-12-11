@@ -6,6 +6,7 @@ import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
 import { refundQuota, takeQuota, usedToday } from "@/lib/quota";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
+import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -17,7 +18,7 @@ function buildServer(userId: string) {
     { name: "axelon", version: "1.0.0" },
     {
       instructions:
-        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar.",
+        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.",
     },
   );
 
@@ -116,6 +117,171 @@ function buildServer(userId: string) {
       return text(
         `Akun: ${u.name} <${u.email}>\nPaket: ${u.planInfo.name}${until}\nGambar AI hari ini: ${used.image}/${u.planInfo.imagePerDay}\nKaryawan: ${u.planInfo.allAgents ? "semua" : "3 karyawan gratis"}\nUpgrade: ${BASE_URL}/harga`,
       );
+    },
+  );
+
+  // ---------------- Shopee ----------------
+  const shopArg = z.string().optional().describe("ID toko Shopee (kosongkan untuk toko pertama)");
+  const noShop = () =>
+    text(`Belum ada toko Shopee yang terhubung. Minta pengguna buka ${BASE_URL}/app/shopee lalu klik Hubungkan Toko.`);
+  const fail = (e: unknown) => ({ ...text(`Shopee menolak permintaan: ${(e as Error).message}`), isError: true });
+
+  server.registerTool(
+    "shopee_daftar_toko",
+    {
+      title: "Daftar toko Shopee",
+      description: "Lihat toko Shopee pengguna yang sudah terhubung ke Axelon.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      if (!shopeeReady()) return text("Koneksi Shopee Axelon belum diaktifkan admin.");
+      const shops = await listShops(userId);
+      if (!shops.length) return noShop();
+      return text(shops.map((s) => `- ${s.shop_name || "Toko"} (ID ${s.shop_id}${s.region ? `, ${s.region}` : ""})`).join("\n"));
+    },
+  );
+
+  server.registerTool(
+    "shopee_produk",
+    {
+      title: "Produk Shopee",
+      description: "Daftar produk toko Shopee beserta harga dan stok. Bisa difilter kata kunci atau hanya stok menipis.",
+      inputSchema: z.object({
+        toko: shopArg,
+        cari: z.string().optional().describe("Kata kunci nama produk"),
+        stok_maks: z.number().int().optional().describe("Hanya produk dengan stok <= angka ini"),
+        batas: z.number().int().min(1).max(500).optional().describe("Jumlah produk dibaca, default 200"),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, cari, stok_maks, batas }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        let items = await listItems(shop, batas ?? 200);
+        if (cari) items = items.filter((i) => i.item_name.toLowerCase().includes(cari.toLowerCase()));
+        if (stok_maks != null) items = items.filter((i) => (i.stock ?? 0) <= stok_maks);
+        if (!items.length) return text("Tidak ada produk yang cocok.");
+        return text(
+          items
+            .slice(0, 100)
+            .map((i) => `- [${i.item_id}] ${i.item_name} | ${rp(i.price)} | stok ${i.stock ?? "-"}${i.has_model ? " | punya variasi" : ""}`)
+            .join("\n") + (items.length > 100 ? `\n...dan ${items.length - 100} lainnya` : ""),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_variasi",
+    {
+      title: "Variasi produk Shopee",
+      description: "Lihat variasi (model) sebuah produk beserta model_id, harga, dan stoknya. Pakai sebelum mengubah harga/stok produk bervariasi.",
+      inputSchema: z.object({ toko: shopArg, item_id: z.number().int() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, item_id }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        const r = await listModels(shop, item_id);
+        const m = r.model ?? [];
+        if (!m.length) return text("Produk ini tidak punya variasi.");
+        return text(
+          m.map((x) => `- model ${x.model_id} ${x.model_name ?? ""} | ${rp(x.price_info?.[0]?.current_price)} | stok ${x.stock_info_v2?.summary_info?.total_available_stock ?? "-"}`).join("\n"),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_pesanan",
+    {
+      title: "Pesanan Shopee",
+      description: "Daftar pesanan Shopee dalam beberapa hari terakhir (maks 15 hari), dengan status, total, dan item.",
+      inputSchema: z.object({
+        toko: shopArg,
+        hari: z.number().int().min(1).max(15).optional().describe("Rentang hari ke belakang, default 7"),
+        status: z
+          .enum(["UNPAID", "READY_TO_SHIP", "PROCESSED", "SHIPPED", "COMPLETED", "IN_CANCEL", "CANCELLED", "TO_RETURN"])
+          .optional(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ toko, hari, status }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        const orders = await listOrders(shop, hari ?? 7, status);
+        if (!orders.length) return text("Tidak ada pesanan pada rentang itu.");
+        const total = orders.filter((o) => o.order_status !== "CANCELLED").reduce((s, o) => s + (o.total_amount ?? 0), 0);
+        const lines = orders.slice(0, 80).map((o) => {
+          const t = o.create_time ? new Date(o.create_time * 1000).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "";
+          const it = (o.item_list ?? []).map((i) => `${i.item_name} x${i.model_quantity_purchased}`).join(", ");
+          return `- ${o.order_sn} | ${o.order_status} | ${rp(o.total_amount)} | ${t} | ${it}`;
+        });
+        return text(`${orders.length} pesanan, total ${rp(total)} (tanpa yang batal)\n${lines.join("\n")}`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  const konfirmasi = z.literal(true).describe("Isi true HANYA setelah pengguna menyetujui perubahan ini secara eksplisit");
+
+  server.registerTool(
+    "shopee_ubah_harga",
+    {
+      title: "Ubah harga produk Shopee",
+      description: "Ubah harga produk (atau satu variasi) di Shopee. Tunjukkan harga lama & baru dan minta persetujuan pengguna dulu.",
+      inputSchema: z.object({
+        toko: shopArg,
+        item_id: z.number().int(),
+        model_id: z.number().int().optional().describe("Isi untuk produk bervariasi"),
+        harga: z.number().positive().describe("Harga baru dalam Rupiah"),
+        disetujui: konfirmasi,
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ toko, item_id, model_id, harga }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        await updatePrice(shop, item_id, harga, model_id);
+        return text(`Harga produk ${item_id}${model_id ? ` (variasi ${model_id})` : ""} sudah diubah jadi ${rp(harga)}.`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "shopee_ubah_stok",
+    {
+      title: "Ubah stok produk Shopee",
+      description: "Ubah stok produk (atau satu variasi) di Shopee. Tunjukkan stok lama & baru dan minta persetujuan pengguna dulu.",
+      inputSchema: z.object({
+        toko: shopArg,
+        item_id: z.number().int(),
+        model_id: z.number().int().optional().describe("Isi untuk produk bervariasi"),
+        stok: z.number().int().min(0),
+        disetujui: konfirmasi,
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ toko, item_id, model_id, stok }) => {
+      const shop = await getShop(userId, toko);
+      if (!shop) return noShop();
+      try {
+        await updateStock(shop, item_id, stok, model_id);
+        return text(`Stok produk ${item_id}${model_id ? ` (variasi ${model_id})` : ""} sudah diubah jadi ${stok}.`);
+      } catch (e) {
+        return fail(e);
+      }
     },
   );
 

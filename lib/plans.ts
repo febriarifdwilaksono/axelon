@@ -8,6 +8,7 @@ export type Plan = {
   tagline: string;
   imagePerDay: number; // gambar AI per hari
   allAgents: boolean;
+  shopeeShops: number; // toko Shopee yang bisa dihubungkan
   features: string[];
 };
 
@@ -19,10 +20,12 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: "Coba dulu, tanpa kartu, tanpa bayar.",
     imagePerDay: 2,
     allAgents: false,
+    shopeeShops: 1,
     features: [
       "3 karyawan AI (caption, CS, deskripsi produk)",
       "Dipakai lewat Claude kamu sendiri, tanpa batas chat",
       "2 gambar AI per hari",
+      "Hubungkan 1 toko Shopee",
       "Semua alat gambar di browser tanpa batas",
     ],
   },
@@ -33,10 +36,12 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: "Buat UMKM yang mulai rutin bikin konten.",
     imagePerDay: 5,
     allAgents: true,
+    shopeeShops: 3,
     features: [
       "Semua fitur Gratis",
       "Semua 6 karyawan AI (+ iklan, kalender konten, naskah video)",
       "5 gambar AI per hari",
+      "Hubungkan 3 toko Shopee",
       "Karyawan baru tiap ada rilis",
     ],
   },
@@ -47,9 +52,11 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: "Buat yang jualan tiap hari dan butuh banyak konten.",
     imagePerDay: 15,
     allAgents: true,
+    shopeeShops: 10,
     features: [
       "Semua fitur Hemat",
       "15 gambar AI per hari",
+      "Hubungkan 10 toko Shopee",
       "Prioritas fitur baru (video AI menyusul)",
     ],
   },

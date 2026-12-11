@@ -8,6 +8,6 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const { next, client_id } = sp;
   const qs = new URLSearchParams(sp).toString();
-  if (!client_id && (await getUser().catch(() => null))) redirect("/app");
+  if (!client_id && (await getUser().catch(() => null))) redirect(next && /^\/[^/\\]/.test(next) ? next : "/app");
   return <AuthForm mode="masuk" next={next} query={qs ? `?${qs}` : ""} />;
 }

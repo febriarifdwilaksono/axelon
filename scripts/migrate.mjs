@@ -67,6 +67,20 @@ create table if not exists plan_log (
   changed_by text not null,
   created_at timestamptz not null default now()
 );
+
+create table if not exists shopee_shop (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  shop_id text not null,
+  shop_name text,
+  region text,
+  access_token text not null,
+  refresh_token text not null,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, shop_id)
+);
 `;
 
 const url = process.env.DATABASE_URL;

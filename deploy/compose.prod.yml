@@ -19,10 +19,10 @@ services:
       - traefik.enable=true
       - traefik.docker.network=coolify
       - traefik.http.middlewares.axelon-https.redirectscheme.scheme=https
-      - traefik.http.routers.axelon-http.rule=Host(`axelon.online`) || Host(`www.axelon.online`)
+      - traefik.http.routers.axelon-http.rule=Host(`axelon.online`) || Host(`www.axelon.online`) || Host(`shopee.axelon.online`)
       - traefik.http.routers.axelon-http.entrypoints=http
       - traefik.http.routers.axelon-http.middlewares=axelon-https
-      - traefik.http.routers.axelon.rule=Host(`axelon.online`) || Host(`www.axelon.online`)
+      - traefik.http.routers.axelon.rule=Host(`axelon.online`) || Host(`www.axelon.online`) || Host(`shopee.axelon.online`)
       - traefik.http.routers.axelon.entrypoints=https
       - traefik.http.routers.axelon.tls=true
       - traefik.http.routers.axelon.tls.certresolver=letsencrypt

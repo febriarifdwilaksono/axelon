@@ -18,9 +18,14 @@ CF_AI_TOKEN=
 KIE_API_KEY=
 KIE_IMAGE_MODEL=z-image
 NEXT_PUBLIC_WA_ADMIN=
+# Shopee Open Platform (app di open.shopee.com)
+SHOPEE_PARTNER_ID=
+SHOPEE_PARTNER_KEY=
 ENV
   chmod 600 .env
 fi
+
+grep -q '^SHOPEE_PARTNER_ID=' .env || printf '\n# Shopee Open Platform\nSHOPEE_PARTNER_ID=\nSHOPEE_PARTNER_KEY=\n' >> .env
 
 git -C .. pull --ff-only || true
 set -a; . ./.env; set +a
