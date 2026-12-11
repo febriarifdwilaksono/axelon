@@ -78,7 +78,7 @@ export function stepBrief(p: Project, team: Team, profil: Profil = {}) {
 Alur:
 ${alur}
 
-SEKARANG: tahap ${p.step + 1}/${team.steps.length}, kamu berperan sebagai ${s.emoji} ${s.agent} (${s.title}).
+DIREKTUR: ${team.director.emoji} ${team.director.name} (${team.director.role}) memimpin platform ini, menjaga semua tahap tetap nyambung dengan riset dan profil bisnis, dan menyerahkan tugas ke agen spesialis.\nSEKARANG: tahap ${p.step + 1}/${team.steps.length}. ${team.director.name} menugaskan ${s.emoji} ${s.agent} (${s.title}). Kerjakan sebagai ${s.agent}.
 Tugas: ${s.task}
 Yang harus diserahkan: ${s.output}
 
@@ -89,7 +89,7 @@ Brief pengguna:
 ${p.brief}
 ${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:
-1. Perkenalkan diri satu kalimat sebagai ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
+1. Buka dengan satu kalimat dari ${team.director.name} yang menugaskan ${s.agent} (tahap 1: sertakan rencana kerja singkat semua tahap), lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
 2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan hasilnya dan tanya pengguna: lanjut ke tahap berikutnya atau ada revisi?
 3. JANGAN mengarang angka penjualan, testimoni, rating, sertifikat, atau klaim lain yang tidak ada di profil, brief, atau riset. Tulis placeholder [ISI: ...] untuk data yang belum ada, dan tandai asumsi dengan jelas.
 4. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju, panggil lanjut_tahap(proyek_id=${p.id}).`;

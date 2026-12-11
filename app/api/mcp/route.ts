@@ -22,7 +22,7 @@ function buildServer(userId: string) {
     { name: "axelon", version: "1.0.0" },
     {
       instructions:
-        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video), pakai tim agen: `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.",
+        "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Kalau pengguna minta bantuan konten/jualan, panggil `daftar_karyawan`, lalu `panggil_karyawan` untuk mengambil instruksi peran yang cocok, kemudian kerjakan permintaan pengguna sesuai instruksi itu. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.",
     },
   );
 
@@ -134,8 +134,8 @@ function buildServer(userId: string) {
   server.registerTool(
     "daftar_tim",
     {
-      title: "Daftar tim agen",
-      description: "Lihat tim agen Axelon. Tiap tim mengerjakan satu pekerjaan besar secara bertahap dengan beberapa agen.",
+      title: "Daftar Platform AI",
+      description: "Lihat Platform AI Axelon. Tiap platform dipimpin satu direktur yang membagi pekerjaan besar ke beberapa agen spesialis secara bertahap.",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -144,7 +144,7 @@ function buildServer(userId: string) {
       return text(
         TEAMS.map((t) => {
           const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: paket Hemat/Pro]";
-          return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
+          return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Direktur: ${t.director.name} (${t.director.role})\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
         }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
       );
     },

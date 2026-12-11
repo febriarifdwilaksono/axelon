@@ -15,7 +15,7 @@ export async function Header() {
         <Link href="/"><Logo className="text-lg" /></Link>
         <nav className="hidden items-center gap-6 text-sm text-mute md:flex">
           <Link href="/alat" className="hover:text-white">Alat Gratis</Link>
-          <Link href="/tim" className="hover:text-white">Tim Agen</Link>
+          <Link href="/tim" className="hover:text-white">Platform AI</Link>
           <Link href="/harga" className="hover:text-white">Harga</Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -31,7 +31,7 @@ export async function Header() {
       </div>
       <nav className="flex justify-center gap-5 border-t border-line/40 py-2 text-xs text-mute md:hidden">
         <Link href="/alat">Alat Gratis</Link>
-        <Link href="/tim">Tim Agen</Link>
+        <Link href="/tim">Platform AI</Link>
         <Link href="/harga">Harga</Link>
       </nav>
     </header>

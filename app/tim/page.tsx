@@ -3,8 +3,8 @@ import { TEAMS } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
 
 export const metadata = {
-  title: "Tim Agen AI",
-  description: "Satu pekerjaan, satu tim agen AI. Kasih brief sekali, agen mengerjakan tahap demi tahap, kamu tinggal setujui.",
+  title: "Platform AI",
+  description: "Platform AI Axelon: satu direktur AI memimpin beberapa agen spesialis. Kasih brief sekali, agen kerja tahap demi tahap mulai dari riset, kamu tinggal setujui.",
   alternates: { canonical: "https://axelon.online/tim" },
 };
 
@@ -12,7 +12,7 @@ export default function TimPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-14">
       <h1 className="text-3xl font-extrabold md:text-5xl">
-        Satu pekerjaan, <span className="grad-text">satu tim agen</span>
+        Satu platform, <span className="grad-text">satu direktur, banyak agen</span>
       </h1>
       <p className="mt-3 max-w-2xl text-mute">
         Pilih pekerjaannya, tulis brief sekali. Agen-agen Axelon mengerjakan tahap demi tahap di Claude kamu, dan kamu cukup bilang
@@ -36,7 +36,8 @@ export default function TimPage() {
                 <p className="mt-1 text-sm text-mute">{t.tagline}</p>
               </div>
             </div>
-            <div className="mt-5"><TeamFlow team={t} /></div>
+            <div className="mt-4 text-sm"><span className="text-lg">{t.director.emoji}</span> <b>{t.director.name}</b> <span className="text-mute">· Direktur, {t.director.role}</span></div>
+            <div className="mt-3"><TeamFlow team={t} /></div>
             <div className="mt-5 flex items-center justify-between gap-3 pt-1">
               <span className="text-xs text-mute">{t.steps.length} tahap · {t.forWho}</span>
               <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary shrink-0">Mulai</Link>

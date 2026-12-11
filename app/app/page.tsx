@@ -94,7 +94,7 @@ export default async function Beranda() {
       </section>
 
       <section className="mt-8">
-        <h2 className="font-bold">Mulai cepat dengan tim agen</h2>
+        <h2 className="font-bold">Mulai cepat dengan Platform AI</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {TEAMS.map((t) => {
             const locked = !t.free && !plan.allAgents;

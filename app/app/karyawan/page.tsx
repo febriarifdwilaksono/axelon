@@ -1,35 +1,80 @@
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
-import { AGENTS } from "@/lib/agents";
+import { TEAMS } from "@/lib/teams";
 
-export const metadata = { title: "Karyawan AI" };
+export const metadata = { title: "Platform AI" };
 export const dynamic = "force-dynamic";
 
-export default async function Karyawan() {
+export default async function PlatformAI({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   const user = await requireUser();
   const plan = userPlan(user);
+  const { k } = await searchParams;
+  const cats = ["Semua", ...Array.from(new Set(TEAMS.map((t) => t.category)))];
+  const aktif = cats.includes(k ?? "") ? k! : "Semua";
+  const list = TEAMS.filter((t) => aktif === "Semua" || t.category === aktif).sort(
+    (a, b) => Number(!a.free && !plan.allAgents) - Number(!b.free && !plan.allAgents),
+  );
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
-      <h1 className="text-2xl font-bold">Karyawan AI</h1>
-      <p className="mt-1 text-sm text-mute">Untuk tugas cepat satu kali. Pekerjaan besar lebih rapi lewat <Link href="/app/proyek/baru" className="underline">proyek tim agen</Link>.</p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[...AGENTS].sort((x, y) => Number(!x.free && !plan.allAgents) - Number(!y.free && !plan.allAgents)).map((a) => {
-          const locked = !a.free && !plan.allAgents;
+      <h1 className="text-2xl font-bold">Platform AI</h1>
+      <p className="mt-1 max-w-2xl text-sm text-mute">
+        Tiap platform punya satu direktur yang memimpin beberapa agen spesialis. Kamu cukup kasih brief, direktur membagi tugas, agen kerja
+        berurutan mulai dari riset, dan kamu tinggal setujui tiap tahap. Jalan di Claude kamu lewat konektor Axelon.
+      </p>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        {cats.map((c) => (
+          <Link key={c} href={c === "Semua" ? "/app/karyawan" : `/app/karyawan?k=${encodeURIComponent(c)}`} className={`rounded-full border px-3 py-1 text-xs transition ${c === aktif ? "border-brand bg-brand/20 text-white" : "border-line text-mute hover:text-white"}`}>
+            {c}
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
+        {list.map((t) => {
+          const locked = !t.free && !plan.allAgents;
+          const agents = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());
           return (
-            <div key={a.slug} className={`card p-5 ${locked ? "opacity-80" : ""}`}>
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/5 text-2xl">{a.emoji}</span>
-                <div>
-                  <div className="font-semibold">{a.name}</div>
-                  <div className="text-xs text-mute">{a.role}</div>
+            <div key={t.slug} className={`card flex flex-col p-5 ${locked ? "opacity-85" : ""}`}>
+              <div className="flex items-start gap-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-2xl">{t.emoji}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold">{t.name}</span>
+                    {t.free && <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[10px] text-lime">Gratis</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-mute">{t.tagline}</p>
                 </div>
-                
               </div>
-              <p className="mt-3 text-sm text-mute">{a.intro}</p>
-              {locked && <Link href="/harga" className="btn-primary mt-3 w-full py-2 text-xs">🔒 Buka dengan paket Hemat</Link>}
-              {!locked && (
-                <div className="mt-3 rounded-lg bg-ink px-3 py-2 text-xs text-lime">Di Claude: &quot;panggil {a.name} dari Axelon, {a.starters[0]?.toLowerCase()}&quot;</div>
-              )}
+
+              <div className="mt-4 rounded-xl bg-white/[0.03] p-3">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-lg">{t.director.emoji}</span>
+                  <span className="font-semibold">{t.director.name}</span>
+                  <span className="text-xs text-mute">· Direktur, {t.director.role}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {agents.map((a) => (
+                    <span key={a.agent} className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[11px] text-mute">
+                      {a.emoji} {a.agent}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-2 text-[11px] text-mute">
+                  {t.steps.length} tahap: {t.steps.map((s) => s.title).join(" → ")}
+                </div>
+              </div>
+
+              <div className="mt-auto pt-4">
+                {locked ? (
+                  <Link href="/harga" className="btn-primary w-full py-2 text-sm">🔒 Buka dengan paket Hemat</Link>
+                ) : (
+                  <div className="flex gap-2">
+                    <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary flex-1 py-2 text-sm">Mulai proyek</Link>
+                    <Link href="/app/sambung" className="rounded-xl border border-line px-3 py-2 text-sm text-mute hover:text-white">Pakai di Claude</Link>
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}

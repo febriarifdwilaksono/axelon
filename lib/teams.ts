@@ -9,8 +9,12 @@ export type Step = {
   output: string; // hasil yang harus diserahkan
 };
 
+export type Director = { name: string; emoji: string; role: string };
+
 export type Team = {
   slug: string;
+  category: string;
+  director: Director;
   name: string;
   emoji: string;
   tagline: string;
@@ -33,6 +37,8 @@ const RISET: Step = {
 const TEAMS_RAW: Team[] = [
   {
     slug: "jualan-shopee",
+    category: "Jualan",
+    director: { name: "Arga", emoji: "🧑‍✈️", role: "Kepala Toko Online" },
     name: "Jualan di Shopee",
     emoji: "🛍️",
     tagline: "Dari produk mentah sampai siap jualan: harga, judul, deskripsi, foto, promo, dan template chat.",
@@ -49,6 +55,8 @@ const TEAMS_RAW: Team[] = [
   },
   {
     slug: "konten-instagram",
+    category: "Konten",
+    director: { name: "Kirana", emoji: "🧑‍🎨", role: "Kepala Konten" },
     name: "Konten Instagram Sebulan",
     emoji: "📸",
     tagline: "Satu cerita usaha jadi strategi, kalender 12 post, caption, visual, dan naskah Reels.",
@@ -65,6 +73,8 @@ const TEAMS_RAW: Team[] = [
   },
   {
     slug: "iklan-meta",
+    category: "Iklan",
+    director: { name: "Bram", emoji: "📊", role: "Kepala Iklan" },
     name: "Iklan Meta Ads",
     emoji: "📣",
     tagline: "Brief jadi kampanye Facebook/Instagram Ads siap tayang: target, copy, visual, budget, dan cara evaluasi.",
@@ -81,6 +91,8 @@ const TEAMS_RAW: Team[] = [
   },
   {
     slug: "video-tiktok",
+    category: "Video",
+    director: { name: "Satya", emoji: "🎥", role: "Sutradara Video Jualan" },
     name: "Video TikTok Jualan",
     emoji: "🎵",
     tagline: "Produk jadi 5 ide video, naskah, storyboard bergambar, dan caption siap upload.",
@@ -96,6 +108,8 @@ const TEAMS_RAW: Team[] = [
   },
   {
     slug: "jualan-tokopedia-tiktok",
+    category: "Jualan",
+    director: { name: "Arga", emoji: "🧑‍✈️", role: "Kepala Toko Online" },
     name: "Jualan di Tokopedia & TikTok Shop",
     emoji: "🛒",
     tagline: "Satu produk disiapkan untuk Tokopedia dan TikTok Shop sekaligus: harga, listing, video jualan, dan promo.",
@@ -112,6 +126,8 @@ const TEAMS_RAW: Team[] = [
   },
   {
     slug: "wa-broadcast",
+    category: "Jualan",
+    director: { name: "Nadia", emoji: "📞", role: "Kepala Penjualan WhatsApp" },
     name: "WhatsApp Jualan",
     emoji: "📲",
     tagline: "Pelanggan lama jadi pembeli lagi: profil bisnis, katalog, pesan broadcast, dan template balas cepat.",
@@ -123,6 +139,26 @@ const TEAMS_RAW: Team[] = [
       { key: "broadcast", agent: "Sari", emoji: "✍️", title: "Pesan broadcast", task: "Buat rencana 4 minggu broadcast (1-2 kali seminggu supaya tidak dianggap spam): tujuan tiap pesan dan isi pesannya. Pendek, personal, ada CTA jelas.", output: "Jadwal dan 6 pesan broadcast siap kirim." },
       { key: "visual", agent: "Pixel", emoji: "🎨", title: "Gambar status", task: "Buat 3 gambar promo untuk status WhatsApp. Tulis prompt bahasa Inggris dan panggil buat_gambar (rasio 9:16 bila tersedia).", output: "3 gambar status (atau prompt-nya)." },
       { key: "balas", agent: "Bima", emoji: "💬", title: "Balas cepat", task: "Buat 10 template balas cepat dengan shortcut (/harga, /ongkir, /stok, /cara-order, /rekening, dll). Ramah dan mengarah ke pembelian.", output: "10 template balas cepat beserta shortcut-nya." },
+    ],
+  },
+  {
+    slug: "video-animasi",
+    category: "Video",
+    director: { name: "Rangga", emoji: "🎬", role: "Sutradara Animasi" },
+    name: "Studio Video Animasi",
+    emoji: "🎞️",
+    tagline: "Satu ide jadi video animasi pendek: cerita, karakter, storyboard, adegan, sampai siap upload.",
+    forWho: "Brand dan kreator yang mau video animasi untuk promosi atau edukasi",
+    free: false,
+    briefHint: "Ide/pesan video, durasi (15-60 detik), target penonton, gaya animasi (2D lucu, 3D, anime, clay), produk/brand yang tampil.",
+    steps: [
+      { key: "riset", agent: "Wulan", emoji: "📖", title: "Cerita", task: "Riset singkat dulu: siapa penontonnya, video sejenis yang sedang ramai, dan pesan utama brand. Lalu tulis cerita pendek dengan struktur pembuka-konflik-penyelesaian sesuai durasi, plus narasi/dialog per bagian. Tawarkan 2 versi cerita.", output: "Ringkasan riset, 2 versi cerita, dan naskah narasi/dialog versi terpilih." },
+      { key: "karakter", agent: "Tara", emoji: "🧑‍🎨", title: "Karakter & gaya", task: "Rancang karakter utama dan gaya visual: nama, ciri fisik, pakaian, warna, ekspresi, latar tempat. Tulis 'kunci tampilan' (deskripsi tetap) yang akan dipakai di semua prompt agar karakter konsisten, lalu buat gambar referensi karakter dengan buat_gambar.", output: "Lembar karakter + kunci tampilan + gambar referensi (atau prompt-nya)." },
+      { key: "storyboard", agent: "Gilang", emoji: "🗂️", title: "Storyboard", task: "Pecah cerita jadi adegan (biasanya 6-10 adegan @3-6 detik). Untuk tiap adegan: durasi, sudut kamera, gerakan, aksi karakter, narasi/teks, dan transisi.", output: "Tabel storyboard per adegan." },
+      { key: "panel", agent: "Gilang", emoji: "🖼️", title: "Gambar panel", task: "Buat gambar panel untuk tiap adegan kunci dengan buat_gambar (rasio 9:16 atau 16:9 sesuai platform), selalu sertakan kunci tampilan karakter di prompt.", output: "Gambar panel per adegan (atau prompt-nya) berurutan." },
+      { key: "adegan", agent: "Dimas", emoji: "🎥", title: "Prompt adegan video", task: "Untuk tiap adegan tulis prompt video image-to-video berbahasa Inggris: gambar panel acuan, gerakan karakter, gerakan kamera, durasi, suasana. Sertakan kunci tampilan agar konsisten. Kalau tool video tersedia, jalankan; kalau belum, serahkan prompt siap pakai.", output: "Daftar prompt video per adegan (dan klip, bila tersedia)." },
+      { key: "suara", agent: "Laras", emoji: "🎙️", title: "Suara & musik", task: "Siapkan naskah voice over final per adegan dengan durasi, arahan intonasi, rekomendasi musik latar (mood, tempo), dan efek suara.", output: "Naskah VO per adegan + arahan musik dan SFX." },
+      { key: "finishing", agent: "Yoga", emoji: "✂️", title: "Finishing", task: "Susun rencana edit akhir: urutan klip, timing teks/subtitle, transisi, musik, warna, dan versi ukuran (9:16, 1:1, 16:9). Tambahkan judul, caption, dan hashtag untuk upload.", output: "Rencana edit lengkap + caption siap upload." },
     ],
   },
 ];
