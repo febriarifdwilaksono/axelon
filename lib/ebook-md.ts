@@ -37,7 +37,9 @@ export function parseInline(s: string): Run[] {
   return out.map((r) => ({ ...r, t: r.t.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "$1 ($2)") }));
 }
 
-const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+// Sel tabel: "- [ ]", "[ ]", "[x]" atau "☐" jadi kotak centang
+const boxCell = (c: string) => c.replace(/^(?:[-*+]\s*)?\[(?: |x|X)?\]\s*/, "☐ ").replace(/(^|\s)\[ \](?=\s|$)/g, "$1☐").trim();
+const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => boxCell(c.trim()));
 
 export function parseBlocks(md: string): Block[] {
   const lines = md.replace(/\r/g, "").split("\n");

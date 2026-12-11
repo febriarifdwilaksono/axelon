@@ -228,7 +228,7 @@ export async function buildEbookPdf(o: PdfOpts) {
     y -= opt.gap ?? size * 0.7;
   };
 
-  const drawTable = (rows: string[][], x0 = ML, width = LW) => {
+  const drawTable = (rows: string[][], x0 = ML, width = LW, measure = false): number => {
     const cols = Math.max(...rows.map((r) => r.length));
     const size = BODY - 1.2, pad = 5, lead = size * 1.4;
     const nat = Array.from({ length: cols }, (_, c) => Math.max(30, ...rows.map((r, ri) => (ri === 0 ? F.b : F.r).widthOfTextAtSize(clean(r[c] ?? ""), size) + pad * 2)));
@@ -238,6 +238,10 @@ export async function buildEbookPdf(o: PdfOpts) {
     const layoutRow = (r: string[], head: boolean) => r.concat(Array(cols - r.length).fill("")).map((cell, c) => wrap(head ? [{ t: cell, b: true }] : parseInline(cell), size, ws[c] - pad * 2));
     const head = layoutRow(rows[0], true);
     const rowH = (cells: Line[][]) => Math.max(...cells.map((ls) => ls.length)) * lead + pad * 2 - 2;
+    const total = rows.reduce((a, r, ri) => a + rowH(layoutRow(r, ri === 0)), 0);
+    const small = total <= (H - MT - MB) / 3;
+    const minH = small ? total : rowH(head) + (rows[1] ? rowH(layoutRow(rows[1], false)) : 0);
+    if (measure) return minH + 4;
     const drawRow = (cells: Line[][], isHead: boolean, stripe: boolean) => {
       const h = rowH(cells);
       let x = x0;
@@ -251,7 +255,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       pg.drawLine({ start: { x: x0, y: y - h }, end: { x: x0 + width, y: y - h }, thickness: 0.4, color: mix(INK, 0.8) });
       y -= h;
     };
-    need(rowH(head) + (rows[1] ? rowH(layoutRow(rows[1], false)) : 0) + 4);
+    need(minH + 4); // tabel kecil tidak dipecah
     drawRow(head, true, false);
     rows.slice(1).forEach((r, i) => {
       const cells = layoutRow(r, false);
@@ -259,6 +263,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       drawRow(cells, false, i % 2 === 1);
     });
     y -= BODY;
+    return 0;
   };
 
   const listH = (items: { runs: Run[] }[], indent = 0) => items.reduce((a, it) => a + wrap(it.runs, BODY, LW - 16 - indent).length * BODY * LEAD + 2.5, 0);
@@ -350,14 +355,16 @@ export async function buildEbookPdf(o: PdfOpts) {
     if (!nx || b.type !== "p") return false;
     const txt = b.runs.map((r) => r.t).join("").trim();
     const boldHead = b.runs.length > 0 && b.runs.every((r) => r.b || !r.t.trim()) && txt.length < 90;
-    return boldHead || /:$/.test(txt);
+    // kalimat pengantar pendek (≤ 2 baris) tepat sebelum tabel/list/kotak/garis isian juga ikut
+    const shortLead = ["table", "list", "callout", "lines"].includes(nx.type) && wrap(b.runs, BODY, LW).length <= 2;
+    return boldHead || /:$/.test(txt) || shortLead;
   };
   const firstH = (b: Block | undefined, nx?: Block): number => {
     if (!b) return 0;
     if (b.type === "p" && isIntro(b, nx)) return wrap(b.runs, BODY, LW).length * BODY * LEAD + BODY * 0.7 + firstH(nx);
     const lead = BODY * LEAD;
     if (b.type === "list") { const t = listH(b.items); return t <= (H - MT - MB) / 3 ? t : wrap(b.items[0].runs, BODY, LW - 16).length * lead + 2.5; }
-    if (b.type === "table") return BODY * 5;
+    if (b.type === "table") return drawTable(b.rows, ML, LW, true);
     if (b.type === "callout") { const h = calloutH(b); return h > H - MT - MB ? BODY * 3 : h + 8; }
     if (b.type === "quote") return wrap(b.runs, BODY + 1, LW - 24).length * (BODY + 1) * LEAD + 10;
     if (b.type === "p") { const n = wrap(b.runs, BODY, LW).length; return (n <= 4 ? n : 2) * lead; }
