@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
 import { saldo } from "@/lib/koin";
+import { getProfil } from "@/lib/profil";
 import { AppNav, type NavGroup } from "@/components/app-nav";
 import { SignOut } from "@/components/signout";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const plan = userPlan(user);
-  const koin = await saldo(user.id);
+  const [koin, profil] = await Promise.all([saldo(user.id), getProfil(user.id)]);
+  const profilKurang = Object.keys(profil).length < 3;
   const groups: NavGroup[] = [
     { items: [{ href: "/app", label: "Beranda", icon: "🏠" }] },
     {
@@ -24,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       title: "Pengaturan",
       items: [
-        { href: "/app/profil", label: "Profil Bisnis", icon: "🏪" },
+        { href: "/app/profil", label: "Profil Bisnis", icon: "🏪", ...(profilKurang ? { badge: "Belum lengkap" } : {}) },
         { href: "/app/sambung", label: "Sambungkan Claude", icon: "🔌" },
         { href: "/app/koin", label: "Koin", icon: "🪙", badge: koin.toLocaleString("id-ID") },
       ],
