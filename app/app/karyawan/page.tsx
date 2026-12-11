@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
-import { TEAMS } from "@/lib/teams";
+import { TEAMS_AKTIF } from "@/lib/teams";
 import { PlatformCover } from "@/components/platform-cover";
 import { CopyButton } from "@/components/copy-button";
 import { platformResource } from "@/lib/auth";
@@ -12,9 +12,9 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
   const user = await requireUser();
   const plan = userPlan(user);
   const { k } = await searchParams;
-  const cats = ["Semua", ...Array.from(new Set(TEAMS.map((t) => t.category)))];
+  const cats = ["Semua", ...Array.from(new Set(TEAMS_AKTIF.map((t) => t.category)))];
   const aktif = cats.includes(k ?? "") ? k! : "Semua";
-  const list = TEAMS.filter((t) => aktif === "Semua" || t.category === aktif).sort(
+  const list = TEAMS_AKTIF.filter((t) => aktif === "Semua" || t.category === aktif).sort(
     (a, b) => Number(!a.free && !plan.allAgents) - Number(!b.free && !plan.allAgents),
   );
   return (

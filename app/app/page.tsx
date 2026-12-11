@@ -5,7 +5,7 @@ import { usedToday } from "@/lib/quota";
 import { saldo } from "@/lib/koin";
 import { getProfil } from "@/lib/profil";
 import { listProjects } from "@/lib/projects";
-import { TEAMS, getTeam } from "@/lib/teams";
+import { TEAMS_AKTIF, getTeam } from "@/lib/teams";
 
 export const metadata = { title: "Beranda" };
 export const dynamic = "force-dynamic";
@@ -97,7 +97,7 @@ export default async function Beranda() {
       <section className="mt-8">
         <h2 className="font-bold">Mulai cepat dengan Platform AI</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TEAMS.map((t) => {
+          {TEAMS_AKTIF.map((t) => {
             const locked = !t.free && !plan.allAgents;
             return (
               <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-4 transition hover:border-brand`}>

@@ -8,7 +8,7 @@ import { getUserById } from "@/lib/account";
 import { usedToday } from "@/lib/quota";
 import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
-import { TEAMS, getTeam } from "@/lib/teams";
+import { TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { agentLampiran, agentSlug, loadLampiran, loadSkill } from "@/lib/skills";
 import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
@@ -185,7 +185,7 @@ export function buildServer(userId: string, platform?: string) {
       const u = await getUserById(userId);
       if (!u) return text("Akun Axelon tidak ditemukan.");
       return text(
-        TEAMS.map((t) => {
+        TEAMS_AKTIF.map((t) => {
           const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: paket Hemat/Pro]";
           return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Direktur: ${t.director.name} (${t.director.role})\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
         }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
@@ -359,7 +359,7 @@ export function buildServer(userId: string, platform?: string) {
       title: "Mulai proyek dengan tim agen",
       description: "Buat proyek baru untuk sebuah tim agen dari brief pengguna. Mengembalikan instruksi tahap pertama.",
       inputSchema: z.object({
-        tim: z.enum(TEAMS.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
+        tim: z.enum(TEAMS_AKTIF.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
         judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
         brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
       }),

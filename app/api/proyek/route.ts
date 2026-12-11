@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUser, userPlan } from "@/lib/session";
-import { getTeam } from "@/lib/teams";
+import { AKTIF, getTeam } from "@/lib/teams";
 import { countActive, createProject } from "@/lib/projects";
 import { BASE_URL } from "@/lib/auth";
 
@@ -8,7 +8,8 @@ export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return NextResponse.redirect(`${BASE_URL}/masuk?next=/app/proyek/baru`, 303);
   const f = await req.formData();
-  const team = getTeam(String(f.get("tim") ?? ""));
+  const slug = String(f.get("tim") ?? "");
+  const team = AKTIF.has(slug) ? getTeam(slug) : undefined;
   const title = String(f.get("judul") ?? "").trim();
   const brief = String(f.get("brief") ?? "").trim();
   const back = (e: string) => NextResponse.redirect(`${BASE_URL}/app/proyek/baru?tim=${team?.slug ?? ""}&err=${e}`, 303);

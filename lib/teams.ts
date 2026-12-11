@@ -304,3 +304,7 @@ export const TEAMS: Team[] = TEAMS_RAW.map((t) => (t.steps[0]?.key === "riset" ?
 );
 
 export const getTeam = (slug: string) => TEAMS.find((t) => t.slug === slug);
+
+// Platform yang sudah siap dipakai pelanggan (owner 2026-12-12: selain Ebook disembunyikan dulu sampai jadi).
+export const AKTIF = new Set(["ebook"]);
+export const TEAMS_AKTIF: Team[] = TEAMS.filter((t) => AKTIF.has(t.slug));

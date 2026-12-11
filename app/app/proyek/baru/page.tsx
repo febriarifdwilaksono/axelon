@@ -1,7 +1,7 @@
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
-import { TEAMS, getTeam } from "@/lib/teams";
+import { AKTIF, TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
 
 export const metadata = { title: "Proyek baru" };
@@ -18,7 +18,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
   const user = await requireUser();
   const plan = userPlan(user);
   const sp = await searchParams;
-  const team = getTeam(sp.tim ?? "");
+  const team = AKTIF.has(sp.tim ?? "") ? getTeam(sp.tim ?? "") : undefined;
 
   if (!team)
     return (
@@ -27,7 +27,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
         <h1 className="mt-3 text-2xl font-bold">Mau ngerjain apa?</h1>
         <p className="text-sm text-mute">Pilih satu pekerjaan. Tiap pekerjaan punya tim agen sendiri.</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {TEAMS.map((t) => {
+          {TEAMS_AKTIF.map((t) => {
             const locked = !t.free && !plan.allAgents;
             return (
               <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-5 transition hover:border-brand`}>
