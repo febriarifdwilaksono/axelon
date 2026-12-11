@@ -69,10 +69,18 @@ export async function settle(orderId: string, trxId?: string | number) {
   const p = r.rows[0];
   if (!p || p.status === "paid" || !trxId) return p?.status ?? "unknown";
   const t = await api<Trx>("/api/v2/transaction", { transactionId: Number(trxId) });
-  if (t.ReferenceId && t.ReferenceId !== orderId) return "mismatch";
+  if (String(t.ReferenceId ?? "") !== orderId) return "mismatch"; // wajib cocok, tolak kalau kosong
   if (t.Status !== 1) return t.Status === -2 || t.Status === 2 ? "failed" : "pending";
   if (Number(t.Amount ?? t.Total ?? 0) < p.amount) return "mismatch";
-  const u = await pool.query(`update payment set status='paid', paid_at=now(), provider_ref=$2 where id=$1 and status<>'paid'`, [p.id, String(trxId)]);
+  // Satu transaksi iPaymu hanya boleh melunasi satu pesanan (dijaga juga oleh unique index).
+  const used = await pool.query(`select 1 from payment where provider='ipaymu' and provider_ref=$1 and status='paid' and id<>$2`, [String(trxId), p.id]);
+  if (used.rowCount) return "mismatch";
+  let u;
+  try {
+    u = await pool.query(`update payment set status='paid', paid_at=now(), provider_ref=$2 where id=$1 and status<>'paid'`, [p.id, String(trxId)]);
+  } catch {
+    return "mismatch";
+  }
   if (!u.rowCount) return "paid"; // sudah diproses
   if (p.kind === "koin") await tambah(p.user_id, Number(p.item), `Isi koin (${orderId})`, "ipaymu");
   else {

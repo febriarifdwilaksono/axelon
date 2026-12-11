@@ -119,6 +119,7 @@ create table if not exists payment (
   paid_at timestamptz
 );
 create index if not exists payment_user_idx on payment (user_id, created_at desc);
+create unique index if not exists payment_paid_ref_uniq on payment (provider, provider_ref) where status = 'paid';
 create index if not exists project_user_idx on project (user_id, updated_at desc);
 `;
 
