@@ -24,6 +24,9 @@ const EXTRA_TOOLS: Record<string, string[]> = {
   "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
 };
 
+import { ebookOpts } from "@/lib/ebook-opts";
+import { buildEbookPdf, type LayoutReport } from "@/lib/ebook-pdf";
+
 export function buildServer(userId: string, platform?: string) {
   const team = platform ? getTeam(platform) : undefined;
   const instructions = team
@@ -329,9 +332,24 @@ export function buildServer(userId: string, platform?: string) {
       if (!(await getDoc(p.id, "naskah/blurb.md"))) qc.push("naskah/blurb.md belum ada (untuk sampul belakang).");
       if (!(await getDoc(p.id, "cover.jpg"))) qc.push("Cover belum dibuat (buat_cover).");
       for (const lp of ["final/cheatsheet.md", "final/glosarium.md", "final/pustaka.md", "final/penulis.md", "final/cta.md"]) if (!(await getDoc(p.id, lp))) qc.push(`Lampiran ${lp} belum ada (opsional tapi disarankan).`);
+      // QC tata letak: rakit PDF di server dan hitung sub-bab yang terpotong antarhalaman (target 0).
+      let tataLetak = "";
+      try {
+        const r = await ebookOpts(p, (await getUserById(userId))?.name ?? "Penulis");
+        if (!("error" in r)) {
+          let rep: LayoutReport | undefined;
+          const buf = await buildEbookPdf({ ...r.opts, mode: r.mode, onReport: (x) => { rep = x; } });
+          if (rep) {
+            const mb = (buf.length / 1048576).toFixed(1);
+            tataLetak = rep.splitSections.length
+              ? `\n\nTATA LETAK (${rep.pages} halaman, ${mb} MB): ${rep.splitSections.length} sub-bab terpotong, wajib 0 sebelum dijual. Pecah/padatkan sub-bab ini lalu rakit ulang:\n${rep.splitSections.map((x) => `- hlm ${x.page} "${x.title}": ${x.reason}`).join("\n")}`
+              : `\n\nTATA LETAK (${rep.pages} halaman, ${mb} MB): 0 sub-bab terpotong.`;
+          }
+        }
+      } catch (e) { tataLetak = `\n\nTATA LETAK: gagal dicek (${(e as Error).message}).`; }
       const qcText = qc.length ? `\n\nQC SIAP JUAL (perbaiki sebelum dijual):\n${qc.map((x) => `- ${x}`).join("\n")}` : "\n\nQC SIAP JUAL: semua lolos.";
       const fs = format ? [format] : ["pdf", "epub", "docx"];
-      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}`).join("\n")}\n(Pengguna harus login di Axelon untuk mengunduh.)${qcText}\nIngatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
+      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}`).join("\n")}\n(Pengguna harus login di Axelon untuk mengunduh.)${qcText}\n${tataLetak}\nIngatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
     },
   );
 

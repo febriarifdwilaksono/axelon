@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNull, PDFHexString, PDFArray, PDFNumber, rgb, type PDFFont, type PDFPage, type RGB, type PDFRef } from "pdf-lib";
 import { parseBlocks, parseInline, type Block, type Run } from "./ebook-md";
 
 export type PdfOpts = {
@@ -18,7 +18,12 @@ export type PdfOpts = {
   mode?: "ebook" | "workbook";
   year?: number;
   edition?: string;
+  keywords?: string[];
+  /** Laporan tata letak untuk QC (sub-bab terpotong, jumlah halaman). */
+  onReport?: (r: LayoutReport) => void;
 };
+
+export type LayoutReport = { pages: number; splitSections: { title: string; page: number; reason: string }[] };
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 let fontCache: Record<string, Uint8Array> | null = null;
@@ -72,7 +77,10 @@ export async function buildEbookPdf(o: PdfOpts) {
   };
   pdf.setTitle(o.title);
   if (o.author) pdf.setAuthor(o.author);
-  pdf.setLanguage("id");
+  pdf.setLanguage("id-ID");
+  if (o.subtitle) pdf.setSubject(o.subtitle);
+  if (o.keywords?.length) pdf.setKeywords(o.keywords);
+  pdf.catalog.getOrCreateViewerPreferences().setDisplayDocTitle(true);
   pdf.setCreator("Axelon");
   pdf.setProducer("Axelon");
 
@@ -192,7 +200,7 @@ export async function buildEbookPdf(o: PdfOpts) {
   const tocCount = wb && o.chapters.length === 1 ? 0 : Math.max(1, Math.ceil(blocksPer.reduce((a, b) => a + b.filter((x) => x.type === "h1").length, 0) / 16));
   for (let i = 0; i < tocCount; i++) tocPages.push(pdf.addPage([W, H]));
 
-  const toc: { label: string; title: string; page: number }[] = [];
+  const toc: { label: string; title: string; page: number; chap?: number }[] = [];
   const headerOf = new Map<PDFPage, string>();
   let pg: PDFPage = pdf.addPage([W, H]);
   let y = H - MT;
@@ -239,7 +247,7 @@ export async function buildEbookPdf(o: PdfOpts) {
     const head = layoutRow(rows[0], true);
     const rowH = (cells: Line[][]) => Math.max(...cells.map((ls) => ls.length)) * lead + pad * 2 - 2;
     const total = rows.reduce((a, r, ri) => a + rowH(layoutRow(r, ri === 0)), 0);
-    const small = total <= (H - MT - MB) / 3;
+    const small = total <= (H - MT - MB) * 0.5 || (rows.length <= 11 && total <= (H - MT - MB) * 0.85);
     const minH = small ? total : rowH(head) + (rows[1] ? rowH(layoutRow(rows[1], false)) : 0);
     if (measure) return minH + 4;
     const drawRow = (cells: Line[][], isHead: boolean, stripe: boolean) => {
@@ -270,7 +278,7 @@ export async function buildEbookPdf(o: PdfOpts) {
   const renderList = (items: { runs: Run[]; check?: boolean; n?: number }[], indent = 0) => {
     // list pendek (muat sepertiga halaman) dijaga utuh dalam satu halaman
     const total = listH(items, indent);
-    if (total <= (H - MT - MB) / 3) need(total);
+    if (total <= (H - MT - MB) * 0.5 || (items.length <= 8 && total <= (H - MT - MB) * 0.85)) need(total);
     for (const it of items) {
       const size = BODY, lead = size * LEAD;
       const lines = wrap(it.runs, size, LW - 16 - indent);
@@ -369,7 +377,7 @@ export async function buildEbookPdf(o: PdfOpts) {
   const firstH = (b: Block | undefined): number => {
     if (!b) return 0;
     const lead = BODY * LEAD;
-    if (b.type === "list") { const t = listH(b.items); return t <= (H - MT - MB) / 3 ? t : wrap(b.items[0].runs, BODY, LW - 16).length * lead + 2.5; }
+    if (b.type === "list") { const t = listH(b.items); return t <= (H - MT - MB) * 0.5 || (b.items.length <= 8 && t <= (H - MT - MB) * 0.85) ? t : wrap(b.items[0].runs, BODY, LW - 16).length * lead + 2.5; }
     if (b.type === "table") return drawTable(b.rows, ML, LW, true);
     if (b.type === "callout") { const h = calloutH(b); return h > H - MT - MB ? BODY * 3 : h + 8; }
     if (b.type === "quote") return wrap(b.runs, BODY + 1, LW - 24).length * (BODY + 1) * LEAD + 10;
@@ -400,10 +408,35 @@ export async function buildEbookPdf(o: PdfOpts) {
     return h * 1.04;
   };
   const BODY_H = H - MT - MB;
+  // Inti sub-bab yang wajib satu halaman dengan judulnya: paragraf pengantar + blok inti pertama + 2 baris.
+  const coreAt = (bl: Block[], i: number) => {
+    let h = 0, j = i, paras = 0;
+    while (bl[j] && bl[j].type === "p" && paras < 3) { const b = bl[j] as Extract<Block, { type: "p" }>; h += wrap(b.runs, BODY, LW).length * BODY * LEAD + BODY * 0.7; j++; paras++; }
+    const nb = bl[j];
+    if (nb && !["h1", "h2", "h3", "pagebreak"].includes(nb.type)) h += firstAt(bl, j) + (nb.type === "p" ? 0 : 2 * BODY * LEAD);
+    return Math.min(h, BODY_H * 0.9);
+  };
+  type Sec = { title: string; page: number; y0: number; h: number; chap: number; coreStart: number; last?: number };
+  const secs: Sec[] = [];
+  const subs: { title: string; page: number; chap: number }[] = [];
+  const split: LayoutReport["splitSections"] = [];
+  const closed = new Set<Sec>();
+  const closeSec = (sc: Sec) => {
+    if (closed.has(sc)) return;
+    closed.add(sc);
+    const endPage = sc.last ?? sc.page;
+    if (sc.coreStart > sc.page) split.push({ title: sc.title, page: sc.page, reason: "blok inti (daftar/tabel/kotak pertama) pindah ke halaman berikutnya" });
+    else if (endPage > sc.page && sc.h <= BODY_H * 0.85) split.push({ title: sc.title, page: sc.page, reason: "sub-bab pendek (muat 1 halaman) terbelah ke halaman berikutnya" });
+    else if (endPage > sc.page && sc.y0 - MB < sc.h / 3) split.push({ title: sc.title, page: sc.page, reason: "kurang dari 1/3 isi sub-bab ada di halaman judulnya" });
+  };
 
   blocksPer.forEach((blocks, ci) => {
     const p = o.chapters[ci].path;
     for (const [bi, b] of blocks.entries()) {
+      const cur = secs[secs.length - 1];
+      if ((b.type === "h1" || b.type === "h2") && cur && cur.chap === ci) closeSec(cur);
+      const isCore = !!cur && cur.chap === ci && cur.coreStart === 0 && !["p", "h1", "h2", "h3", "pagebreak"].includes(b.type);
+      if (b.type === "h3") subs.push({ title: clean(b.text), page: pdf.getPageCount(), chap: ci });
       switch (b.type) {
         case "h1": {
           const t = clean(b.text);
@@ -420,13 +453,19 @@ export async function buildEbookPdf(o: PdfOpts) {
           const ts = tls.length > 3 ? 16 : 20;
           for (const l of wrap([{ t }], ts, LW, F.xb)) { hy -= ts * 1.18; drawLine(pg, l, ML, hy, ts, INK); }
           y = Math.min(H - 172, hy - 26);
-          toc.push({ label: lab, title: t, page: pdf.getPageCount() });
+          toc.push({ label: lab, title: t, page: pdf.getPageCount(), chap: ci });
           break;
         }
         case "h2": {
           // Sub-bab pendek (muat satu halaman) tidak dipisah dari isinya: kalau tidak cukup, mulai di halaman baru.
-          { const sh = 45 + sectionH(blocks, bi + 1, ["h1", "h2", "pagebreak"]); if (sh <= BODY_H * 0.85 && y - sh < MB && (y - MB) < sh * 0.55 && y < H - MT - 1) newPage(); }
-          need(wrap([{ t: b.text }], 13, LW - 12, F.b).length * 17 + 16 + Math.max(BODY * 3, firstAt(blocks, bi + 1)) + 8);
+          const sh = 45 + sectionH(blocks, bi + 1, ["h1", "h2", "pagebreak"]);
+          const fits = y - sh >= MB, top = y >= H - MT - 1;
+          if (!top && !fits) {
+            if (sh <= BODY_H * 0.85) newPage(); // sub-bab pendek (muat 1 halaman): selalu pindah utuh, termasuk di halaman pembuka bab
+            else if (y - MB < BODY_H * 0.25) newPage(); // judul tidak boleh mulai di 25% bawah halaman
+          }
+          need(45 + coreAt(blocks, bi + 1));
+          secs.push({ title: clean(b.text), page: pdf.getPageCount(), y0: y, h: sh, chap: ci, coreStart: 0 });
           y -= 10;
           const ls = wrap([{ t: b.text }], 13, LW - 12, F.b);
           const h = ls.length * 17;
@@ -435,8 +474,8 @@ export async function buildEbookPdf(o: PdfOpts) {
           y -= 6;
           break;
         }
-        case "h3": { const sh = 34 + sectionH(blocks, bi + 1, ["h1", "h2", "h3", "pagebreak"]); if (sh <= BODY_H * 0.5 && y - sh < MB && (y - MB) < sh * 0.55 && y < H - MT - 1) newPage(); }
-          need(30 + Math.max(BODY * 3, firstAt(blocks, bi + 1)) + 8); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
+        case "h3": { const sh = 34 + sectionH(blocks, bi + 1, ["h1", "h2", "h3", "pagebreak"]); if (y < H - MT - 1 && y - sh < MB && (sh <= BODY_H * 0.6 || y - MB < BODY_H * 0.2)) newPage(); }
+          need(34 + coreAt(blocks, bi + 1)); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
         case "p": {
           const nx = blocks[bi + 1];
           para(b.runs, { keepNext: isIntro(b, nx) ? firstAt(blocks, bi + 1) : 0 });
@@ -463,7 +502,12 @@ export async function buildEbookPdf(o: PdfOpts) {
           break;
         }
       }
+      if (isCore) cur!.coreStart = pdf.getPageCount();
+      const cs = secs[secs.length - 1];
+      if (cs && cs.chap === ci && b.type !== "pagebreak" && b.type !== "h1") cs.last = pdf.getPageCount();
     }
+    const last = secs[secs.length - 1];
+    if (last && last.chap === ci) closeSec(last);
   });
 
   // ---------- SAMPUL BELAKANG ----------
@@ -482,6 +526,7 @@ export async function buildEbookPdf(o: PdfOpts) {
   }
 
   // ---------- DAFTAR ISI ----------
+  const tocLinks: { page: PDFPage; rect: number[]; target: number }[] = [];
   tocPages.forEach((tp, i) => {
     let ty = H - MT;
     if (i === 0) {
@@ -498,6 +543,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       const dotsFrom = ML + titleLine.width + 6;
       for (let dx = dotsFrom; dx < nx - 6; dx += 4) tp.drawCircle({ x: dx, y: ty + 3, size: 0.45, color: MUTED });
       tp.drawText(n, { x: nx, y: ty, size: 10.5, font: F.b, color: ACC });
+      tocLinks.push({ page: tp, rect: [ML, ty - 4, W - MR, ty + 18], target: t.page });
       ty -= 28;
     }
   });
@@ -521,5 +567,36 @@ export async function buildEbookPdf(o: PdfOpts) {
       p.drawLine({ start: { x: ML, y: H - 38 }, end: { x: W - MR, y: H - 38 }, thickness: 0.4, color: mix(INK, 0.85) });
     }
   });
+  // ---------- NAVIGASI: daftar isi bisa diklik + bookmark (H1 > H2) ----------
+  const ctx = pdf.context;
+  const pageRef = (n: number) => all[Math.min(Math.max(n - 1, 0), all.length - 1)].ref;
+  const dest = (n: number) => ctx.obj([pageRef(n), PDFName.of("XYZ"), PDFNull, PDFNull, PDFNull]);
+  for (const l of tocLinks) {
+    const annot = ctx.register(ctx.obj({ Type: "Annot", Subtype: "Link", Rect: l.rect, Border: [0, 0, 0], Dest: dest(l.target) }));
+    const annots = l.page.node.lookup(PDFName.of("Annots"));
+    if (annots instanceof PDFArray) annots.push(annot); else l.page.node.set(PDFName.of("Annots"), ctx.obj([annot]));
+  }
+  type OL = { title: string; page: number; kids: OL[] };
+  const tree: OL[] = toc.map((t) => ({ title: (t.label && !/^(LAMPIRAN)$/.test(t.label) ? `${t.label[0]}${t.label.slice(1).toLowerCase()}: ` : "") + t.title, page: t.page, kids: secs.filter((sc) => sc.chap === t.chap && sc.page >= t.page).map((sc) => ({ title: sc.title, page: sc.page, kids: [] })) }));
+  if (tree.length) {
+    const rootRef = ctx.nextRef();
+    const build = (items: OL[], parent: PDFRef): PDFRef[] => {
+      const refs = items.map(() => ctx.nextRef());
+      items.forEach((it, i) => {
+        const kidRefs = build(it.kids, refs[i]);
+        const d: Record<string, unknown> = { Title: PDFHexString.fromText(it.title), Parent: parent, Dest: dest(it.page) };
+        if (i > 0) d.Prev = refs[i - 1];
+        if (i < items.length - 1) d.Next = refs[i + 1];
+        if (kidRefs.length) { d.First = kidRefs[0]; d.Last = kidRefs[kidRefs.length - 1]; d.Count = PDFNumber.of(-kidRefs.length); }
+        ctx.assign(refs[i], ctx.obj(d as never));
+      });
+      return refs;
+    };
+    const top = build(tree, rootRef);
+    ctx.assign(rootRef, ctx.obj({ Type: "Outlines", First: top[0], Last: top[top.length - 1], Count: PDFNumber.of(top.length) }));
+    pdf.catalog.set(PDFName.of("Outlines"), rootRef);
+    pdf.catalog.set(PDFName.of("PageMode"), PDFName.of("UseOutlines"));
+  }
+  o.onReport?.({ pages: all.length, splitSections: split });
   return Buffer.from(await pdf.save());
 }

@@ -43,8 +43,12 @@ export function cekBab(path: string, md: string, target?: number): BabCek {
   if (/\p{Extended_Pictographic}/u.test(md)) struktur.push("hapus emoji");
   // Penyusunan halaman: sub-bab ringkas, daftar pendek, poin pendek, tabel isian pendek
   const sub = md.split(/^## /m).slice(1).map((x) => ({ j: x.split("\n")[0].trim(), w: x.replace(/[#>*_`|-]/g, " ").split(/\s+/).filter(Boolean).length }));
-  const subPanjang = sub.filter((x) => x.w > 450).map((x) => `"${x.j}" (${x.w} kata)`);
-  if (subPanjang.length) struktur.push(`sub-bab lebih dari 450 kata, pecah atau pakai ###: ${subPanjang.join(", ")}`);
+  const subPanjang = sub.filter((x) => x.w > 350).map((x) => `"${x.j}" (${x.w} kata)`);
+  const duaTopik = sub.filter((x) => /\s(dan|&)\s/i.test(x.j)).map((x) => `"${x.j}"`);
+  if (duaTopik.length) struktur.push(`judul sub-bab mungkin berisi dua topik (satu heading = satu topik): ${duaTopik.join(", ")}`);
+  const judulPanjang = sub.filter((x) => x.j.split(/\s+/).length > 8).map((x) => `"${x.j}"`);
+  if (judulPanjang.length) struktur.push(`judul sub-bab lebih dari 8 kata: ${judulPanjang.join(", ")}`);
+  if (subPanjang.length) struktur.push(`sub-bab lebih dari 350 kata, pecah atau pakai ###: ${subPanjang.join(", ")}`);
   let run = 0, maxRun = 0, poinPanjang = 0;
   for (const l of lines) {
     const m = l.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)/);
@@ -57,8 +61,17 @@ export function cekBab(path: string, md: string, target?: number): BabCek {
   if (tabelPanjang) struktur.push(`${tabelPanjang} tabel lebih dari 8 baris isi`);
   const pengantar = (md.match(/^[^\n#>|\-\d][^\n]{180,}:\s*$/gm) ?? []).length;
   if (pengantar) struktur.push(`${pengantar} kalimat pengantar daftar/tabel terlalu panjang (maks 2 baris)`);
+  // Gaya & EYD V
+  const AI = ["mari kita", "penting untuk diingat", "pada akhirnya", "dengan kata lain", "tidak hanya itu", "kesimpulannya"];
+  const aiN = AI.reduce((a, f) => a + (low.split(f).length - 1), 0);
+  if (aiN > 1) catatan.push(`Gaya: ${aiN} penanda gaya AI (${AI.filter((f) => low.includes(f)).join(", ")}); maksimal 1 per bab.`);
+  const rpSalah = (md.match(/Rp\.?\s+\d|\d,-/g) ?? []).length;
+  if (rpSalah) catatan.push(`EYD: ${rpSalah} penulisan uang salah (tulis "Rp25.000", tanpa spasi/titik setelah Rp dan tanpa ",-").`);
+  const prosa = lines.filter((l) => l.trim() && !/^\s*([#>|]|[-*+]\s|\d+[.)]\s)/.test(l)).join("\n");
+  const angkaAwal = (prosa.match(/(^|[.!?]\s+)\d/gm) ?? []).length;
+  if (angkaAwal) catatan.push(`EYD: ${angkaAwal} kalimat diawali angka (tulis dengan huruf atau ubah susunan kalimat).`);
   if (struktur.length) catatan.push(`Struktur: ${struktur.join("; ")}.`);
-  if (status === "OK" && (fil.length || panjang || struktur.length)) status = "WARN";
+  if (status === "OK" && (fil.length || panjang || struktur.length || catatan.some((c) => c.startsWith("Gaya") || c.startsWith("EYD")))) status = "WARN";
   return { path, judul, kata, target, status, catatan };
 }
 
