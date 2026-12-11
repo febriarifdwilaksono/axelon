@@ -212,10 +212,19 @@ export async function buildEbookPdf(o: PdfOpts) {
     return `BAB ${chapNo}`;
   };
 
-  const para = (runs: Run[], opt: { size?: number; font?: PDFFont; color?: RGB; indent?: number; gap?: number; lead?: number } = {}) => {
+  const para = (runs: Run[], opt: { size?: number; font?: PDFFont; color?: RGB; indent?: number; gap?: number; lead?: number; keepNext?: number } = {}) => {
     const size = opt.size ?? BODY, lead = size * (opt.lead ?? LEAD);
     const lines = wrap(runs, size, LW - (opt.indent ?? 0), opt.font);
-    for (const l of lines) { need(lead); y -= lead; drawLine(pg, l, ML + (opt.indent ?? 0), y + (lead - size) * 0.35, size, opt.color ?? INK); }
+    // Kontrol baris yatim/janda: paragraf pendek tidak dipotong; paragraf panjang
+    // minimal 2 baris di tiap halaman; keepNext = tinggi blok berikut yang harus ikut.
+    const n = lines.length, room = Math.floor((y - MB) / lead);
+    if (n <= 4 || room < 2) need(n <= 4 ? n * lead + (opt.keepNext ?? 0) : 2 * lead);
+    else if (room < n && n - room < 2) need(n * lead); // sisa 1 baris di halaman baru -> pindah semua
+    else if (room >= n && (opt.keepNext ?? 0) > 0) need(n * lead + (opt.keepNext ?? 0));
+    lines.forEach((l, li) => {
+      need(lead);
+      y -= lead; drawLine(pg, l, ML + (opt.indent ?? 0), y + (lead - size) * 0.35, size, opt.color ?? INK);
+    });
     y -= opt.gap ?? size * 0.7;
   };
 
@@ -242,7 +251,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       pg.drawLine({ start: { x: x0, y: y - h }, end: { x: x0 + width, y: y - h }, thickness: 0.4, color: mix(INK, 0.8) });
       y -= h;
     };
-    need(rowH(head) + 20);
+    need(rowH(head) + (rows[1] ? rowH(layoutRow(rows[1], false)) : 0) + 4);
     drawRow(head, true, false);
     rows.slice(1).forEach((r, i) => {
       const cells = layoutRow(r, false);
@@ -252,11 +261,16 @@ export async function buildEbookPdf(o: PdfOpts) {
     y -= BODY;
   };
 
+  const listH = (items: { runs: Run[] }[], indent = 0) => items.reduce((a, it) => a + wrap(it.runs, BODY, LW - 16 - indent).length * BODY * LEAD + 2.5, 0);
   const renderList = (items: { runs: Run[]; check?: boolean; n?: number }[], indent = 0) => {
+    // list pendek (muat sepertiga halaman) dijaga utuh dalam satu halaman
+    const total = listH(items, indent);
+    if (total <= (H - MT - MB) / 3) need(total);
     for (const it of items) {
       const size = BODY, lead = size * LEAD;
       const lines = wrap(it.runs, size, LW - 16 - indent);
-      need(lead);
+      // satu poin list tidak dipotong antarhalaman (kecuali sangat panjang)
+      need(lines.length <= 8 ? lines.length * lead + 2.5 : 2 * lead);
       const x = ML + indent;
       lines.forEach((l, li) => {
         if (li > 0) need(lead);
@@ -274,6 +288,16 @@ export async function buildEbookPdf(o: PdfOpts) {
     y -= BODY * 0.5;
   };
 
+  const calloutH = (b: Extract<Block, { type: "callout" }>) => {
+    const pad = 10, inner = LW - pad * 2 - 4, size = BODY - 0.4, lead = size * LEAD;
+    let h = pad * 2 + 12 + (b.title ? wrap([{ t: b.title, b: true }], size + 0.6, inner).length * (size + 0.6) * 1.4 : 0);
+    for (const x of b.body) {
+      if (x.type === "p") h += wrap(x.runs, size, inner).length * lead + 3;
+      else if (x.type === "list") x.items.forEach((it) => { h += wrap(it.runs, size, inner - 14).length * lead + 3; });
+    }
+    return h;
+  };
+
   const renderCallout = (b: Extract<Block, { type: "callout" }>) => {
     const c = CALLOUT[b.kind] ?? CALLOUT.CATATAN;
     const pad = 10, inner = LW - pad * 2 - 4;
@@ -286,7 +310,7 @@ export async function buildEbookPdf(o: PdfOpts) {
       else if (x.type === "list") x.items.forEach((it) => items.push({ lines: wrap(it.runs, size, inner - 14), bullet: it.check ? "check" : it.n ?? "dot" }));
     }
     const titleLines = b.title ? wrap([{ t: b.title, b: true }], size + 0.6, inner) : [];
-    const h = pad * 2 + 12 + titleLines.length * (size + 0.6) * 1.4 + items.reduce((a, it) => a + it.lines.length * lead + 3, 0);
+    const h = calloutH(b);
     if (h > H - MT - MB) { // terlalu panjang untuk satu kotak: tulis biasa
       para([{ t: c.label, b: true }], { color: c.color, size: 8.5 });
       for (const x of b.body) x.type === "p" ? para(x.runs) : x.type === "list" ? renderList(x.items) : null;
@@ -320,9 +344,30 @@ export async function buildEbookPdf(o: PdfOpts) {
     y -= h + BODY;
   };
 
+  // tinggi minimal blok berikut agar kalimat pengantar ("...berikut:") tidak terpisah
+  // kalimat pengantar (berakhir ":") dan judul kecil tebal ikut ke blok berikutnya
+  const isIntro = (b: Block, nx: Block | undefined) => {
+    if (!nx || b.type !== "p") return false;
+    const txt = b.runs.map((r) => r.t).join("").trim();
+    const boldHead = b.runs.length > 0 && b.runs.every((r) => r.b || !r.t.trim()) && txt.length < 90;
+    return boldHead || /:$/.test(txt);
+  };
+  const firstH = (b: Block | undefined, nx?: Block): number => {
+    if (!b) return 0;
+    if (b.type === "p" && isIntro(b, nx)) return wrap(b.runs, BODY, LW).length * BODY * LEAD + BODY * 0.7 + firstH(nx);
+    const lead = BODY * LEAD;
+    if (b.type === "list") { const t = listH(b.items); return t <= (H - MT - MB) / 3 ? t : wrap(b.items[0].runs, BODY, LW - 16).length * lead + 2.5; }
+    if (b.type === "table") return BODY * 5;
+    if (b.type === "callout") { const h = calloutH(b); return h > H - MT - MB ? BODY * 3 : h + 8; }
+    if (b.type === "quote") return wrap(b.runs, BODY + 1, LW - 24).length * (BODY + 1) * LEAD + 10;
+    if (b.type === "p") { const n = wrap(b.runs, BODY, LW).length; return (n <= 4 ? n : 2) * lead; }
+    if (b.type === "lines") return 22 * Math.min(2, b.n);
+    return 0;
+  };
+
   blocksPer.forEach((blocks, ci) => {
     const p = o.chapters[ci].path;
-    for (const b of blocks) {
+    for (const [bi, b] of blocks.entries()) {
       switch (b.type) {
         case "h1": {
           const t = clean(b.text);
@@ -343,7 +388,7 @@ export async function buildEbookPdf(o: PdfOpts) {
           break;
         }
         case "h2": {
-          need(BODY * 6);
+          need(wrap([{ t: b.text }], 13, LW - 12, F.b).length * 17 + 16 + Math.max(BODY * 3, firstH(blocks[bi + 1], blocks[bi + 2])) + 8);
           y -= 10;
           const ls = wrap([{ t: b.text }], 13, LW - 12, F.b);
           const h = ls.length * 17;
@@ -352,8 +397,12 @@ export async function buildEbookPdf(o: PdfOpts) {
           y -= 6;
           break;
         }
-        case "h3": need(BODY * 5); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
-        case "p": para(b.runs); break;
+        case "h3": need(30 + Math.max(BODY * 3, firstH(blocks[bi + 1], blocks[bi + 2])) + 8); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
+        case "p": {
+          const nx = blocks[bi + 1];
+          para(b.runs, { keepNext: isIntro(b, nx) ? firstH(nx, blocks[bi + 2]) : 0 });
+          break;
+        }
         case "list": renderList(b.items); break;
         case "table": drawTable(b.rows); break;
         case "callout": renderCallout(b); break;
