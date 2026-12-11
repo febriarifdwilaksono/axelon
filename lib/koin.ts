@@ -4,7 +4,7 @@ import { takeQuota, refundQuota } from "./quota";
 import type { Plan } from "./plans";
 
 export const HARGA = { gambar: 150 } as const; // koin per item setelah kuota harian habis
-export const PAKET_ISI = [20000, 50000, 100000, 250000];
+export const PAKET_ISI = [5000, 10000, 20000, 50000, 100000, 250000];
 
 export async function saldo(userId: string) {
   const r = await pool.query<{ koin: number }>(`select koin from "user" where id=$1`, [userId]);

@@ -36,7 +36,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
       <h2 className="mt-8 text-lg font-bold">Isi koin</h2>
       {sp.err && <div className="card mt-3 border-red-400/40 p-3 text-sm text-red-300">Pembayaran belum bisa dibuat. Coba lagi sebentar.</div>}
       {auto ? (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {PAKET_ISI.map((n) => (
             <form key={n} action="/api/bayar" method="post">
               <input type="hidden" name="kind" value="koin" />
@@ -50,7 +50,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
           ))}
         </div>
       ) : wa ? (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {PAKET_ISI.map((n) => (
             <a key={n} href={link(n)} target="_blank" rel="noopener" className="card p-4 text-center transition hover:border-brand">
               <div className="text-lg font-bold">{n.toLocaleString("id-ID")}</div>
