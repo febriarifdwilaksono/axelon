@@ -28,16 +28,21 @@ export default async function Izin({ searchParams }: { searchParams: Promise<Rec
     [clientId],
   );
   const client = r.rows[0];
-  // Host tujuan diambil dari redirect_uri yang diminta (sudah divalidasi Better Auth terhadap data klien).
-  const redirectHost = hostOf(sp.redirect_uri) || hostOf(client?.redirectUris?.[0]) || hostOf(clientId);
-  const loopback = LOOPBACK.includes(redirectHost);
-  const trusted = loopback || TRUSTED_HOSTS.some((h) => redirectHost === h || redirectHost.endsWith(`.${h}`));
+  // Keputusan "terpercaya" hanya dari data klien tersimpan: SEMUA redirect_uri terdaftar harus
+  // ke claude.ai/claude.com atau loopback. Parameter URL tidak dipakai untuk keputusan ini.
+  const hosts = [...new Set((client?.redirectUris ?? []).map(hostOf).filter(Boolean))];
+  const isLoop = (h: string) => LOOPBACK.includes(h);
+  const isTrusted = (h: string) => isLoop(h) || TRUSTED_HOSTS.some((t) => h === t || h.endsWith(`.${t}`));
+  const trusted = !!client && hosts.length > 0 && hosts.every(isTrusted);
+  const redirectHost = hosts.length
+    ? hosts.map((h) => (isLoop(h) ? "aplikasi di komputer ini (mis. Claude Code)" : h)).join(", ")
+    : "tidak diketahui";
 
   return (
     <Consent
       email={user.email}
       appName={(client?.name ?? "").slice(0, 80) || "Aplikasi tanpa nama"}
-      redirectHost={loopback ? "aplikasi di komputer ini (mis. Claude Code)" : redirectHost || "tidak diketahui"}
+      redirectHost={redirectHost}
       trusted={trusted}
       scope={sp.scope ?? ""}
     />
