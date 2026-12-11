@@ -20,7 +20,17 @@ export type Team = {
   steps: Step[];
 };
 
-export const TEAMS: Team[] = [
+// Tahap riset bersama: hasilnya jadi dasar semua agen sesudahnya.
+const RISET: Step = {
+  key: "riset",
+  agent: "Dina",
+  emoji: "🔎",
+  title: "Riset",
+  task: "Sebelum ada yang dikerjakan, riset dulu dari brief (dan pencarian web kalau tersedia): siapa target pembeli dan masalahnya, 3 pesaing atau produk sejenis beserta kisaran harga dan cara mereka berpromosi, kata kunci dan tren yang sedang dicari, serta sudut jualan yang paling kuat. Kalau brief kurang jelas, tanyakan maksimal 3 pertanyaan ke pengguna dulu.",
+  output: "Ringkasan riset: profil pembeli, tabel pesaing, kata kunci/tren, 3 sudut jualan terkuat, dan rekomendasi arah untuk tahap berikutnya.",
+};
+
+const TEAMS_RAW: Team[] = [
   {
     slug: "jualan-shopee",
     name: "Jualan di Shopee",
@@ -30,7 +40,7 @@ export const TEAMS: Team[] = [
     free: true,
     briefHint: "Produk apa, modal per pcs, target pembeli, keunggulan, foto/varian yang ada.",
     steps: [
-      { key: "riset", agent: "Dina", emoji: "🔎", title: "Riset & harga", task: "Pahami produk dan target pembeli dari brief. Tentukan posisi harga (murah/menengah/premium), hitung harga jual yang tetap untung setelah potongan admin dan ongkir promo marketplace (pakai asumsi persentase yang disebutkan jelas), dan 5 kata kunci yang biasa dicari pembeli. Kalau toko Shopee pengguna terhubung ke Axelon, boleh cek produk sejenis di tokonya lewat tool shopee_produk.", output: "Tabel harga (modal, potongan, harga jual, margin), posisi produk, 5 kata kunci utama." },
+      { key: "riset", agent: "Dina", emoji: "🔎", title: "Riset & harga", task: "Riset pasar dulu: siapa pembelinya, kisaran harga produk sejenis, dan apa keluhan/pujian pembeli produk serupa. Pahami produk dan target pembeli dari brief. Tentukan posisi harga (murah/menengah/premium), hitung harga jual yang tetap untung setelah potongan admin dan ongkir promo marketplace (pakai asumsi persentase yang disebutkan jelas), dan 5 kata kunci yang biasa dicari pembeli. Kalau toko Shopee pengguna terhubung ke Axelon, boleh cek produk sejenis di tokonya lewat tool shopee_produk.", output: "Tabel harga (modal, potongan, harga jual, margin), posisi produk, 5 kata kunci utama." },
       { key: "listing", agent: "Rani", emoji: "📝", title: "Judul & deskripsi", task: "Tulis 3 opsi judul produk (maks 120 karakter, kata kunci di depan) dan 1 deskripsi lengkap: pembuka yang menjual, manfaat, spesifikasi, isi paket, cara pakai/perawatan, dan FAQ singkat. Pakai kata kunci dari tahap riset secara wajar.", output: "3 judul, 1 deskripsi siap tempel, daftar variasi yang disarankan." },
       { key: "foto", agent: "Pixel", emoji: "🎨", title: "Foto & banner", task: "Rancang 3 visual: foto utama bersih, foto gaya hidup, dan banner promo. Untuk tiap visual tulis prompt bahasa Inggris yang detail lalu panggil buat_gambar (rasio 1:1). Kalau kuota gambar habis, cukup berikan prompt-nya.", output: "3 gambar (atau prompt-nya) beserta keterangan pemakaian." },
       { key: "promo", agent: "Bayu", emoji: "🎟️", title: "Rencana promo", task: "Susun rencana promo 2 minggu pertama: voucher toko, diskon, bundling, dan jadwal ikut kampanye tanggal kembar. Hitung agar margin tidak minus.", output: "Kalender promo 14 hari dengan angka diskon dan alasan singkat." },
@@ -93,7 +103,7 @@ export const TEAMS: Team[] = [
     free: false,
     briefHint: "Produk apa, modal per pcs, target pembeli, keunggulan, varian, sudah jualan di marketplace lain atau belum.",
     steps: [
-      { key: "harga", agent: "Dina", emoji: "🔎", title: "Riset & harga", task: "Tentukan posisi produk dan hitung harga jual per platform supaya tetap untung setelah potongan admin dan program gratis ongkir (sebutkan asumsi persentasenya). Cari 5 kata kunci yang biasa dicari pembeli.", output: "Tabel harga per platform (modal, potongan, harga jual, margin) dan 5 kata kunci." },
+      { key: "riset", agent: "Dina", emoji: "🔎", title: "Riset & harga", task: "Riset pasar dulu: siapa pembelinya, kisaran harga produk sejenis, dan apa keluhan/pujian pembeli produk serupa. Lalu tentukan posisi produk dan hitung harga jual per platform supaya tetap untung setelah potongan admin dan program gratis ongkir (sebutkan asumsi persentasenya). Cari 5 kata kunci yang biasa dicari pembeli.", output: "Tabel harga per platform (modal, potongan, harga jual, margin) dan 5 kata kunci." },
       { key: "listing", agent: "Rani", emoji: "📝", title: "Listing 2 platform", task: "Tulis judul dan deskripsi untuk Tokopedia (lebih lengkap, kata kunci di depan) dan untuk TikTok Shop (singkat, gaya santai, manfaat utama di awal). Sertakan daftar varian.", output: "Judul + deskripsi Tokopedia, judul + deskripsi TikTok Shop, daftar varian." },
       { key: "foto", agent: "Pixel", emoji: "🎨", title: "Foto produk", task: "Rancang foto utama dan 2 foto pendukung. Tulis prompt bahasa Inggris lalu panggil buat_gambar (rasio 1:1). Kalau kuota habis, berikan prompt-nya saja.", output: "3 gambar (atau prompt-nya)." },
       { key: "video", agent: "Yoga", emoji: "🎬", title: "Video jualan", task: "Tulis 3 naskah video TikTok Shop 15-30 detik dengan hook 3 detik, adegan per detik, teks di layar, dan ajakan klik keranjang kuning.", output: "3 naskah video siap syuting." },
@@ -116,5 +126,7 @@ export const TEAMS: Team[] = [
     ],
   },
 ];
+
+export const TEAMS: Team[] = TEAMS_RAW.map((t) => (t.steps[0]?.key === "riset" ? t : { ...t, steps: [RISET, ...t.steps] }));
 
 export const getTeam = (slug: string) => TEAMS.find((t) => t.slug === slug);

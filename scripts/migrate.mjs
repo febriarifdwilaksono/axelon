@@ -94,6 +94,12 @@ create table if not exists project (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_name = 'project' and column_name = 'alur_v') then
+    alter table project add column alur_v integer not null default 2;
+    update project set step = step + 1 where team in ('konten-instagram', 'iklan-meta', 'video-tiktok', 'wa-broadcast');
+  end if;
+end $$;
 alter table "user" add column if not exists koin integer not null default 0;
 create table if not exists koin_log (
   id bigserial primary key,

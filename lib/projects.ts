@@ -67,9 +67,10 @@ export function stepBrief(p: Project, team: Team) {
   const s = team.steps[p.step];
   const prev = team.steps
     .slice(0, p.step)
-    .filter((x) => p.outputs[x.key])
+    .filter((x) => x.key !== "riset" && p.outputs[x.key])
     .map((x) => `### ${x.title} (${x.agent})\n${cut(p.outputs[x.key], 2500)}`)
     .join("\n\n");
+  const riset = p.step > 0 && p.outputs.riset ? cut(p.outputs.riset, 6000) : "";
   const alur = team.steps.map((x, i) => `${i === p.step ? "▶" : i < p.step ? "✓" : "○"} ${i + 1}. ${x.title} (${x.agent})`).join("\n");
   return `PROYEK #${p.id} · Tim ${team.name} · "${p.title}"
 Alur:
@@ -81,7 +82,7 @@ Yang harus diserahkan: ${s.output}
 
 Brief pengguna:
 ${p.brief}
-${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
+${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:
 1. Perkenalkan diri satu kalimat sebagai ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
 2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan hasilnya dan tanya pengguna: lanjut ke tahap berikutnya atau ada revisi?
