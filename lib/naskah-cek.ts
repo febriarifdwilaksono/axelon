@@ -41,6 +41,22 @@ export function cekBab(path: string, md: string, target?: number): BabCek {
   const paraPanjang = md.split(/\n\s*\n/).filter((b) => !/^\s*[#>|\-\d]/.test(b) && b.split(/\s+/).length > 90).length;
   if (paraPanjang) struktur.push(`${paraPanjang} paragraf lebih dari 90 kata (pecah)`);
   if (/\p{Extended_Pictographic}/u.test(md)) struktur.push("hapus emoji");
+  // Penyusunan halaman: sub-bab ringkas, daftar pendek, poin pendek, tabel isian pendek
+  const sub = md.split(/^## /m).slice(1).map((x) => ({ j: x.split("\n")[0].trim(), w: x.replace(/[#>*_`|-]/g, " ").split(/\s+/).filter(Boolean).length }));
+  const subPanjang = sub.filter((x) => x.w > 450).map((x) => `"${x.j}" (${x.w} kata)`);
+  if (subPanjang.length) struktur.push(`sub-bab lebih dari 450 kata, pecah atau pakai ###: ${subPanjang.join(", ")}`);
+  let run = 0, maxRun = 0, poinPanjang = 0;
+  for (const l of lines) {
+    const m = l.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)/);
+    if (m) { run++; maxRun = Math.max(maxRun, run); if (m[1].split(/\s+/).length > 30) poinPanjang++; }
+    else if (l.trim()) run = 0;
+  }
+  if (maxRun > 7) struktur.push(`ada daftar ${maxRun} poin (maks 7, kelompokkan dengan judul kecil tebal)`);
+  if (poinPanjang) struktur.push(`${poinPanjang} poin daftar lebih dari 30 kata (pecah)`);
+  const tabelPanjang = md.split(/\n(?!\|)/).filter((b) => (b.match(/^\|/gm) ?? []).length > 10).length;
+  if (tabelPanjang) struktur.push(`${tabelPanjang} tabel lebih dari 8 baris isi`);
+  const pengantar = (md.match(/^[^\n#>|\-\d][^\n]{180,}:\s*$/gm) ?? []).length;
+  if (pengantar) struktur.push(`${pengantar} kalimat pengantar daftar/tabel terlalu panjang (maks 2 baris)`);
   if (struktur.length) catatan.push(`Struktur: ${struktur.join("; ")}.`);
   if (status === "OK" && (fil.length || panjang || struktur.length)) status = "WARN";
   return { path, judul, kata, target, status, catatan };

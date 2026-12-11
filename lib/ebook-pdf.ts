@@ -356,12 +356,18 @@ export async function buildEbookPdf(o: PdfOpts) {
     const txt = b.runs.map((r) => r.t).join("").trim();
     const boldHead = b.runs.length > 0 && b.runs.every((r) => r.b || !r.t.trim()) && txt.length < 90;
     // kalimat pengantar pendek (≤ 2 baris) tepat sebelum tabel/list/kotak/garis isian juga ikut
-    const shortLead = ["table", "list", "callout", "lines"].includes(nx.type) && wrap(b.runs, BODY, LW).length <= 2;
+    const nxBold = nx.type === "p" && nx.runs.length > 0 && nx.runs.every((r) => r.b || !r.t.trim()) && nx.runs.map((r) => r.t).join("").trim().length < 90;
+    const shortLead = (["table", "list", "callout", "lines"].includes(nx.type) || nxBold) && wrap(b.runs, BODY, LW).length <= 2;
     return boldHead || /:$/.test(txt) || shortLead;
   };
-  const firstH = (b: Block | undefined, nx?: Block): number => {
+  const firstAt = (bl: Block[], i: number, depth = 0): number => {
+    const b = bl[i], nx = bl[i + 1];
     if (!b) return 0;
-    if (b.type === "p" && isIntro(b, nx)) return wrap(b.runs, BODY, LW).length * BODY * LEAD + BODY * 0.7 + firstH(nx);
+    if (b.type === "p" && depth < 4 && isIntro(b, nx)) return wrap(b.runs, BODY, LW).length * BODY * LEAD + BODY * 0.7 + firstAt(bl, i + 1, depth + 1);
+    return firstH(b);
+  };
+  const firstH = (b: Block | undefined): number => {
+    if (!b) return 0;
     const lead = BODY * LEAD;
     if (b.type === "list") { const t = listH(b.items); return t <= (H - MT - MB) / 3 ? t : wrap(b.items[0].runs, BODY, LW - 16).length * lead + 2.5; }
     if (b.type === "table") return drawTable(b.rows, ML, LW, true);
@@ -371,6 +377,29 @@ export async function buildEbookPdf(o: PdfOpts) {
     if (b.type === "lines") return 22 * Math.min(2, b.n);
     return 0;
   };
+
+  // Perkiraan tinggi satu blok (untuk menjaga satu sub-bab tetap utuh)
+  const blockH = (b: Block): number => {
+    const lead = BODY * LEAD;
+    switch (b.type) {
+      case "p": return wrap(b.runs, BODY, LW).length * lead + BODY * 0.7;
+      case "list": return listH(b.items) + BODY * 0.5;
+      case "table": { const r = b.rows; let t = 0; for (let i = 0; i < r.length; i++) t += (wrap(parseInline(r[i].join(" ")), BODY - 1.2, LW).length + 1) * (BODY - 1.2) * 1.4; return t + BODY; }
+      case "callout": return calloutH(b) + BODY + 4;
+      case "quote": return wrap(b.runs, BODY + 1, LW - 24).length * (BODY + 1) * LEAD + BODY;
+      case "h3": return 34;
+      case "lines": return b.n * 22 + 8;
+      case "hr": return 20;
+      default: return 0;
+    }
+  };
+  // Tinggi sub-bab mulai dari blok i sampai judul berikutnya (level sama atau lebih tinggi)
+  const sectionH = (blocks: Block[], i: number, stop: string[]) => {
+    let h = 0;
+    for (let j = i; j < blocks.length && !stop.includes(blocks[j].type); j++) h += blockH(blocks[j]);
+    return h * 1.04;
+  };
+  const BODY_H = H - MT - MB;
 
   blocksPer.forEach((blocks, ci) => {
     const p = o.chapters[ci].path;
@@ -395,7 +424,9 @@ export async function buildEbookPdf(o: PdfOpts) {
           break;
         }
         case "h2": {
-          need(wrap([{ t: b.text }], 13, LW - 12, F.b).length * 17 + 16 + Math.max(BODY * 3, firstH(blocks[bi + 1], blocks[bi + 2])) + 8);
+          // Sub-bab pendek (muat satu halaman) tidak dipisah dari isinya: kalau tidak cukup, mulai di halaman baru.
+          { const sh = 45 + sectionH(blocks, bi + 1, ["h1", "h2", "pagebreak"]); if (sh <= BODY_H * 0.85 && y - sh < MB && (y - MB) < sh * 0.55 && y < H - MT - 1) newPage(); }
+          need(wrap([{ t: b.text }], 13, LW - 12, F.b).length * 17 + 16 + Math.max(BODY * 3, firstAt(blocks, bi + 1)) + 8);
           y -= 10;
           const ls = wrap([{ t: b.text }], 13, LW - 12, F.b);
           const h = ls.length * 17;
@@ -404,10 +435,11 @@ export async function buildEbookPdf(o: PdfOpts) {
           y -= 6;
           break;
         }
-        case "h3": need(30 + Math.max(BODY * 3, firstH(blocks[bi + 1], blocks[bi + 2])) + 8); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
+        case "h3": { const sh = 34 + sectionH(blocks, bi + 1, ["h1", "h2", "h3", "pagebreak"]); if (sh <= BODY_H * 0.5 && y - sh < MB && (y - MB) < sh * 0.55 && y < H - MT - 1) newPage(); }
+          need(30 + Math.max(BODY * 3, firstAt(blocks, bi + 1)) + 8); y -= 4; para([{ t: b.text }], { size: 11, font: F.sb, color: ACC, gap: 3 }); break;
         case "p": {
           const nx = blocks[bi + 1];
-          para(b.runs, { keepNext: isIntro(b, nx) ? firstH(nx, blocks[bi + 2]) : 0 });
+          para(b.runs, { keepNext: isIntro(b, nx) ? firstAt(blocks, bi + 1) : 0 });
           break;
         }
         case "list": renderList(b.items); break;

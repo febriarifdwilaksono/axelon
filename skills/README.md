@@ -30,3 +30,7 @@ File lampiran ada di `_lib/`, disalin apa adanya dengan header sumber dan lisens
 | `_lib/agency/` | https://github.com/msitarzewski/agency-agents (video, TikTok, YouTube, prompt gambar, visual storytelling) | MIT |
 
 Untuk memperbarui lampiran: salin ulang file dari repo sumbernya (jaga header sumber), jangan ubah isinya; penyesuaian ke bahasa Indonesia/UMKM ditulis di skill agen, bukan di lampiran. Repo alat (ComfyUI, Kdenlive, Whisper, Beancount, dst.) hanya dirujuk dengan tautan, tidak disalin, karena sebagian berlisensi GPL/AGPL.
+
+## Generator
+
+File skills/<platform>/<agen>.md dibuat dari lib/teams.ts lewat `npx tsx scripts/gen-skills.ts`. Ubah tugas agen di lib/teams.ts (dan peta lampiran di skrip), lalu jalankan ulang.
