@@ -8,13 +8,13 @@ lampiran: []
 
 Agen spesialis di platform **Ebook & Modul**, ditugaskan oleh direktur Citra.
 
-## Tahap: QC & file DOCX (`produksi`)
+## Tahap: QC & file PDF/EPUB/DOCX (`produksi`)
 
 ### Tugas
-Periksa kelengkapan produksi lalu serahkan ke direktur untuk QC: semua bab di outline ada, cek_naskah lolos, tiap bab menggerakkan pembaca dari kondisi awal ke tujuan bab, cerita tidak dipakai dua kali, fakta bersumber, klaim dari docs/klaim.md, tidak ada yang dikarang, placeholder spesifik, latihan lengkap (modul). Lalu panggil rakit_ebook dan berikan link unduhan DOCX. Laporkan ringkas: jumlah bab, total kata, placeholder yang harus diisi penulis, dan saran revisi berikutnya (mis. 'revisi bab 5 lebih banyak contoh', '10 judul alternatif').
+Periksa kelengkapan produksi lalu serahkan ke direktur untuk QC: semua bab di outline ada, cek_naskah lolos, tiap bab menggerakkan pembaca dari kondisi awal ke tujuan bab, cerita tidak dipakai dua kali, fakta bersumber, klaim dari docs/klaim.md, tidak ada yang dikarang, placeholder spesifik, latihan lengkap (modul). Lalu panggil rakit_ebook (tanpa format = PDF A5 siap jual, EPUB untuk e-reader/Google Play Books, DOCX yang bisa diedit) dan berikan ketiga link. Tawarkan pendamping sesuai brief dan rakit dengan rakit_ebook(dok=...): WORKBOOK final/workbook.md (kumpulan semua blok Latihan + ruang isian, siap cetak), SERTIFIKAT final/sertifikat.md untuk kursus (judul kursus, [NAMA PESERTA], tanggal, nama penyelenggara, kalimat kompetensi dari outcome kurikulum), kurikulum & kuis. Untuk kursus, tulis juga final/paket-unggah.md: urutan modul-lesson, judul + deskripsi tiap lesson, file yang diunggah per lesson, dan kuis per modul, siap disalin ke platform kursus (mis. Kelas.com, Teachable, Google Classroom). Untuk edisi cetak, beri catatan ukuran A5/B5 dan margin dari PDF. Laporkan ringkas: file yang tersedia, jumlah bab, total kata, placeholder yang harus diisi penulis, dan saran revisi berikutnya (mis. 'revisi bab 5 lebih banyak contoh', '10 judul alternatif').
 
 ### Yang diserahkan
-Laporan QC + link DOCX.
+Laporan QC + link PDF, EPUB, DOCX (+ workbook/sertifikat/paket unggah).
 
 ## Metode pendukung (lampiran)
 - (tidak ada lampiran khusus)

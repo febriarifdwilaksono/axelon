@@ -58,7 +58,13 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
         <section className="card mt-6 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-semibold">📁 Folder proyek</div>
-            {bab.length > 0 && <a href={`/api/proyek/${p.id}/ebook`} className="btn-primary px-3 py-1.5 text-xs">⬇ Unduh ebook (.docx)</a>}
+            {bab.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {(["pdf", "epub", "docx"] as const).map((f) => (
+                  <a key={f} href={`/api/proyek/${p.id}/ebook?format=${f}`} className={`${f === "pdf" ? "btn-primary" : "btn-ghost"} px-3 py-1.5 text-xs`}>⬇ {f.toUpperCase()}</a>
+                ))}
+              </div>
+            )}
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
             <ul className="space-y-1 text-sm">
@@ -66,6 +72,9 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
                 <li key={d.path}>
                   <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(d.path)}`} target="_blank" className="text-mute hover:text-white">📄 {d.path}</a>
                   <span className="ml-2 text-xs text-mute/60">{Math.round(d.size / 100) / 10}k</span>
+                  {/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(d.path) && !/listing|laporan|gaya/.test(d.path) && (
+                    <a href={`/api/proyek/${p.id}/ebook?format=pdf&dok=${encodeURIComponent(d.path)}`} className="ml-2 text-xs text-lime hover:underline">PDF</a>
+                  )}
                 </li>
               ))}
             </ul>

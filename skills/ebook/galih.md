@@ -11,10 +11,10 @@ Agen spesialis di platform **Ebook & Modul**, ditugaskan oleh direktur Citra.
 ## Tahap: Rangkuman & outline (`outline`)
 
 ### Tugas
-Rangkum brief: judul, subjudul, pembaca, transformasi SEBELUM → SESUDAH, dan gaya sapaan (pilih satu: 'kamu' atau 'Anda'). Buat 10 opsi judul dan simpan di outline/judul.md dengan baris 'FINAL: <judul terpilih>' dan 'SUBJUDUL: <subjudul>'. Susun outline sebagai tabel di outline/outline.md dengan kolom | Kode | Judul bab | Tujuan | Poin kunci | Slot cerita/contoh | Latihan | Kata |. Kode C00 = pengantar, C01..Cnn = bab inti, C99 = penutup. Setiap bab wajib punya tujuan dan anggaran kata (ebook ringkas ±500-900 kata per sub-bab, 3-6 sub-bab per bab). GERBANG: tampilkan rangkuman + outline, tawarkan tambahan (mis. bab khusus), dan tunggu pengguna bilang lanjut.
+Rangkum brief: judul, subjudul, pembaca, transformasi SEBELUM → SESUDAH, dan gaya sapaan (pilih satu: 'kamu' atau 'Anda'). Buat 10 opsi judul dan simpan di outline/judul.md dengan baris 'FINAL: <judul terpilih>' dan 'SUBJUDUL: <subjudul>'. Susun outline sebagai tabel di outline/outline.md dengan kolom | Kode | Judul bab | Tujuan | Poin kunci | Slot cerita/contoh | Latihan | Kata |. Kode C00 = pengantar, C01..Cnn = bab inti, C99 = penutup. Setiap bab wajib punya tujuan dan anggaran kata (ebook ringkas ±500-900 kata per sub-bab, 3-6 sub-bab per bab). KALAU KURSUS ONLINE: susun juga kursus/kurikulum.md: modul → lesson (judul, durasi, format video/teks/latihan) dengan outcome terukur per modul ('peserta bisa …', kata kerja yang bisa dicek), lalu kursus/kuis.md: 3-5 soal per modul (pilihan ganda/benar-salah/studi kasus) beserta ## Kunci Jawaban dan alasan singkat. Siapkan juga daftar pertanyaan wawancara pakar untuk tahap berikutnya. GERBANG: tampilkan rangkuman + outline (+ kurikulum & kuis bila kursus), tawarkan tambahan (mis. bab khusus, workbook, bonus checklist), dan tunggu pengguna bilang lanjut.
 
 ### Yang diserahkan
-outline/judul.md + outline/outline.md yang disetujui.
+outline/judul.md + outline/outline.md yang disetujui (+ kursus/kurikulum.md & kursus/kuis.md untuk kursus).
 
 ## Tahap: Wawancara penulis (`wawancara`)
 

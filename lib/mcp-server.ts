@@ -294,18 +294,30 @@ export function buildServer(userId: string, platform?: string) {
   server.registerTool(
     "rakit_ebook",
     {
-      title: "Rakit ebook DOCX",
-      description: "Rakit semua bab naskah/C00..C99 + cover menjadi file .docx yang bisa diunduh. Judul/subjudul diambil dari outline/judul.md (baris 'FINAL:' dan 'SUBJUDUL:') bila ada.",
-      inputSchema: z.object({ proyek_id: z.number().int() }),
+      title: "Rakit ebook (PDF/EPUB/DOCX)",
+      description: "Rakit semua bab naskah/C00..C99 + cover menjadi file yang bisa diunduh: pdf (siap baca/jual, A5), epub (e-reader, Google Play Books), atau docx (bisa diedit). Isi `dok` (mis. final/workbook.md, kursus/kurikulum.md, kursus/kuis.md, final/sertifikat.md) untuk merakit satu dokumen pendamping saja. Judul/subjudul dari outline/judul.md (baris 'FINAL:' dan 'SUBJUDUL:').",
+      inputSchema: z.object({
+        proyek_id: z.number().int(),
+        format: z.enum(["pdf", "epub", "docx"]).optional().describe("Default: semua format"),
+        dok: z.string().optional().describe("Path dokumen pendamping di final/ atau kursus/"),
+      }),
       annotations: { readOnlyHint: true },
     },
-    async ({ proyek_id }) => {
+    async ({ proyek_id, format, dok }) => {
       const p = await getProject(userId, proyek_id);
       if (!p) return text("Proyek tidak ditemukan.");
+      const base = `${BASE_URL}/api/proyek/${p.id}/ebook`;
+      if (dok) {
+        if (!/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(dok)) return text("dok harus berupa file .md di final/ atau kursus/.");
+        if (!(await getDoc(p.id, dok))) return text(`Dokumen ${dok} belum ada. Simpan dulu dengan simpan_dokumen.`);
+        const fs = format ? [format] : ["pdf", "docx"];
+        return text(`${dok} siap diunduh:\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}&dok=${encodeURIComponent(dok)}`).join("\n")}\n(Pengguna harus login di Axelon.)`);
+      }
       const bab = await chapters(p.id);
       if (!bab.length) return text("Belum ada bab di naskah/Cxx.md.");
       const total = bab.reduce((a, b) => a + b.content.split(/\s+/).filter(Boolean).length, 0);
-      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${BASE_URL}/api/proyek/${p.id}/ebook\n(Pengguna harus login di Axelon untuk mengunduh.) Ingatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
+      const fs = format ? [format] : ["pdf", "epub", "docx"];
+      return text(`Ebook siap diunduh (${bab.length} bab, ±${total.toLocaleString("id-ID")} kata${(await getDoc(p.id, "cover.jpg")) ? ", dengan cover" : ""}):\n${fs.map((f) => `- ${f.toUpperCase()}: ${base}?format=${f}`).join("\n")}\n(Pengguna harus login di Axelon untuk mengunduh.) Ingatkan pengguna membaca ulang dan mengisi semua placeholder sebelum dijual.`);
     },
   );
 

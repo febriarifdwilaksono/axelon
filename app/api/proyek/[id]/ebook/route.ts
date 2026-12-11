@@ -2,26 +2,47 @@ import { getUser } from "@/lib/session";
 import { getProject } from "@/lib/projects";
 import { chapters, getDoc } from "@/lib/docs";
 import { buildEbookDocx } from "@/lib/ebook-docx";
+import { buildEbookEpub, buildEbookPdf } from "@/lib/ebook-formats";
 import { BASE_URL } from "@/lib/auth";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
   const { id } = await params;
   if (!user) return Response.redirect(`${BASE_URL}/masuk?next=/app/proyek/${encodeURIComponent(id)}`, 303);
   const p = await getProject(user.id, Number(id));
   if (!p) return new Response("Proyek tidak ditemukan", { status: 404 });
-  const bab = await chapters(p.id);
-  if (!bab.length) return new Response("Belum ada bab naskah", { status: 404 });
+  const url = new URL(req.url);
+  const format = (url.searchParams.get("format") ?? "docx").toLowerCase();
+  const dok = url.searchParams.get("dok");
+  if (!["docx", "epub", "pdf"].includes(format)) return new Response("Format: docx, epub, atau pdf", { status: 400 });
   const judulDoc = (await getDoc(p.id, "outline/judul.md")) ?? "";
-  const title = judulDoc.match(/^FINAL:\s*(.+)$/m)?.[1]?.trim() || p.title;
-  const subtitle = judulDoc.match(/^SUBJUDUL:\s*(.+)$/m)?.[1]?.trim();
-  const cover64 = await getDoc(p.id, "cover.jpg");
-  const buf = await buildEbookDocx({ title, subtitle, author: user.name, cover: cover64 ? Buffer.from(cover64, "base64") : null, chapters: bab });
+  let title = judulDoc.match(/^FINAL:\s*(.+)$/m)?.[1]?.trim() || p.title;
+  let subtitle = judulDoc.match(/^SUBJUDUL:\s*(.+)$/m)?.[1]?.trim();
+  let bab: { content: string }[];
+  let cover: Buffer | null = null;
+  if (dok) {
+    // Dokumen pendamping (workbook, kurikulum, kuis, sertifikat) dirakit sendiri.
+    if (!/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(dok)) return new Response("Dokumen tidak diizinkan", { status: 400 });
+    const isi = await getDoc(p.id, dok);
+    if (!isi) return new Response("Dokumen tidak ditemukan", { status: 404 });
+    const h = isi.match(/^# (.*)$/m)?.[1]?.trim();
+    subtitle = h ? title : subtitle;
+    title = h || title;
+    bab = [{ content: isi }];
+  } else {
+    bab = await chapters(p.id);
+    if (!bab.length) return new Response("Belum ada bab naskah", { status: 404 });
+    const cover64 = await getDoc(p.id, "cover.jpg");
+    cover = cover64 ? Buffer.from(cover64, "base64") : null;
+  }
+  const opts = { title, subtitle, author: user.name, cover, chapters: bab };
+  const buf = format === "epub" ? await buildEbookEpub(opts) : format === "pdf" ? await buildEbookPdf({ ...opts, label: dok ? "Isi" : undefined }) : await buildEbookDocx(opts);
   const name = title.replace(/[^\w\s\-–]/g, "").trim().slice(0, 80) || `ebook-${p.id}`;
+  const TYPES: Record<string, string> = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", epub: "application/epub+zip", pdf: "application/pdf" };
   return new Response(new Uint8Array(buf), {
     headers: {
-      "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "content-disposition": `attachment; filename="${name}.docx"; filename*=UTF-8''${encodeURIComponent(name)}.docx`,
+      "content-type": TYPES[format],
+      "content-disposition": `attachment; filename="${name}.${format}"; filename*=UTF-8''${encodeURIComponent(name)}.${format}`,
     },
   });
 }
