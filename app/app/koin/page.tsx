@@ -11,7 +11,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const auto = payReady();
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const [s, log] = await Promise.all([saldo(user.id), riwayat(user.id)]);
   const wa = process.env.NEXT_PUBLIC_WA_ADMIN;
   const link = (n: number) =>

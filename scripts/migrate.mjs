@@ -212,6 +212,25 @@ create table if not exists app_setting (
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
+-- Langganan per platform (satu akun boleh punya beberapa paket sekaligus, mis. Ebook + TikTok).
+create table if not exists user_plan (
+  user_id text not null references "user" ("id") on delete cascade,
+  plan text not null,
+  until timestamptz not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, plan)
+);
+-- Antrian render video TikTok (status per proyek & kode video).
+create table if not exists render_job (
+  id bigserial primary key,
+  project_id bigint not null,
+  kode text not null,
+  status text not null default 'antri',
+  pesan text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists render_job_proj_idx on render_job (project_id, kode, created_at desc);
 `;
 
 const url = process.env.DATABASE_URL;

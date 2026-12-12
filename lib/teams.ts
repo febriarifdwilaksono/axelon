@@ -1,5 +1,6 @@
 import { withStandar } from "./standar";
 import { EBOOK_AGEN } from "./standar-ebook";
+import { TIKTOK_AGEN } from "./standar-tiktok";
 // Tim agen Axelon: satu pekerjaan dikerjakan beberapa agen secara berurutan.
 // Semua nama, tahapan, dan instruksi orisinal milik Axelon.
 export type Step = {
@@ -205,6 +206,28 @@ const TEAMS_RAW: Team[] = [
     ],
   },
   {
+    slug: "tiktok",
+    category: "Konten",
+    director: { name: "Satya", emoji: "🎬", role: "Direktur Konten TikTok" },
+    name: "Konten TikTok",
+    emoji: "🎵",
+    tagline: "Dari satu kalimat cerita jadi riset tren, pilar konten, kalender 30 hari, naskah 3 hook, caption, cover, sampai video 9:16 siap upload.",
+    forWho: "Brand, UMKM, dan kreator yang akun TikTok-nya sepi atau bingung mau posting apa",
+    free: false,
+    briefHint: "Nama brand & username TikTok, produk/jasa yang dijual, tujuan (views, follower, klik keranjang kuning), target penonton, mau tampil wajah atau faceless, kapasitas posting per minggu, aset yang sudah ada (foto/video produk, proses, portofolio), klaim/izin produk (mis. nomor BPOM).",
+    steps: [
+      { key: "riset", agent: "Arya", emoji: "🔎", title: "Riset referensi & tren", task: "Pelajari pola konten akun/brand sejenis dan tren pencarian yang relevan dengan brief, tanpa mengunduh atau menyalin video siapa pun. Hasilkan tabel referensi bersumber, kata kunci & tren, format faceless yang cocok, 5 temuan terpenting beserta implikasinya, dan 3 hal yang jangan ditiru. Simpan riset/referensi.md, riset/tren.md, docs/sumber.md.", output: "riset/referensi.md + riset/tren.md + docs/sumber.md, 5 temuan bersumber." },
+      { key: "strategi", agent: "Sinta", emoji: "🧭", title: "Audit akun & pilar konten", task: "Audit akun pengguna (bio, video terakhir, masalah utama) dari data yang pengguna berikan, lalu tetapkan 3 pilar konten (nama, tujuan, contoh topik, porsi), ritme posting yang realistis, jam posting sebagai asumsi, dan KPI per video. Simpan strategi/audit.md dan strategi/pilar.md. GERBANG: pengguna menyetujui pilar sebelum kalender dibuat.", output: "strategi/audit.md + strategi/pilar.md yang disetujui pengguna." },
+      { key: "ide", agent: "Intan", emoji: "💡", title: "Bank ide dari aset", task: "Inventaris aset yang benar-benar dimiliki pengguna (foto/video produk, proses, portofolio, pertanyaan pelanggan, keahlian), lalu ubah jadi minimal 20 ide konten edukasi/jualan per pilar lengkap dengan aset yang dipakai, format, hook awal, dan tingkat kesulitan rekam, plus 3 contoh skrip mini dan daftar shot yang perlu direkam. Simpan ide/bank-ide.md.", output: "ide/bank-ide.md: ≥ 20 ide per pilar + 3 skrip mini + daftar shot." },
+      { key: "kalender", agent: "Sinta", emoji: "🗓️", title: "Kalender 30 hari", task: "Susun kalender 30 hari dari pilar dan bank ide (default 12 video, 3 per minggu): kode TT01 dst., tanggal, hari, jam, pilar, format, topik, hook, CTA. Simpan strategi/kalender.md lalu jalankan cek_tiktok(jenis=\"kalender\") sampai 0 masalah. Tulis kode video pertama di konten/aktif.md (baris 'KODE: TT01').", output: "strategi/kalender.md lolos cek_tiktok + konten/aktif.md." },
+      { key: "naskah", agent: "Bagas", emoji: "📜", title: "Naskah 3 hook", task: "Tulis naskah video aktif (kode di konten/aktif.md): tiga hook dengan sudut berbeda + rekomendasi, durasi target, tabel adegan per detik (visual, voice over, teks layar), dan satu CTA. Simpan konten/<KODE>/naskah.md lalu jalankan cek_tiktok(jenis=\"naskah\") sampai 0 masalah. GERBANG: pengguna memilih hook.", output: "konten/<KODE>/naskah.md lolos cek_tiktok + hook terpilih." },
+      { key: "caption", agent: "Putri", emoji: "#️⃣", title: "Caption, hashtag & bio", task: "Tulis caption (kalimat pertama memuat kata kunci), 3-5 hashtag relevan, dan komentar untuk dipin untuk video aktif, plus bio akun dengan 2 alternatif. Simpan konten/<KODE>/caption.md dan akun/bio.md lalu jalankan cek_tiktok(jenis=\"caption\") sampai 0 masalah.", output: "konten/<KODE>/caption.md + akun/bio.md lolos cek_tiktok." },
+      { key: "cover", agent: "Reza", emoji: "🖼️", title: "Cover video", task: "Tawarkan 3 opsi teks cover, rekomendasikan 1, lalu (setelah pengguna setuju biaya gambar) buat cover 9:16 dengan buat_visual: teks ditempel otomatis di zona aman. Catat gaya visual akun di akun/gaya-visual.md. Untuk format carousel foto, buat slide-slidenya juga. Simpan konten/<KODE>/cover.md lalu jalankan cek_tiktok(jenis=\"cover\").", output: "Cover 9:16 (media/<kode>-cover.jpg, huruf kecil, mis. media/tt01-cover.jpg) + konten/<KODE>/cover.md lolos cek_tiktok." },
+      { key: "video", agent: "Rendra", emoji: "🎞️", title: "Produksi video 9:16", task: "Susun shot list dari naskah, tampilkan pilihan sumber visual (gambar AI bergerak, footage pengguna, klip AI bila tersedia) beserta estimasi biaya dan tunggu pengguna memilih. Lalu buat gambar adegan dengan buat_visual, rakit dengan rakit_video (caption terbakar di zona aman, ekspor 9:16; 4:5/1:1 bila diminta), dan tulis QC video.", output: "Video MP4 9:16 (video/<KODE>-9x16.mp4) + konten/<KODE>/shotlist.md + konten/<KODE>/qc-video.md." },
+      { key: "paket", agent: "Sinta", emoji: "📦", title: "Paket unggah & evaluasi", task: "Susun paket unggah video aktif: checklist sebelum posting, jadwal (tanggal & jam dari kalender), caption + komentar pin final, dan angka yang harus dikirim balik pengguna setelah 48 jam dan 7 hari. Simpan konten/<KODE>/paket.md lalu panggil paket_unggah untuk tautan ZIP. Kalau pengguna sudah mengirim angka video sebelumnya, tulis evaluasinya di evaluasi/<KODE>.md.", output: "konten/<KODE>/paket.md + tautan ZIP paket unggah (video, cover, caption, checklist, jadwal)." },
+    ],
+  },
+  {
     slug: "ebook",
     category: "Konten",
     director: { name: "Citra", emoji: "📚", role: "Direktur Ebook & Modul" },
@@ -300,11 +323,13 @@ const TEAMS_RAW: Team[] = [
 
 export const TEAMS: Team[] = TEAMS_RAW.map((t) => (t.steps[0]?.key === "riset" ? t : { ...t, steps: [RISET, ...t.steps] })).map((t) =>
   // Ebook punya STANDAR_EBOOK sendiri; platform lain mendapat standar profesional hasil riset (lib/standar.ts).
-  t.slug === "ebook" ? { ...t, steps: t.steps.map((s) => (EBOOK_AGEN[s.agent] ? { ...s, task: `${s.task}\n${EBOOK_AGEN[s.agent]}` } : s)) } : { ...t, steps: t.steps.map((s) => ({ ...s, task: withStandar(t.slug, s.task) })) },
+  t.slug === "ebook" ? { ...t, steps: t.steps.map((s) => (EBOOK_AGEN[s.agent] ? { ...s, task: `${s.task}\n${EBOOK_AGEN[s.agent]}` } : s)) }
+  : t.slug === "tiktok" ? { ...t, steps: t.steps.map((s) => ({ ...s, task: `${withStandar(t.slug, s.task)}${TIKTOK_AGEN[s.agent] ? `\n${TIKTOK_AGEN[s.agent]}` : ""}` })) }
+  : { ...t, steps: t.steps.map((s) => ({ ...s, task: withStandar(t.slug, s.task) })) },
 );
 
 export const getTeam = (slug: string) => TEAMS.find((t) => t.slug === slug);
 
 // Platform yang sudah siap dipakai pelanggan (owner 2026-12-12: selain Ebook disembunyikan dulu sampai jadi).
-export const AKTIF = new Set(["ebook"]);
+export const AKTIF = new Set(["ebook", "tiktok"]);
 export const TEAMS_AKTIF: Team[] = TEAMS.filter((t) => AKTIF.has(t.slug));

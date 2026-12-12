@@ -1,3 +1,4 @@
+import { STANDAR_TIKTOK } from "./standar-tiktok";
 // Standar profesional per platform (hasil riset Des 2026). Ditempel ke setiap tugas agen di platform itu.
 // Angka platform cepat berubah: agen wajib menyebut "per <bulan tahun>" dan menyarankan cek ulang di pusat edukasi resmi.
 
@@ -10,6 +11,7 @@ export const STANDAR_UMUM = `STANDAR HASIL PROFESIONAL (semua platform):
 - Sebelum menyerahkan, cek sendiri dengan checklist mutu platform di bawah; sebutkan butir yang belum terpenuhi dan alasannya.`;
 
 export const STANDAR: Record<string, string> = {
+  tiktok: STANDAR_TIKTOK,
   "jualan-shopee": `STANDAR SHOPEE (per Des 2026, cek ulang di Seller Centre > Pusat Edukasi Penjual):
 - Foto: rasio 1:1 atau 3:4 (satu produk satu rasio), minimal 500×500 px, file maks 2 MB, JPG/PNG, hingga 9 foto. Foto sampul: produk mengisi ≥ 70% bingkai, latar bersih, TANPA teks/grafik/watermark. Urutan foto: sampul → ukuran (dengan pembanding) → detail/bahan → semua varian → pemakaian → kemasan → info penting (tabel ukuran).
 - Nama produk: kata kunci utama di depan, lalu pembeda (bahan, ukuran, warna, model), lalu kebutuhan (kado, souvenir). Tanpa nama merek lain yang tidak dijual, tanpa huruf kapital semua, tanpa simbol/emoji berderet, tanpa kata kunci yang tidak relevan.
@@ -127,6 +129,7 @@ export const IDENTITAS: Record<string, string[]> = {
   "jualan-shopee": ["nama toko Shopee", "merek produk", "modal per pcs", "varian (warna/ukuran) yang benar-benar ada"],
   "konten-instagram": ["nama brand & username Instagram", "warna/font brand", "link bio atau nomor WA tujuan", "gaya sapaan"],
   "iklan-meta": ["nama brand/halaman Facebook", "tujuan klik (URL atau nomor WA)", "budget harian", "harga & margin produk"],
+  tiktok: ["nama brand persis (ejaan & kapitalisasi)", "username TikTok (@...)", "produk/jasa yang dipromosikan + harga & promo yang berlaku", "warna brand (HEX) atau bebas", "gaya sapaan (kamu/Anda)", "tampil wajah, tangan saja, atau faceless", "toko TikTok Shop/keranjang kuning aktif atau belum", "izin/nomor produk yang wajib (mis. BPOM, PIRT, halal) atau [ISI] kalau belum ada"],
   "video-tiktok": ["nama toko/brand", "siapa yang tampil (wajah/tangan/tanpa orang)", "harga & promo yang berlaku"],
   "jualan-tokopedia-tiktok": ["nama toko Tokopedia/TikTok Shop", "merek produk", "modal per pcs", "varian yang ada"],
   "wa-broadcast": ["nama usaha", "nomor WhatsApp Business", "jam buka", "alamat/area layanan", "metode pembayaran (rekening ditulis [ISI: ...], jangan diminta)"],
