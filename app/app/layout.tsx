@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: [
         { href: "/app/proyek", label: "Proyek", icon: "📋" },
         { href: "/app/karyawan", label: "Platform AI", icon: "🧩" },
+        { href: "/app/studio", label: "Studio AI", icon: "✨", badge: "Baru" },
         { href: "/app/gambar-ai", label: "Gambar AI", icon: "🎨" },
       ],
     },

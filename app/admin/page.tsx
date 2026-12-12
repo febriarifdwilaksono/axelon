@@ -26,7 +26,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const s = stats.rows[0];
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Admin</h1>
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Admin</h1><a href="/admin/studio" className="btn-ghost py-1.5">✨ Studio AI: penyedia & harga</a></div>
       <p className="text-sm text-mute">{s.total} pengguna · {s.paid} berbayar aktif</p>
       <form className="mt-6 flex gap-2">
         <input name="q" defaultValue={q} placeholder="Cari email atau nama" className="input max-w-sm" />
