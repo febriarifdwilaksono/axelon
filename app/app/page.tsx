@@ -29,7 +29,7 @@ export default async function Beranda() {
   const aktif = projects.filter((p) => p.status !== "selesai");
   const steps = [
     { done: Object.keys(profil).length >= 3, title: "Isi profil bisnis", desc: "Sekali isi, dipakai semua karyawan AI.", href: "/app/profil", cta: "Isi profil" },
-    { done: false, title: "Sambungkan ke Claude", desc: "Pasang Axelon sebagai konektor di Claude kamu.", href: "/app/sambung", cta: "Lihat cara" },
+    { done: false, title: "Sambungkan ke Claude / ChatGPT", desc: "Pasang Axelon sebagai konektor di Claude atau ChatGPT kamu.", href: "/app/sambung", cta: "Lihat cara" },
     { done: projects.length > 0, title: "Mulai proyek pertama", desc: "Pilih tim, tulis brief, agen kerja per tahap.", href: "/app/proyek/baru", cta: "Mulai proyek" },
   ];
   const sisa = steps.filter((s) => !s.done).length;

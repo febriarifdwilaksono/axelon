@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       title: "Pengaturan",
       items: [
         { href: "/app/profil", label: "Profil Bisnis", icon: "🏪", ...(profilKurang ? { badge: "Lengkapi" } : {}) },
-        { href: "/app/sambung", label: "Sambungkan Claude", icon: "🔗" },
+        { href: "/app/sambung", label: "Sambungkan AI", icon: "🔗" },
         { href: "/app/koin", label: "Koin", icon: "🪙", badge: koin.toLocaleString("id-ID") },
       ],
     },

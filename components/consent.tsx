@@ -31,7 +31,7 @@ export function Consent({
       return;
     }
     setBusy(false);
-    setErr(res.error?.message || "Gagal memproses izin. Coba hubungkan ulang dari Claude.");
+    setErr(res.error?.message || "Gagal memproses izin. Coba hubungkan ulang dari Claude atau ChatGPT.");
   }
 
   return (
@@ -47,7 +47,7 @@ export function Consent({
         </p>
         {!trusted && (
           <div className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
-            ⚠️ Aplikasi ini belum terverifikasi dan bukan Claude. Tolak kalau kamu tidak sedang menghubungkan Axelon
+            ⚠️ Aplikasi ini belum terverifikasi dan bukan Claude atau ChatGPT. Tolak kalau kamu tidak sedang menghubungkan Axelon
             dari aplikasi yang kamu kenal.
           </div>
         )}

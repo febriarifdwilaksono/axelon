@@ -6,7 +6,7 @@ import { Consent } from "@/components/consent";
 export const metadata = { title: "Izinkan akses" };
 export const dynamic = "force-dynamic";
 
-const TRUSTED_HOSTS = ["claude.ai", "claude.com"];
+const TRUSTED_HOSTS = ["claude.ai", "claude.com", "chatgpt.com"];
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
 function hostOf(u?: string | null) {
@@ -29,7 +29,7 @@ export default async function Izin({ searchParams }: { searchParams: Promise<Rec
   );
   const client = r.rows[0];
   // Keputusan "terpercaya" hanya dari data klien tersimpan: SEMUA redirect_uri terdaftar harus
-  // ke claude.ai/claude.com atau loopback. Parameter URL tidak dipakai untuk keputusan ini.
+  // ke claude.ai/claude.com/chatgpt.com atau loopback. Parameter URL tidak dipakai untuk keputusan ini.
   const hosts = [...new Set((client?.redirectUris ?? []).map(hostOf).filter(Boolean))];
   const isLoop = (h: string) => LOOPBACK.includes(h);
   const isTrusted = (h: string) => isLoop(h) || TRUSTED_HOSTS.some((t) => h === t || h.endsWith(`.${t}`));
