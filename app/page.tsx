@@ -146,7 +146,7 @@ export default function Home() {
                 <div className="text-xs text-mute">{t.emoji} Dipimpin {t.director.name} · {n} agen · {t.steps.length} tahap</div>
                 <h3 className="mt-2 text-2xl font-extrabold">{t.name}</h3>
                 <p className="mt-3 text-sm text-mute">{t.tagline}</p>
-                <div className="mt-auto flex items-end justify-between gap-4 pt-6">
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-6">
                   <div><span className="text-3xl font-extrabold">{p.teks}</span> {p.sub && <span className="text-xs text-mute">{p.sub}</span>}</div>
                   <span className="whitespace-nowrap font-semibold text-violet-300 group-hover:text-white">Lihat detail →</span>
                 </div>
