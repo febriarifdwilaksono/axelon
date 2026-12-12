@@ -423,7 +423,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (await otomatis(p.id))
         return text(`Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). MODE OTOMATIS: ${last ? "panggil lanjut_tahap untuk menyelesaikan proyek, lalu beri ringkasan akhir + link file." : `langsung panggil lanjut_tahap sekarang dan kerjakan tahap "${t.steps[p.step + 1].title}" di jawaban ini juga, tanpa bertanya.`}`);
       return text(
-        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju.`,
+        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju. WAJIB akhiri jawabanmu dengan pertanyaan itu secara jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya lagi." Begitu pengguna jawab lanjut, langsung panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang sama.`,
       );
     },
   );
@@ -444,7 +444,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       const done = await advance(p);
       if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
       const np = (await getProject(userId, proyek_id))!;
-      return text(stepBrief(np, t, await getProfil(userId)) + ((await otomatis(np.id)) ? AUTO_NOTE : ""));
+      return text(stepBrief(np, t, await getProfil(userId)) + ((await otomatis(np.id)) ? AUTO_NOTE : "\n\nKerjakan tahap ini SEKARANG di jawaban yang sama (jangan berhenti hanya untuk mengumumkan tahap baru). Setelah hasilnya disimpan dengan simpan_hasil, tunjukkan dan tanyakan ke pengguna."));
     },
   );
 
