@@ -59,7 +59,7 @@ export function AuthForm({ mode, next, query = "", google = false }: { mode: "ma
       <div className="card p-7">
         <h1 className="text-2xl font-bold">{mode === "daftar" ? "Buat akun gratis" : "Masuk ke Axelon"}</h1>
         <p className="mt-1 text-sm text-mute">
-          {mode === "daftar" ? "Gratis, langsung bisa pakai karyawan AI di Claude." : "Selamat datang kembali."}
+          {mode === "daftar" ? "Gratis, langsung bisa pakai karyawan AI di Claude & ChatGPT." : "Selamat datang kembali."}
         </p>
         {google && (
           <>

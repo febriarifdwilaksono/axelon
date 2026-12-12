@@ -26,7 +26,7 @@ const COCOK = [
 
 const FAQ: [string, string][] = [
   ["Axelon itu apa?", "Axelon adalah tim AI untuk UMKM dan kreator Indonesia. Tiap platform dipimpin satu direktur AI dengan beberapa agen spesialis. Yang sudah buka sekarang: Tim Ebook & Modul."],
-  ["Perlu aplikasi apa?", "Claude milikmu sendiri (claude.ai, Desktop, atau Code). Axelon dipasang sekali sebagai konektor, lalu kamu tinggal ngobrol dengan direkturnya."],
+  ["Perlu aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code) atau ChatGPT berbayar (Plus/Pro/Business). Axelon dipasang sekali sebagai konektor, lalu kamu tinggal ngobrol dengan direkturnya."],
   ["Harus jago menulis atau desain?", "Tidak. Kamu menjawab pertanyaan dan menyetujui tiap tahap. Riset, naskah, cover, dan file akhirnya dikerjakan tim."],
   ["Isinya dikarang AI?", "Tidak boleh. Cerita, angka, dan klaim diambil dari jawabanmu dan sumber yang jelas. Yang belum ada ditandai supaya kamu isi."],
   ["Berapa harganya?", `Tim Ebook & Modul ${rupiah(PLANS.ebook.price)}/bulan dengan minimal ${minMonths(PLANS.ebook)} bulan. Alat gambar di browser gratis selamanya.`],
@@ -70,7 +70,7 @@ export default function Home() {
             </div>
             <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-mute md:justify-start">
               <li>✓ {hg.teks}</li>
-              <li>✓ Pakai Claude milikmu</li>
+              <li>✓ Jalan di Claude & ChatGPT</li>
               <li>✓ Alat gambar gratis</li>
             </ul>
           </div>
@@ -182,7 +182,7 @@ export default function Home() {
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {[
             ["1", "Daftar gratis", "Cukup email dan password, tanpa kartu kredit."],
-            ["2", "Sambungkan ke Claude", "Salin satu link konektor, tempel di Claude, klik Izinkan."],
+            ["2", "Sambungkan ke Claude / ChatGPT", "Salin satu link konektor, tempel di Claude atau ChatGPT, klik Izinkan."],
             ["3", `Ngobrol dengan ${ebook.director.name}`, "Ceritakan topik dan pembacamu. Timnya bekerja, kamu menyetujui tiap tahap."],
           ].map(([n, a, b]) => (
             <div key={n} className="card p-6">
@@ -223,7 +223,7 @@ export default function Home() {
           <div className="card flex flex-col p-6">
             <h3 className="font-bold">Gratis</h3>
             <div className="mt-2 text-3xl font-extrabold">Rp0</div>
-            <p className="mt-2 flex-1 text-sm text-mute">Akun Axelon, alat gambar tanpa batas, dan coba sambungkan ke Claude.</p>
+            <p className="mt-2 flex-1 text-sm text-mute">Akun Axelon, alat gambar tanpa batas, dan coba sambungkan ke Claude atau ChatGPT.</p>
             <Link href="/daftar" className="btn-ghost mt-5 w-full">Daftar gratis</Link>
           </div>
           <div className="card flex flex-col border-brand/60 p-6">
@@ -254,7 +254,7 @@ export default function Home() {
         <div className="card relative flex flex-col items-center gap-4 overflow-hidden p-8 text-center md:p-14">
           <div className="pointer-events-none absolute -top-24 h-48 w-2/3 rounded-full bg-brand/30 blur-3xl" />
           <h2 className="relative text-3xl font-extrabold md:text-4xl">Ebook pertamamu bisa mulai hari ini</h2>
-          <p className="relative max-w-xl text-mute">Daftar gratis, sambungkan ke Claude, dan biarkan {ebook.director.name} memimpin timnya.</p>
+          <p className="relative max-w-xl text-mute">Daftar gratis, sambungkan ke Claude atau ChatGPT, dan biarkan {ebook.director.name} memimpin timnya.</p>
           <Link href="/daftar" className="btn-primary cta-glow relative px-8 py-3.5 text-base">Daftar gratis sekarang</Link>
         </div>
       </section>

@@ -48,7 +48,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
   const bln = minMonths(paket);
   const user = await getUser().catch(() => null);
   const harga = paket.price ? `${rupiah(paket.price)}/bulan` : "Gratis";
-  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, "PDF · EPUB · DOCX", "Dipakai lewat Claude milikmu", "Kamu setujui tiap tahap"];
+  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, "PDF · EPUB · DOCX", "Jalan di Claude & ChatGPT", "Kamu setujui tiap tahap"];
 
   const url = `https://axelon.online/tim/${t.slug}`;
   const jsonLd = {
@@ -249,7 +249,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
       <section className="mx-auto max-w-4xl px-4 pb-20 pt-6">
         <div className="card flex flex-col items-center gap-4 p-8 text-center md:p-12">
           <h2 className="text-2xl font-extrabold md:text-4xl">Siap punya tim {t.name.toLowerCase()} sendiri?</h2>
-          <p className="max-w-xl text-mute">Daftar gratis, sambungkan ke Claude, dan biarkan {t.director.name} memimpin timnya.{info ? ` Contoh perintah pertama: "${info.contoh}".` : ""}</p>
+          <p className="max-w-xl text-mute">Daftar gratis, sambungkan ke Claude atau ChatGPT, dan biarkan {t.director.name} memimpin timnya.{info ? ` Contoh perintah pertama: "${info.contoh}".` : ""}</p>
           <Link href={mulai} className="btn-primary cta-glow w-full px-7 py-3.5 text-base sm:w-auto">Mulai sekarang →</Link>
         </div>
       </section>

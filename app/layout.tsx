@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "https://axelon.online"),
   title: { default: "Axelon: Tim AI Bikin Ebook Siap Jual untuk UMKM & Kreator", template: "%s | Axelon" },
   description:
-    "Tim AI Ebook & Modul yang bantu bikin ebook siap jual: riset, outline, naskah, cover, sampai PDF/EPUB. Plus alat edit gambar gratis langsung di browser.",
+    "Tim AI Ebook & Modul yang bantu bikin ebook siap jual: riset, outline, naskah, cover, sampai PDF/EPUB, langsung di Claude atau ChatGPT kamu. Plus alat edit gambar gratis langsung di browser.",
   applicationName: "Axelon",
   openGraph: {
     type: "website",

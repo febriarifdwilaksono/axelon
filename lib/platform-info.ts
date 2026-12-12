@@ -57,7 +57,7 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
       "File PDF, EPUB, DOCX + laporan QC",
     ],
     belum: [
-      "Akun Claude (pakai punyamu sendiri)",
+      "Akun Claude atau ChatGPT (pakai punyamu sendiri)",
       "Cerita & angka nyata (dari kamu, tidak dikarang)",
       "Upload ke marketplace (kamu yang posting)",
     ],
@@ -75,7 +75,7 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
     faq: [
       ["Harus jago menulis?", "Tidak. Kamu cukup menjawab pertanyaan dan menyetujui tiap tahap. Tim yang menulis dan merapikan."],
       ["Isinya dikarang AI?", "Tidak boleh. Cerita, angka, dan klaim diambil dari jawabanmu dan sumber yang jelas. Yang belum ada ditandai untuk kamu isi."],
-      ["Pakai aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code). Axelon dipasang sebagai konektor sekali saja, tutorialnya ada di video di atas."],
+      ["Pakai aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code) atau ChatGPT berbayar (Plus/Pro/Business). Axelon dipasang sebagai konektor sekali saja, tutorialnya ada di video di atas."],
       ["Berapa lama jadinya?", "Tergantung panjang ebook dan seberapa cepat kamu menyetujui tiap tahap. Ebook 40-60 halaman bisa selesai dalam satu sampai dua sesi kerja."],
       ["Hasilnya milik siapa?", "Milikmu. Nama penulis dan brand diisi sesuai datamu, bebas kamu jual."],
     ],

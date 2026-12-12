@@ -16,7 +16,7 @@ export default function TimPage() {
         Satu platform, <span className="grad-text">satu direktur, banyak agen</span>
       </h1>
       <p className="mt-3 max-w-2xl text-mute">
-        Pilih pekerjaannya, tulis brief sekali. Agen-agen Axelon mengerjakan tahap demi tahap di Claude kamu, dan kamu cukup bilang
+        Pilih pekerjaannya, tulis brief sekali. Agen-agen Axelon mengerjakan tahap demi tahap di Claude atau ChatGPT kamu, dan kamu cukup bilang
         &quot;lanjut&quot; atau &quot;revisi&quot; di tiap tahap. Semua hasil tersimpan rapi di papan proyek.
       </p>
 
@@ -53,8 +53,8 @@ export default function TimPage() {
 
       <div className="card mt-10 grid gap-4 p-6 md:grid-cols-3">
         {[
-          ["1", "Pilih tim & tulis brief", "Di sini atau langsung di Claude: \"Citra, aku mau bikin ebook ...\"."],
-          ["2", "Agen kerja per tahap", "Tiap tahap dikerjakan agen yang ahli. Hasilnya muncul di Claude dan tersimpan di papan proyek."],
+          ["1", "Pilih tim & tulis brief", "Di sini atau langsung di Claude/ChatGPT: \"Citra, aku mau bikin ebook ...\"."],
+          ["2", "Agen kerja per tahap", "Tiap tahap dikerjakan agen yang ahli. Hasilnya muncul di Claude/ChatGPT dan tersimpan di papan proyek."],
           ["3", "Kamu tinggal setujui", "Bilang \"lanjut\" untuk tahap berikutnya atau \"revisi\" kalau ada yang kurang pas."],
         ].map(([n, a, b]) => (
           <div key={n}>
