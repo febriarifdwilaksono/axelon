@@ -107,7 +107,7 @@ export const antrianRender = () => ({ jalan, antri: antri.length });
 
 function ffmpeg(args: string[], batasMs = 240_000): Promise<void> {
   return new Promise((resolve, reject) => {
-    const p = spawn(process.env.FFMPEG_PATH || "ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const p = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...args], { stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     p.stderr.on("data", (d) => { err = (err + d).slice(-2000); });
     const t = setTimeout(() => p.kill("SIGKILL"), batasMs);
