@@ -22,12 +22,22 @@ export function ConnectGuideChatGPT({ url, nama = "Axelon", contoh }: { url: str
           {copied ? "Tersalin ✓" : "Salin"}
         </button>
       </div>
+      <button
+        className="btn-primary mt-4"
+        onClick={() => {
+          navigator.clipboard.writeText(url).catch(() => {});
+          setCopied(true);
+          window.open("https://chatgpt.com/plugins", "_blank", "noopener,noreferrer");
+        }}
+      >
+        Salin URL &amp; buka ChatGPT ↗
+      </button>
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm">
         <li>
-          Buka ChatGPT, klik menu <b>Plugin</b> (atau <b>Apps</b>) di samping, lalu <b>Tambahkan → Tambahkan server MCP kustom</b>.
+          Klik tombol di atas (URL langsung tersalin), atau buka ChatGPT, klik menu <b>Plugin</b> (atau <b>Apps</b>) di samping, lalu <b>Tambahkan → Tambahkan server MCP kustom</b>.
         </li>
         <li>
-          Isi nama <b>{nama}</b>, tempel URL di atas, biarkan autentikasi <b>OAuth</b>, centang <b>Saya mengerti</b>, lalu klik <b>Buat sebagai plugin</b>.
+          Isi nama <b>{nama}</b>, tempel URL (Ctrl+V), biarkan autentikasi <b>OAuth</b>, centang <b>Saya mengerti</b>, lalu klik <b>Buat sebagai plugin</b>.
         </li>
         <li>
           Klik <b>Lanjutkan {nama}</b>, masuk dengan akun Axelon ini, lalu klik <b>Izinkan</b>.

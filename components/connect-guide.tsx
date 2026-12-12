@@ -22,9 +22,17 @@ export function ConnectGuide({ url, nama = "Axelon", contoh = "Panggil karyawan 
           {copied ? "Tersalin ✓" : "Salin"}
         </button>
       </div>
+      <a
+        href={`https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(nama)}&connectorUrl=${encodeURIComponent(url)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-primary mt-4 inline-flex"
+      >
+        Pasang otomatis di Claude ↗
+      </a>
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm">
-        <li>Buka Claude, masuk ke <b>Settings → Connectors</b>.</li>
-        <li>Klik <b>Add custom connector</b>, isi nama <b>{nama}</b> dan tempel URL di atas.</li>
+        <li>Klik tombol di atas. Claude terbuka dengan nama <b>{nama}</b> dan URL sudah terisi (atau manual: Settings → Connectors → Add custom connector).</li>
+        <li>Cek isiannya, lalu klik <b>Add</b>.</li>
         <li>Klik <b>Connect</b>, masuk dengan akun Axelon ini, lalu klik <b>Izinkan</b>.</li>
         <li>
           Di chat baru, coba: <i>&quot;{contoh}&quot;</i>
