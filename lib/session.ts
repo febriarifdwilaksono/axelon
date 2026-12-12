@@ -2,9 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { planOf } from "./plans";
+import { sesiMasihBoleh } from "./perangkat";
 
 export type AppUser = {
   id: string;
+  sessionId?: string;
   name: string;
   email: string;
   plan: string;
@@ -15,6 +17,8 @@ export type AppUser = {
 export async function getUser(): Promise<AppUser | null> {
   const s = await auth.api.getSession({ headers: await headers() });
   if (!s) return null;
+  // Batas perangkat: login lama yang sudah tergeser login baru dianggap keluar.
+  if (!(await sesiMasihBoleh(s.user.id, s.session.id))) return null;
   const u = s.user as unknown as AppUser;
   const admins = (process.env.ADMIN_EMAILS ?? "")
     .split(",")
@@ -22,6 +26,7 @@ export async function getUser(): Promise<AppUser | null> {
     .filter(Boolean);
   return {
     id: u.id,
+    sessionId: s.session.id,
     name: u.name,
     email: u.email,
     plan: u.plan ?? "gratis",

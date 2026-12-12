@@ -17,6 +17,13 @@ export default function Syarat() {
         Konten penipuan, ujaran kebencian, pornografi, pelanggaran hak cipta, atau yang melanggar hukum Indonesia. Akun
         yang melanggar dapat dinonaktifkan.
       </p>
+      <h2>Satu akun untuk satu orang</h2>
+      <p>
+        Akun dan paket hanya untuk pemiliknya, tidak boleh dipakai bersama, dijual ulang, atau dibagikan. Satu akun bisa login di
+        beberapa perangkat sekaligus dengan batas tertentu; login di perangkat baru otomatis mengeluarkan login paling lama
+        beserta konektornya. Membuat banyak akun untuk mengakali kuota gratis juga dilarang. Akun yang terbukti melanggar dapat
+        dinonaktifkan tanpa pengembalian dana.
+      </p>
       <h2>Data akun</h2>
       <p>
         Kami menyimpan nama, email, dan catatan pemakaian kuota. Kami tidak menjual data kamu. Minta penghapusan akun

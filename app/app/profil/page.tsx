@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/session";
 import { getProfil, PROFIL_FIELDS } from "@/lib/profil";
+import { daftarPerangkat, MAX_PERANGKAT } from "@/lib/perangkat";
 
 export const metadata = { title: "Profil Bisnis" };
 export const dynamic = "force-dynamic";
 
-export default async function ProfilPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+export default async function ProfilPage({ searchParams }: { searchParams: Promise<{ ok?: string; keluar?: string }> }) {
   const user = await getUser();
   if (!user) redirect("/masuk?next=/app/profil");
-  const [p, sp] = await Promise.all([getProfil(user.id), searchParams]);
+  const [p, sp, devs] = await Promise.all([getProfil(user.id), searchParams, daftarPerangkat(user.id)]);
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 lg:px-8">
       <h1 className="text-2xl font-extrabold">Profil Bisnis</h1>
@@ -23,6 +24,49 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
         ))}
         <button className="btn-primary w-full">Simpan profil</button>
       </form>
+
+      <section id="perangkat" className="mt-12">
+        <h2 className="text-xl font-extrabold">Perangkat aktif</h2>
+        <p className="mt-2 text-sm text-mute">
+          Satu akun bisa login di {MAX_PERANGKAT} perangkat sekaligus. Kalau login di perangkat baru, login paling lama otomatis keluar, termasuk konektor Claude/ChatGPT yang disambungkan dari perangkat itu. Akun tidak untuk dipakai bersama.
+        </p>
+        {sp.keluar && <div className="card mt-4 border-brand/40 p-3 text-sm">Perangkat sudah dikeluarkan.</div>}
+        <ul className="mt-4 space-y-2">
+          {devs.map((d) => (
+            <li key={d.id} className="card flex items-center justify-between gap-3 p-3 text-sm">
+              <div className="min-w-0">
+                <div className="font-semibold">
+                  {namaPerangkat(d.userAgent)}
+                  {d.id === user.sessionId && <span className="ml-2 text-xs text-brand">(perangkat ini)</span>}
+                </div>
+                <div className="truncate text-xs text-mute">
+                  Login {new Date(d.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })}
+                  {d.konektor.length ? ` · Konektor: ${d.konektor.join(", ")}` : ""}
+                </div>
+              </div>
+              {d.id !== user.sessionId && (
+                <form action="/api/perangkat" method="post">
+                  <input type="hidden" name="id" value={d.id} />
+                  <button className="btn-ghost text-xs">Keluarkan</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        {devs.length > 1 && (
+          <form action="/api/perangkat" method="post" className="mt-3">
+            <input type="hidden" name="semua" value="1" />
+            <button className="btn-ghost w-full text-sm">Keluarkan semua perangkat lain</button>
+          </form>
+        )}
+      </section>
     </div>
   );
+}
+
+function namaPerangkat(ua: string | null) {
+  if (!ua) return "Perangkat";
+  const os = /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone/iPad" : /windows/i.test(ua) ? "Windows" : /mac os/i.test(ua) ? "Mac" : /linux/i.test(ua) ? "Linux" : "";
+  const br = /edg\//i.test(ua) ? "Edge" : /chrome\//i.test(ua) ? "Chrome" : /firefox\//i.test(ua) ? "Firefox" : /safari\//i.test(ua) ? "Safari" : "";
+  return [br, os].filter(Boolean).join(" di ") || "Perangkat";
 }

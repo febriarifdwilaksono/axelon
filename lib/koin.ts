@@ -1,6 +1,6 @@
 // Dompet Koin Axelon: 1 koin = Rp1. Dipakai saat kuota harian gratis habis.
 import { pool } from "./db";
-import { takeQuota, refundQuota } from "./quota";
+import { takeQuota, refundQuota, takeGlobal, refundGlobal } from "./quota";
 import type { Plan } from "./plans";
 
 export const HARGA = { gambar: 150 } as const; // koin per item setelah kuota harian habis
@@ -39,13 +39,24 @@ export async function riwayat(userId: string, limit = 30) {
 }
 
 // Ambil jatah 1 gambar: kuota harian dulu, lalu koin. Kembalikan cara bayar, atau null kalau tidak bisa.
-export type Charge = { via: "kuota" } | { via: "koin"; sisa: number };
+// Batas total gambar gratis per hari untuk SEMUA akun paket Gratis (default 150 ≈ jatah gratis harian penyedia).
+// Kalau habis, akun gratis tetap bisa pakai koin. Ubah lewat env GAMBAR_GRATIS_HARIAN.
+const GAMBAR_GRATIS_HARIAN = Math.max(0, Number(process.env.GAMBAR_GRATIS_HARIAN ?? 150) || 0);
+
+export type Charge = { via: "kuota"; global?: boolean } | { via: "koin"; sisa: number };
 export async function ambilGambar(userId: string, plan: Plan): Promise<Charge | null> {
-  if (await takeQuota(userId, "image", plan.imagePerDay)) return { via: "kuota" };
+  const gratis = plan.id === "gratis";
+  if (await takeQuota(userId, "image", plan.imagePerDay)) {
+    if (!gratis) return { via: "kuota" };
+    if (await takeGlobal("image-gratis", GAMBAR_GRATIS_HARIAN)) return { via: "kuota", global: true };
+    await refundQuota(userId, "image"); // jatah gratis bersama hari ini habis, pakai koin
+  }
   const sisa = await pakai(userId, HARGA.gambar, "Gambar AI");
   return sisa == null ? null : { via: "koin", sisa };
 }
 export async function kembalikanGambar(userId: string, c: Charge) {
-  if (c.via === "kuota") await refundQuota(userId, "image");
-  else await tambah(userId, HARGA.gambar, "Pengembalian: gambar gagal");
+  if (c.via === "kuota") {
+    await refundQuota(userId, "image");
+    if (c.global) await refundGlobal("image-gratis");
+  } else await tambah(userId, HARGA.gambar, "Pengembalian: gambar gagal");
 }
