@@ -7,6 +7,7 @@ import { PlatformCover } from "@/components/platform-cover";
 import { YT_ID } from "@/components/tutorial-video";
 import { VideoPopupButton } from "@/components/video-popup";
 import { StickyBuyBar } from "@/components/sticky-buy-bar";
+import { agentPhoto } from "@/lib/agent-photo";
 
 export function generateStaticParams() {
   return TEAMS_AKTIF.map((t) => ({ slug: t.slug }));
@@ -69,9 +70,11 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
           </div>
           <div className="mt-7 flex items-center justify-center gap-3">
             <div className="flex -space-x-2">
-              {[t.director.emoji, ...agen.map((a) => a.emoji)].map((e, i) => (
-                <span key={i} className="grid h-9 w-9 place-items-center rounded-full border-2 border-ink bg-panel text-base">{e}</span>
-              ))}
+              {[{ n: t.director.name, e: t.director.emoji }, ...agen.map((a) => ({ n: a.agent, e: a.emoji }))].map((x) => {
+                const f = agentPhoto(t.slug, x.n);
+                return f ? <img key={x.n} src={f} alt={x.n} className="h-9 w-9 rounded-full border-2 border-ink object-cover" />
+                  : <span key={x.n} className="grid h-9 w-9 place-items-center rounded-full border-2 border-ink bg-panel text-base">{x.e}</span>;
+              })}
             </div>
             <span className="text-sm text-mute">{agen.length + 1} anggota tim siap kerja</span>
           </div>
@@ -152,7 +155,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
             <div className="mt-1 text-sm text-mute">{paket.price ? "per bulan · bisa berhenti kapan saja" : "tanpa kartu kredit"}</div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {[{ e: t.director.emoji, n: `${t.director.name} (direktur)` }, ...agen.map((a) => ({ e: a.emoji, n: a.agent }))].map((x) => (
-                <span key={x.n} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 px-3 py-1 text-xs">{x.e} {x.n}</span>
+                <span key={x.n} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 py-1 pl-1 pr-3 text-xs">{agentPhoto(t.slug, x.n.split(" ")[0]) ? <img src={agentPhoto(t.slug, x.n.split(" ")[0])!} alt="" className="h-5 w-5 rounded-full object-cover" /> : <span className="pl-1">{x.e}</span>} {x.n}</span>
               ))}
             </div>
             <Link href={mulai} className="btn-primary cta-glow mt-7 w-full px-6 py-3.5 text-base">Mulai sekarang →</Link>
@@ -182,7 +185,14 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
           {[{ agent: t.director.name, emoji: t.director.emoji, peran: "Direktur", ket: "Memimpin tim, menjaga urutan, dan cek kualitas sebelum hasil sampai ke kamu.", dir: true },
             ...agen.map((s) => ({ agent: s.agent, emoji: s.emoji, peran: t.steps.filter((x) => x.agent === s.agent).map((x) => x.title).join(" · "), ket: info?.peran[s.agent] ?? "", dir: false }))].map((a) => (
             <div key={a.agent} className={`card min-w-0 break-words overflow-hidden ${a.dir ? "border-brand/60" : ""}`}>
-              <div className={`grid aspect-[4/3] place-items-center text-5xl md:text-6xl ${a.dir ? "bg-brand/25" : "bg-white/5"}`}><span className="bob">{a.emoji}</span></div>
+              {agentPhoto(t.slug, a.agent) ? (
+                <div className="relative aspect-[4/5] bg-white">
+                  <img src={agentPhoto(t.slug, a.agent)!} alt={a.agent} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  {a.dir && <span className="absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">Direktur</span>}
+                </div>
+              ) : (
+                <div className={`grid aspect-[4/3] place-items-center text-5xl md:text-6xl ${a.dir ? "bg-brand/25" : "bg-white/5"}`}><span className="bob">{a.emoji}</span></div>
+              )}
               <div className="p-4">
                 <div className="font-bold">{a.agent}</div>
                 <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-violet-300">{a.peran}</div>
