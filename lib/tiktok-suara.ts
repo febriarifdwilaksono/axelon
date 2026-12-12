@@ -45,7 +45,9 @@ type SA = { client_email: string; private_key: string };
 function bacaSA(s: string): SA | null {
   try {
     const j = JSON.parse(s) as Partial<SA> & { type?: string };
-    return j.client_email && j.private_key?.includes("PRIVATE KEY") ? { client_email: j.client_email, private_key: j.private_key } : null;
+    if (!j.client_email || !j.private_key?.includes("PRIVATE KEY")) return null;
+    crypto.createPrivateKey(j.private_key); // tolak kunci privat yang tidak bisa diparse
+    return { client_email: j.client_email, private_key: j.private_key };
   } catch { return null; }
 }
 
@@ -97,7 +99,10 @@ const tokenSA = new Map<string, { token: string; exp: number }>();
 async function kepalaGoogle(kunci: string): Promise<Record<string, string>> {
   const sa = bacaSA(kunci);
   if (!sa) return { "x-goog-api-key": kunci.trim() };
-  const c = tokenSA.get(sa.client_email);
+  // Cache dikunci dengan hash email + kunci privat, bukan email saja: email bersifat publik,
+  // jadi kunci palsu dengan email orang lain tidak boleh mendapat token milik orang itu.
+  const ck = crypto.createHash("sha256").update(`${sa.client_email}\n${sa.private_key}`).digest("hex");
+  const c = tokenSA.get(ck);
   if (c && c.exp > Date.now() + 60_000) return { authorization: `Bearer ${c.token}` };
   const now = Math.floor(Date.now() / 1000);
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -110,7 +115,7 @@ async function kepalaGoogle(kunci: string): Promise<Record<string, string>> {
   });
   const j = (await r.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error_description?: string };
   if (!j.access_token) throw new Error(`Login akun layanan Google gagal: ${j.error_description ?? r.status}`);
-  tokenSA.set(sa.client_email, { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 });
+  tokenSA.set(ck, { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 });
   return { authorization: `Bearer ${j.access_token}` };
 }
 
