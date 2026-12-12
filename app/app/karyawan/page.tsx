@@ -1,3 +1,4 @@
+import { bolehTim } from "@/lib/plans";
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
 import { TEAMS_AKTIF } from "@/lib/teams";
@@ -10,12 +11,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PlatformAI({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const { k } = await searchParams;
   const cats = ["Semua", ...Array.from(new Set(TEAMS_AKTIF.map((t) => t.category)))];
   const aktif = cats.includes(k ?? "") ? k! : "Semua";
   const list = TEAMS_AKTIF.filter((t) => aktif === "Semua" || t.category === aktif).sort(
-    (a, b) => Number(!a.free && !plan.allAgents) - Number(!b.free && !plan.allAgents),
+    (a, b) => Number(!bolehTim(plan, a.slug, a.free)) - Number(!bolehTim(plan, b.slug, b.free)),
   );
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
@@ -35,7 +36,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         {list.map((t) => {
-          const locked = !t.free && !plan.allAgents;
+          const locked = !bolehTim(plan, t.slug, t.free);
           const agents = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());
           return (
             <div key={t.slug} className={`card flex flex-col p-5`}>

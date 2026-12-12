@@ -27,7 +27,11 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   const adaCover = docs.some((d) => d.path === "cover.jpg");
   const prompt = done ? `Tampilkan hasil proyek Axelon #${p.id}` : `Lanjutkan proyek Axelon #${p.id}`;
   const claudeUrl = `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
-  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent("@Axelon Ebook " + prompt)}`;
+  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent(`@Axelon ${t.slug === "tiktok" ? "TikTok" : "Ebook"} ` + prompt)}`;
+  const tiktok = t.slug === "tiktok";
+  const media = docs.filter((d) => /^media\/[a-z0-9-]+\.jpg$/.test(d.path));
+  const videos = docs.filter((d) => /^(video|media)\/[\w-]+\.mp4$/.test(d.path));
+  const kodeVideo = Array.from(new Set(docs.map((d) => d.path.match(/^konten\/(TT\d{2,3})\//)?.[1]).filter(Boolean))) as string[];
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
@@ -56,6 +60,38 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
         </div>
       </div>
 
+      {tiktok && (videos.length > 0 || media.length > 0 || kodeVideo.length > 0) && (
+        <section className="card mt-6 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">🎬 Video & visual TikTok</div>
+            <div className="flex flex-wrap gap-2">
+              {kodeVideo.map((k) => <a key={k} href={`/api/proyek/${p.id}/paket?kode=${k}`} className="btn-primary px-3 py-1.5 text-xs">⬇ Paket unggah {k} (ZIP)</a>)}
+            </div>
+          </div>
+          {videos.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+              {videos.map((v) => (
+                <div key={v.path} className="min-w-0">
+                  <video src={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(v.path)}&lihat=1`} controls preload="metadata" className="w-full rounded-lg bg-black" />
+                  <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(v.path)}`} className="mt-1 block truncate text-xs text-lime hover:underline">⬇ {v.path.split("/").pop()}</a>
+                </div>
+              ))}
+            </div>
+          )}
+          {media.length > 0 && (
+            <div className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-6">
+              {media.map((m) => (
+                <a key={m.path} href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(m.path)}`} target="_blank" className="min-w-0">
+                  <img src={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(m.path)}`} alt={m.path} loading="lazy" className="aspect-[9/16] w-full rounded-md object-cover" />
+                  <span className="mt-0.5 block truncate text-[10px] text-mute">{m.path.split("/").pop()}</span>
+                </a>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-mute">Axelon tidak memposting ke TikTok. Kamu yang upload; pilih suara dari Commercial Music Library dan beri label konten AI bila memakai gambar/klip AI.</p>
+        </section>
+      )}
+
       {docs.length > 0 && (
         <section className="card mt-6 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -70,7 +106,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
             <ul className="space-y-1 text-sm">
-              {docs.filter((d) => d.path !== "cover.jpg").map((d) => (
+              {docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video)\//.test(d.path)).map((d) => (
                 <li key={d.path}>
                   <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(d.path)}`} target="_blank" className="text-mute hover:text-white">📄 {d.path}</a>
                   <span className="ml-2 text-xs text-mute/60">{Math.round(d.size / 100) / 10}k</span>

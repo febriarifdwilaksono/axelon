@@ -1,3 +1,4 @@
+import { bolehTim } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { getUser, userPlan } from "@/lib/session";
 import { AKTIF, getTeam } from "@/lib/teams";
@@ -15,8 +16,8 @@ export async function POST(req: Request) {
   const back = (e: string) => NextResponse.redirect(`${BASE_URL}/app/proyek/baru?tim=${team?.slug ?? ""}&err=${e}`, 303);
   if (!team) return back("tim");
   if (title.length < 2 || brief.length < 5) return back("isi");
-  const plan = userPlan(user);
-  if (!team.free && !plan.allAgents) return back("paket");
+  const plan = await userPlan(user);
+  if (!bolehTim(plan, team.slug, team.free)) return back("paket");
   if ((await countActive(user.id)) >= (plan.id === "gratis" ? 2 : 20)) return back("batas");
   const p = await createProject(user.id, team.slug, title, brief);
   return NextResponse.redirect(`${BASE_URL}/app/proyek/${p.id}?baru=1`, 303);

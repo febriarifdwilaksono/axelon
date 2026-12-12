@@ -1,6 +1,6 @@
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
-import { teamPrice } from "@/lib/plans";
+import { bolehTim, teamPrice } from "@/lib/plans";
 import { requireUser, userPlan } from "@/lib/session";
 import { AKTIF, TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
@@ -17,7 +17,7 @@ const ERR: Record<string, string> = {
 
 export default async function Baru({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const sp = await searchParams;
   const team = AKTIF.has(sp.tim ?? "") ? getTeam(sp.tim ?? "") : undefined;
 
@@ -29,7 +29,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
         <p className="text-sm text-mute">Pilih satu pekerjaan. Tiap pekerjaan punya tim agen sendiri.</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {TEAMS_AKTIF.map((t) => {
-            const locked = !t.free && !plan.allAgents;
+            const locked = !bolehTim(plan, t.slug, t.free);
             return (
               <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-5 transition hover:border-brand`}>
                 <PlatformCover team={t} className="mb-4" />

@@ -25,11 +25,11 @@ const COCOK = [
 ];
 
 const FAQ: [string, string][] = [
-  ["Axelon itu apa?", "Axelon adalah tim AI untuk UMKM dan kreator Indonesia. Tiap platform dipimpin satu direktur AI dengan beberapa agen spesialis. Yang sudah buka sekarang: Tim Ebook & Modul."],
+  ["Axelon itu apa?", "Axelon adalah tim AI untuk UMKM dan kreator Indonesia. Tiap platform dipimpin satu direktur AI dengan beberapa agen spesialis. Yang sudah buka sekarang: Tim Ebook & Modul dan Tim Konten TikTok."],
   ["Perlu aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code) atau ChatGPT berbayar (Plus/Pro/Business). Axelon dipasang sekali sebagai konektor, lalu kamu tinggal ngobrol dengan direkturnya."],
   ["Harus jago menulis atau desain?", "Tidak. Kamu menjawab pertanyaan dan menyetujui tiap tahap. Riset, naskah, cover, dan file akhirnya dikerjakan tim."],
   ["Isinya dikarang AI?", "Tidak boleh. Cerita, angka, dan klaim diambil dari jawabanmu dan sumber yang jelas. Yang belum ada ditandai supaya kamu isi."],
-  ["Berapa harganya?", `Tim Ebook & Modul ${rupiah(PLANS.ebook.price)}/bulan dengan minimal ${minMonths(PLANS.ebook)} bulan. Alat gambar di browser gratis selamanya.`],
+  ["Berapa harganya?", `Tim Ebook & Modul ${rupiah(PLANS.ebook.price)}/bulan dan Tim Konten TikTok ${rupiah(PLANS.tiktok.price)}/bulan, masing-masing minimal ${minMonths(PLANS.ebook)} bulan. Alat gambar di browser gratis selamanya.`],
 ];
 
 export default function Home() {
@@ -215,11 +215,11 @@ export default function Home() {
       </section>
 
       {/* Harga ringkas */}
-      <section className="mx-auto max-w-4xl px-4 py-16">
+      <section className="mx-auto max-w-5xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-extrabold md:text-4xl">Harga jelas dari awal</h2>
         </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
           <div className="card flex flex-col p-6">
             <h3 className="font-bold">Gratis</h3>
             <div className="mt-2 text-3xl font-extrabold">Rp0</div>
@@ -232,6 +232,13 @@ export default function Home() {
             <p className="mt-1 text-xs text-mute">Minimal {minMonths(PLANS.ebook)} bulan · {rupiah(PLANS.ebook.price * minMonths(PLANS.ebook))} di muka</p>
             <p className="mt-2 flex-1 text-sm text-mute">Citra + 6 agen, proyek ebook tanpa batas, file PDF/EPUB/DOCX.</p>
             <Link href={`/tim/${ebook.slug}#harga`} className="btn-primary mt-5 w-full">Pilih paket ini</Link>
+          </div>
+          <div className="card flex flex-col p-6">
+            <h3 className="font-bold">{PLANS.tiktok.name}</h3>
+            <div className="mt-2 text-3xl font-extrabold">{rupiah(PLANS.tiktok.price)}<span className="text-base font-medium text-mute">/bulan</span></div>
+            <p className="mt-1 text-xs text-mute">Minimal {minMonths(PLANS.tiktok)} bulan · {rupiah(PLANS.tiktok.price * minMonths(PLANS.tiktok))} di muka</p>
+            <p className="mt-2 flex-1 text-sm text-mute">Satya + 7 agen: riset tren, kalender 30 hari, naskah, caption, cover, sampai video 9:16 siap upload.</p>
+            <Link href="/tim/tiktok#harga" className="btn-primary mt-5 w-full">Pilih paket ini</Link>
           </div>
         </div>
       </section>

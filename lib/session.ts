@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
-import { planOf } from "./plans";
+import { paketUser } from "./langganan";
 import { sesiMasihBoleh } from "./perangkat";
 
 export type AppUser = {
@@ -41,6 +41,6 @@ export async function requireUser(): Promise<AppUser> {
   return u;
 }
 
-export function userPlan(u: AppUser) {
-  return planOf(u.plan, u.planUntil);
+export async function userPlan(u: AppUser) {
+  return paketUser(u.id, u.plan, u.planUntil);
 }

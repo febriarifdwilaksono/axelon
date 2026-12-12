@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const [koin, profil] = await Promise.all([saldo(user.id), getProfil(user.id)]);
   const profilKurang = Object.keys(profil).length < 3;
   const groups: NavGroup[] = [
