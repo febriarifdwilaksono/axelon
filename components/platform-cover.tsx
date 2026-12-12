@@ -14,7 +14,7 @@ function hasImage(slug: string) {
 export function PlatformCover({ team, className = "" }: { team: Team; className?: string }) {
   const img = hasImage(team.slug);
   return (
-    <div className={`group relative aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-brand/40 via-ink to-brand-2/30 ${className}`}>
+    <div className={`group relative aspect-video overflow-hidden ${className.includes("rounded-none") ? "" : "rounded-xl"} bg-gradient-to-br from-brand/40 via-ink to-brand-2/30 ${className}`}>
       {img ? (
         <img src={`/platform/${team.slug}.jpg`} alt={team.name} loading="lazy" className="cover-kenburns h-full w-full object-cover" />
       ) : (

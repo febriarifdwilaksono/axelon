@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
-import { TeamFlow } from "@/components/team-flow";
 import { PlatformCover } from "@/components/platform-cover";
 import { TutorialVideo } from "@/components/tutorial-video";
 
@@ -21,39 +20,36 @@ export default function TimPage() {
         &quot;lanjut&quot; atau &quot;revisi&quot; di tiap tahap. Semua hasil tersimpan rapi di papan proyek.
       </p>
 
-      <TutorialVideo className="mt-8 max-w-3xl" />
-
-      <div className="mt-10 grid gap-5 md:grid-cols-2">
-        {TEAMS_AKTIF.map((t) => (
-          <div key={t.slug} className="card flex flex-col p-6">
-            <PlatformCover team={t} className="-mx-1 -mt-1 mb-5" />
-            <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">{t.emoji}</span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold">{t.name}</h2>
-                  {t.free ? (
-                    <span className="rounded-full bg-lime/15 px-2 py-0.5 text-xs text-lime">Gratis</span>
-                  ) : (
-                    <span className="rounded-full bg-brand/20 px-2 py-0.5 text-xs text-violet-300">Hemat+</span>
-                  )}
+      <div className={`mt-10 grid gap-6 ${TEAMS_AKTIF.length === 1 ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+        {TEAMS_AKTIF.map((t) => {
+          const nAgen = new Set(t.steps.map((s) => s.agent)).size;
+          return (
+            <Link key={t.slug} href={`/tim/${t.slug}`} className={`card group flex overflow-hidden transition hover:-translate-y-1 hover:border-brand ${TEAMS_AKTIF.length === 1 ? "flex-col md:flex-row" : "flex-col"}`}>
+              <PlatformCover team={t} className={`rounded-none ${TEAMS_AKTIF.length === 1 ? "md:w-1/2 md:shrink-0" : ""}`} />
+              <div className="flex flex-1 flex-col p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand/20 text-2xl">{t.director.emoji}</span>
+                  <div>
+                    <h2 className="text-lg font-bold leading-tight">{t.name}</h2>
+                    <div className="text-xs text-mute">Dipimpin {t.director.name}</div>
+                  </div>
                 </div>
-                <p className="mt-1 text-sm text-mute">{t.tagline}</p>
+                <p className="mt-3 line-clamp-3 text-sm text-mute">{t.tagline}</p>
+                <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm">
+                  <span className="text-mute">🤖 {nAgen} agen · {t.steps.length} tahap</span>
+                  <span className="font-semibold text-violet-300 group-hover:text-white">Lihat detail →</span>
+                </div>
               </div>
-            </div>
-            <div className="mt-4 text-sm"><span className="text-lg">{t.director.emoji}</span> <b>{t.director.name}</b> <span className="text-mute">· Direktur, {t.director.role}</span></div>
-            <div className="mt-3"><TeamFlow team={t} /></div>
-            <div className="mt-5 flex items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-mute">{t.steps.length} tahap · {t.forWho}</span>
-              <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary shrink-0">Mulai</Link>
-            </div>
-          </div>
-        ))}
+            </Link>
+          );
+        })}
       </div>
+
+      <TutorialVideo className="mx-auto mt-10 max-w-3xl" />
 
       <div className="card mt-10 grid gap-4 p-6 md:grid-cols-3">
         {[
-          ["1", "Pilih tim & tulis brief", "Di sini atau langsung di Claude: \"mulai tim Jualan di Shopee dari Axelon\"."],
+          ["1", "Pilih tim & tulis brief", "Di sini atau langsung di Claude: \"Citra, aku mau bikin ebook ...\"."],
           ["2", "Agen kerja per tahap", "Tiap tahap dikerjakan agen yang ahli. Hasilnya muncul di Claude dan tersimpan di papan proyek."],
           ["3", "Kamu tinggal setujui", "Bilang \"lanjut\" untuk tahap berikutnya atau \"revisi\" kalau ada yang kurang pas."],
         ].map(([n, a, b]) => (
