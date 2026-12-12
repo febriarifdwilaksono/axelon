@@ -2,8 +2,8 @@
 import crypto from "node:crypto";
 import { pool } from "./db";
 import { BASE_URL } from "./auth";
-import { PLANS, minMonths, type PlanId } from "./plans";
-import { tambah, PAKET_ISI } from "./koin";
+import { PLANS, AKTIF_PLANS, minMonths, type PlanId } from "./plans";
+import { PAKET_ISI } from "./koin";
 
 const VA = process.env.IPAYMU_VA || "";
 const KEY = process.env.IPAYMU_API_KEY || "";
@@ -32,7 +32,8 @@ export type Item = { kind: "koin"; amount: number } | { kind: "plan"; plan: Plan
 export function priceOf(it: Item) {
   if (it.kind === "koin") return PAKET_ISI.includes(it.amount) ? { amount: it.amount, label: `Isi ${it.amount.toLocaleString("id-ID")} koin`, item: String(it.amount) } : null;
   const p = PLANS[it.plan];
-  if (!p || p.price <= 0) return null;
+  // Hanya paket yang sedang dijual. Paket lama (Hemat/Pro) membuka semua tim tanpa minimal 3 bulan.
+  if (!p || p.price <= 0 || !AKTIF_PLANS.includes(p.id)) return null;
   const min = minMonths(p);
   const m = Math.round(Number(it.months ?? min));
   if (![1, 3, 6, 12].includes(m) || m < min) return null;
@@ -79,22 +80,37 @@ export async function settle(orderId: string, trxId?: string | number) {
   // Satu transaksi iPaymu hanya boleh melunasi satu pesanan (dijaga juga oleh unique index).
   const used = await pool.query(`select 1 from payment where provider='ipaymu' and provider_ref=$1 and status='paid' and id<>$2`, [String(trxId), p.id]);
   if (used.rowCount) return "mismatch";
-  let u;
+  // Tandai lunas dan berikan isinya dalam satu transaksi: tidak ada lunas tanpa isi, dan tidak ada isi dobel.
+  const c = await pool.connect();
   try {
-    u = await pool.query(`update payment set status='paid', paid_at=now(), provider_ref=$2 where id=$1 and status<>'paid'`, [p.id, String(trxId)]);
-  } catch {
-    return "mismatch";
-  }
-  if (!u.rowCount) return "paid"; // sudah diproses
-  if (p.kind === "koin") await tambah(p.user_id, Number(p.item), `Isi koin (${orderId})`, "ipaymu");
-  else {
-    const [planId, mStr] = p.item.split(":");
-    const months = Math.max(1, Number(mStr || 1));
-    await pool.query(
-      `update "user" set plan=$2, "planUntil" = greatest(coalesce(case when plan=$2 then "planUntil" end, now()), now()) + make_interval(days => $3::int), "updatedAt"=now() where id=$1`,
-      [p.user_id, planId, months * 30],
-    );
-    await pool.query(`insert into plan_log (user_id, plan, plan_until, changed_by) select id, plan, "planUntil", 'ipaymu:${orderId}' from "user" where id=$1`, [p.user_id]);
+    await c.query("begin");
+    const u = await c.query(`update payment set status='paid', paid_at=now(), provider_ref=$2 where id=$1 and status<>'paid'`, [p.id, String(trxId)]);
+    if (!u.rowCount) {
+      await c.query("rollback");
+      return "paid"; // sudah diproses
+    }
+    if (p.kind === "koin") {
+      const amt = Number(p.item);
+      const k = await c.query<{ koin: number }>(`update "user" set koin = koin + $2 where id=$1 returning koin`, [p.user_id, amt]);
+      if (!k.rowCount) throw new Error("user hilang");
+      await c.query(`insert into koin_log (user_id, amount, balance, reason, by_email) values ($1,$2,$3,$4,'ipaymu')`, [p.user_id, amt, k.rows[0].koin, `Isi koin (${orderId})`]);
+    } else {
+      const [planId, mStr] = p.item.split(":");
+      const months = Math.max(1, Number(mStr || 1));
+      await c.query(
+        `update "user" set plan=$2, "planUntil" = greatest(coalesce(case when plan=$2 then "planUntil" end, now()), now()) + make_interval(days => $3::int), "updatedAt"=now() where id=$1`,
+        [p.user_id, planId, months * 30],
+      );
+      await c.query(`insert into plan_log (user_id, plan, plan_until, changed_by) select id, plan, "planUntil", $2 from "user" where id=$1`, [p.user_id, `ipaymu:${orderId}`]);
+    }
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback").catch(() => undefined);
+    // Pelanggaran unique index (transaksi iPaymu sama dipakai dua pesanan) = tolak.
+    if ((e as { code?: string }).code === "23505") return "mismatch";
+    throw e;
+  } finally {
+    c.release();
   }
   return "paid";
 }

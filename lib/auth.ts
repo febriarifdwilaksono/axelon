@@ -6,6 +6,7 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { pool } from "./db";
 import { TEAMS } from "./teams";
+import { batasiSesi } from "./perangkat";
 
 export const BASE_URL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const MCP_RESOURCE = `${BASE_URL}/api/mcp`;
@@ -27,6 +28,14 @@ export const auth = betterAuth({
       : {},
   account: { accountLinking: { enabled: true } },
   databaseHooks: {
+    session: {
+      create: {
+        // Batas perangkat: login baru menendang login paling lama di luar batas (lib/perangkat.ts).
+        after: async (sess) => {
+          await batasiSesi(sess.userId).catch((e) => console.error("batasi-sesi", e));
+        },
+      },
+    },
     account: {
       create: {
         // Cegah pre-hijacking: kalau akun Google disambungkan ke akun email yang belum terverifikasi,
@@ -74,7 +83,13 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
   },
-  rateLimit: { enabled: true, window: 60, max: 100 },
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    // Cegah pabrik akun gratis: maksimal 5 pendaftaran per IP per jam.
+    customRules: { "/sign-up/email": { window: 3600, max: 5 } },
+  },
   // Plugin JWT punya route /token sendiri; dimatikan supaya tidak bentrok dengan OAuth.
   disabledPaths: ["/token"],
   plugins: [

@@ -4,6 +4,7 @@ import { ebookOpts, ebookFileName } from "@/lib/ebook-opts";
 import { buildEbookDocx } from "@/lib/ebook-docx";
 import { buildEbookEpub, buildEbookPdf } from "@/lib/ebook-formats";
 import { BASE_URL } from "@/lib/auth";
+import { batasCepat } from "@/lib/batas";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
@@ -11,6 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!user) return Response.redirect(`${BASE_URL}/masuk?next=/app/proyek/${encodeURIComponent(id)}`, 303);
   const p = await getProject(user.id, Number(id));
   if (!p) return new Response("Proyek tidak ditemukan", { status: 404 });
+  if (!batasCepat(`unduh:${user.id}`, 30, 600)) return new Response("Terlalu sering mengunduh. Tunggu beberapa menit lalu coba lagi.", { status: 429 });
   const url = new URL(req.url);
   const format = (url.searchParams.get("format") ?? "docx").toLowerCase();
   const dok = url.searchParams.get("dok");

@@ -36,3 +36,20 @@ export async function refundQuota(userId: string, kind: Kind) {
     [userId, todayWIB(), kind],
   );
 }
+
+// Kuota bersama semua akun (mis. total gambar gratis per hari), supaya bikin banyak akun gratis tidak menguras biaya.
+export async function takeGlobal(kind: string, limit: number) {
+  if (limit <= 0) return false;
+  const r = await pool.query(
+    `insert into usage_global (day, kind, count) values ($1, $2, 1)
+     on conflict (day, kind) do update set count = usage_global.count + 1
+     where usage_global.count < $3
+     returning count`,
+    [todayWIB(), kind, limit],
+  );
+  return (r.rowCount ?? 0) > 0;
+}
+
+export async function refundGlobal(kind: string) {
+  await pool.query(`update usage_global set count = greatest(count - 1, 0) where day = $1 and kind = $2`, [todayWIB(), kind]);
+}

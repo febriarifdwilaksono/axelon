@@ -5,6 +5,9 @@ import { z } from "zod";
 import { auth, BASE_URL, MCP_RESOURCE } from "@/lib/auth";
 import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
+import { konektorBoleh } from "@/lib/perangkat";
+import type { Plan } from "@/lib/plans";
+import { batasCepat } from "@/lib/batas";
 import { usedToday } from "@/lib/quota";
 import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
 import { RATIOS, generateImage, imageProvider, type Ratio } from "@/lib/image";
@@ -27,14 +30,19 @@ const EXTRA_TOOLS: Record<string, string[]> = {
 import { ebookOpts } from "@/lib/ebook-opts";
 import { buildEbookPdf, type LayoutReport } from "@/lib/ebook-pdf";
 
-export function buildServer(userId: string, platform?: string) {
+export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const team = platform ? getTeam(platform) : undefined;
-  const instructions = team
+  // Konektor platform berbayar untuk akun tanpa paket aktif: semua tool dikunci kecuali cek_akun,
+  // dan instruksi direktur (skill) tidak dikirim.
+  const timTerkunci = !!team && !team.free && !plan?.allAgents;
+  const instructions = timTerkunci
+    ? `Konektor ${team!.name} Axelon butuh paket aktif. Paket pengguna belum aktif atau sudah habis, jadi semua alat terkunci. Panggil cek_akun untuk melihat status, lalu ajak pengguna berlangganan atau perpanjang di ${BASE_URL}/harga. Hasil proyek lama tetap bisa dilihat dan diunduh di ${BASE_URL}/app/proyek.`
+    : team
     ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
     : "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
   const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions });
   if (team) {
-    const allowed = new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
+    const allowed = timTerkunci ? new Set(["cek_akun"]) : new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
     const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
     (server as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (name: unknown, ...rest: unknown[]) =>
       allowed.has(name as string) ? orig(name, ...rest) : undefined;
@@ -56,6 +64,7 @@ export function buildServer(userId: string, platform?: string) {
       const slug = team?.slug ?? pf ?? "";
       const t = getTeam(slug);
       if (!t) return text("Platform tidak ditemukan. Lihat daftar_tim.");
+      if (await terkunci(t.slug)) return text(`Skill platform ${t.name} khusus pelanggan berbayar dan paket pengguna belum aktif atau sudah habis. Ajak pengguna berlangganan di ${BASE_URL}/harga.`);
       if (lampiran) {
         const boleh = agentLampiran(t.slug, agentSlug(agen));
         const n = lampiran.trim().replace(/\.md$/, "");
@@ -264,6 +273,7 @@ export function buildServer(userId: string, platform?: string) {
     },
     async ({ proyek_id }) => {
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
       const budget = anggaranDariOutline(await getDoc(p.id, "outline/outline.md"));
       const hasil = (await chapters(p.id)).map((c) => cekBab(c.path, c.content, budget.get(c.path)));
@@ -318,6 +328,7 @@ export function buildServer(userId: string, platform?: string) {
       const p = await getProject(userId, proyek_id);
       if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
+      if (!batasCepat(`rakit:${userId}`, 20, 600)) return text("Terlalu sering merakit ebook. Tunggu beberapa menit lalu coba lagi.");
       const base = `${BASE_URL}/api/proyek/${p.id}/ebook`;
       if (dok) {
         if (!/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(dok)) return text("dok harus berupa file .md di final/ atau kursus/.");
@@ -441,6 +452,7 @@ export function buildServer(userId: string, platform?: string) {
       if (proyek_id) {
         const p = await getProject(userId, proyek_id);
         if (!p) return text("Proyek tidak ditemukan.");
+        if (await terkunci(p.team)) return text(`${LOCK_MSG} Hasil proyek: ${BASE_URL}/app/proyek/${p.id}`);
         const t = getTeam(p.team)!;
         if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
         const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
@@ -631,7 +643,17 @@ export function mcpRoute(resource: string, platform?: string) {
     async (request, claims) => {
       const userId = typeof claims.sub === "string" ? claims.sub : "";
       if (!userId) return Response.json({ error: "token tanpa pengguna" }, { status: 401 });
-      const handler = createMcpHandler(() => buildServer(userId, platform));
+      // Batas perangkat: token harus berasal dari login yang masih aktif. Kalau tidak, minta konektor login ulang.
+      if (!(await konektorBoleh(userId, (claims as { sid?: unknown }).sid))) {
+        const meta = `${BASE_URL}/.well-known/oauth-protected-resource${new URL(resource).pathname}`;
+        return Response.json(
+          { error: "invalid_token", error_description: "Login Axelon ini sudah keluar karena akun dipakai di perangkat lain. Sambungkan ulang konektor." },
+          { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", error_description="sesi berakhir", resource_metadata="${meta}"` } },
+        );
+      }
+      const u = await getUserById(userId);
+      if (!u) return Response.json({ error: "akun tidak ditemukan" }, { status: 401 });
+      const handler = createMcpHandler(() => buildServer(userId, platform, u.planInfo));
       return handler.fetch(request);
     },
     { resource },
