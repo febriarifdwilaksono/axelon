@@ -25,7 +25,7 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
 const EXTRA_TOOLS: Record<string, string[]> = {
   ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
-  tiktok: ["cek_tiktok", "buat_visual", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
+  tiktok: ["cek_tiktok", "buat_visual", "buat_suara", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
   "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
 };
 
@@ -243,7 +243,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!p) return text("Proyek tidak ditemukan.");
       const cp = cleanPath(path);
       if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
-      if (/^(media|video)\//.test(cp)) return text("Folder media/ dan video/ diisi oleh alat (buat_visual, rakit_video), bukan simpan_dokumen.");
+      if (/^(media|video|audio)\//.test(cp)) return text("Folder media/, video/, dan audio/ diisi oleh alat (buat_visual, rakit_video, buat_suara), bukan simpan_dokumen.");
       await saveDoc(p.id, cp, isi);
       return text(`Tersimpan: ${cp} (${isi.length.toLocaleString("id-ID")} karakter). Folder proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
@@ -265,7 +265,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         return text(ds.length ? ds.map((d) => `- ${d.path} (${d.size.toLocaleString("id-ID")} karakter)`).join("\n") : "Folder proyek masih kosong.");
       }
       const cp = cleanPath(path);
-      if (cp && /^(media|video)\/.+\.(jpg|mp4)$/.test(cp)) return text(`${cp} adalah file gambar/video. Lihat/unduh: ${BASE_URL}/api/proyek/${p.id}/dok?path=${encodeURIComponent(cp)}`);
+      if (cp && /^(media|video|audio)\/.+\.(jpg|mp4|mp3)$/.test(cp)) return text(`${cp} adalah file gambar/video/audio. Lihat/unduh: ${BASE_URL}/api/proyek/${p.id}/dok?path=${encodeURIComponent(cp)}`);
       const c = cp && cp !== "cover.jpg" ? await getDoc(p.id, cp) : null;
       return text(c ?? `Dokumen ${path} belum ada. Ikuti aturan: kalau input wajib belum ada, kembalikan ke direktur / tanya pengguna, jangan mengarang.`);
     },

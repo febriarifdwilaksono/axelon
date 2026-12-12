@@ -68,10 +68,10 @@ const MAP: Record<string, Record<string, { lib: string[]; tools: string[] }>> = 
     strategi: L([M+"content-strategy", AG+"tiktok-strategist", "vyral/ide-konten", EC+"tiktok-shop-content-strategy", BR+"target-audience"], []),
     ide: L(["vyral/ide-konten", "vyral/ide-konten-ref", M+"content-strategy", "cerita/film-pendek-vertikal", BI], ["markitdown"]),
     kalender: L(["vyral/ide-konten", M+"content-strategy", M+"social"], ["n8n"]),
-    naskah: L(["vyral/tiktok-content", "vyral/tiktok-content-ref", "vyral/hooks", "vyral/hooks-ref", VD+"viral-hooks", VD+"short-form-video", BI, BM], ["whispercpp"]),
-    caption: L(["vyral/captions-and-ctas", "vyral/captions-and-ctas-ref", "kostja/tiktok-captions", BI, BM], ["languagetool"]),
+    naskah: L(["ytmotion/judul-naskah", "ytmotion/suara", "vyral/tiktok-content", "vyral/tiktok-content-ref", "vyral/hooks", "vyral/hooks-ref", VD+"viral-hooks", VD+"short-form-video", BI, BM], ["whispercpp"]),
+    caption: L(["ytmotion/judul-naskah", "vyral/captions-and-ctas", "vyral/captions-and-ctas-ref", "kostja/tiktok-captions", BI, BM], ["languagetool"]),
     cover: L(["kostja/visual-content", "anthropic/canvas-design", AG+"image-prompt-engineer", M+"image", YT+"yt-thumbnail-brief"], ["penpot","rembg","comfy"]),
-    video: L(["kostja/video", VD+"short-form-video", VD+"caption-animation", AG+"short-video-editing-coach", "drama/storyboard-shot", "drama/video-prompt", AD+"tiktok-creative-specs"], ["kdenlive","lossless","whispercpp","whisperx","mpt","ccut"]),
+    video: L(["ytmotion/suara", "ytmotion/caption-video", "kostja/video", VD+"short-form-video", VD+"caption-animation", AG+"short-video-editing-coach", "drama/storyboard-shot", "drama/video-prompt", AD+"tiktok-creative-specs"], ["kdenlive","lossless","whispercpp","whisperx","mpt","ccut"]),
     paket: L(["vyral/short-form", "vyral/short-form-ref", "vyral/captions-and-ctas", EC+"tiktok-shop-content-strategy"], ["n8n","ytdlp"]),
   },
   "landing-page": { riset: L([...R.riset.lib, KW+"competitive-brief"], R.riset.tools), struktur: L([M+"cro", EC+"ecommerce-landing-page", M+"product-marketing"], ["excal"]), copy: L([BI, BM, "bahasa/bahasa-website", M+"copywriting"], ["languagetool"]), visual: L([M+"image", AG+"image-prompt-engineer", "anthropic/canvas-design"], ["comfy","rembg","penpot"]), kode: L(["anthropic/frontend-design", M+"cro"], ["grapes","hyperui"]), uji: L([M+"cro", AD+"benchmarks"], ["umami","feclist"]) },
@@ -84,7 +84,7 @@ const FOLDER: Record<string, Record<string, string>> = {
   tiktok: { direktur: "00-direktur-satya", arya: "01-arya-riset-referensi-tren", sinta: "02-sinta-strategi-kalender-evaluasi", intan: "03-intan-bank-ide-aset", bagas: "04-bagas-naskah-hook", putri: "05-putri-caption-hashtag-bio", reza: "06-reza-cover-visual", rendra: "07-rendra-produksi-video" },
   ebook: { direktur: "00-direktur-citra", nara: "01-nara-riset-pembaca", galih: "02-galih-outline-wawancara", hana: "03-hana-penulis-naskah", rizal: "04-rizal-editor-cek-fakta", kanaya: "05-kanaya-cover-listing", dewa: "06-dewa-produksi-qc" },
 };
-const VERSI: Record<string, { v: string; tgl: string }> = { ebook: { v: "1.4.0", tgl: "2026-12-12" }, tiktok: { v: "1.0.0", tgl: "2026-12-12" } };
+const VERSI: Record<string, { v: string; tgl: string }> = { ebook: { v: "1.4.0", tgl: "2026-12-12" }, tiktok: { v: "1.1.0", tgl: "2026-12-13" } };
 const out = (dir: string, slug: string, who: string) => {
   const f = FOLDER[slug]?.[who];
   if (!f) return `${dir}/${who}.md`;

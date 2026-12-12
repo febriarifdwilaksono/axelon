@@ -28,6 +28,7 @@ File lampiran ada di `_lib/`, disalin apa adanya dengan header sumber dan lisens
 | `_lib/cerita/` | https://github.com/jtydhr88/screenwriting-skills (premis, adegan, dialog, bio karakter), https://github.com/bangtutorial/bang-film (film pendek vertikal, bahasa Indonesia) | MIT (LICENSE-<repo>) |
 | `_lib/drama/` | https://github.com/zenstory-ai/drama-skills (storyboard shot & prompt video AI; sebagian berbahasa Mandarin) | MIT (LICENSE-drama-skills) |
 | `_lib/vyral/` | https://github.com/vyralcontent/content-skills (hook, naskah TikTok, ide & pilar, caption/CTA/komentar pin; file `-ref` = references/) | MIT |
+| `_lib/ytmotion/` | Aplikasi YT-Motion milik owner (resep judul, naskah lisan, suara narator & lafal, caption per kata) | milik owner |
 | `_lib/kostja/` | https://github.com/kostja94/marketing-skills (tiktok-captions, video, visual-content) | MIT |
 | `_lib/agency/` | https://github.com/msitarzewski/agency-agents (video, TikTok, YouTube, prompt gambar, visual storytelling) | MIT |
 
