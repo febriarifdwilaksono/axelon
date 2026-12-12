@@ -37,6 +37,9 @@ export const auth = betterAuth({
           if (u.rows[0]?.emailVerified) return;
           await pool.query(`delete from account where "userId"=$1 and "providerId"='credential'`, [acc.userId]);
           await pool.query(`delete from session where "userId"=$1`, [acc.userId]);
+          // Token konektor Claude (MCP OAuth) yang mungkin dibuat pendaftar sebelumnya juga dicabut.
+          for (const t of ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"])
+            await pool.query(`delete from "${t}" where "userId"=$1`, [acc.userId]).catch(() => undefined);
           await pool.query(`update "user" set "emailVerified"=true, "updatedAt"=now() where id=$1`, [acc.userId]);
         },
       },
