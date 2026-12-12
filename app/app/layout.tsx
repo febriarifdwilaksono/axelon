@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AKTIF_PLANS } from "@/lib/plans";
 import { requireUser, userPlan } from "@/lib/session";
 import { saldo } from "@/lib/koin";
 import { getProfil } from "@/lib/profil";
@@ -42,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="space-y-2 px-1">
       <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs">
         <span>Paket <b>{plan.name}</b></span>
-        {plan.id !== "pro" && <Link href="/harga" className="font-semibold text-violet-300 hover:text-white">Upgrade</Link>}
+        {AKTIF_PLANS.some((x) => x !== "gratis" && !(plan.ids ?? []).includes(x)) && <Link href="/harga" className="font-semibold text-violet-300 hover:text-white">Upgrade</Link>}
       </div>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 text-xs">

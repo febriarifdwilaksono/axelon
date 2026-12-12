@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const ERR: Record<string, string> = {
   isi: "Judul dan brief wajib diisi.",
-  paket: "Tim ini khusus paket Hemat atau Pro.",
+  paket: "Tim ini butuh langganan platformnya. Lihat harga per platform.",
   batas: "Proyek aktif sudah mencapai batas paket. Selesaikan atau hapus proyek lama dulu.",
   tim: "Pilih tim dulu.",
 };

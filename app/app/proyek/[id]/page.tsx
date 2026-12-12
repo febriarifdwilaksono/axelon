@@ -28,7 +28,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   const adaCover = docs.some((d) => d.path === "cover.jpg");
   const prompt = done ? `Tampilkan hasil proyek Axelon #${p.id}` : `Lanjutkan proyek Axelon #${p.id}`;
   const claudeUrl = `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
-  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent(`@Axelon ${t.slug === "tiktok" ? "TikTok" : "Ebook"} ` + prompt)}`;
+  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent(`@Axelon ` + prompt)}`;
   const tiktok = t.slug === "tiktok";
   const media = docs.filter((d) => /^media\/[a-z0-9-]+\.jpg$/.test(d.path));
   const videos = docs.filter((d) => /^(video|media)\/[\w-]+\.mp4$/.test(d.path));

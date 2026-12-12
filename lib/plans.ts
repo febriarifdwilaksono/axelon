@@ -1,5 +1,6 @@
 // Semua angka paket dan kuota ada di sini supaya gampang diubah.
-export type PlanId = "gratis" | "hemat" | "pro" | "ebook" | "tiktok";
+// Paket lama Hemat & Pro dihapus (owner 2026-12-13): pelanggan membeli platform satu per satu dan boleh lebih dari satu.
+export type PlanId = "gratis" | "ebook" | "tiktok";
 
 export type Plan = {
   id: PlanId;
@@ -30,22 +31,6 @@ export const PLANS: Record<PlanId, Plan> = {
       "2 gambar AI per hari",
       "Hubungkan 1 toko Shopee",
       "Semua alat gambar di browser tanpa batas",
-    ],
-  },
-  hemat: {
-    id: "hemat",
-    name: "Hemat",
-    price: 25000,
-    tagline: "Buat UMKM yang mulai rutin bikin konten.",
-    imagePerDay: 5,
-    allAgents: true,
-    shopeeShops: 3,
-    features: [
-      "Semua fitur Gratis",
-      "Semua 6 karyawan AI (+ iklan, kalender konten, naskah video)",
-      "5 gambar AI per hari",
-      "Hubungkan 3 toko Shopee",
-      "Karyawan baru tiap ada rilis",
     ],
   },
   ebook: {
@@ -84,21 +69,6 @@ export const PLANS: Record<PlanId, Plan> = {
       "10 gambar AI per hari, minimal 3 bulan dibayar di muka",
     ],
   },
-  pro: {
-    id: "pro",
-    name: "Pro",
-    price: 50000,
-    tagline: "Buat yang jualan tiap hari dan butuh banyak konten.",
-    imagePerDay: 15,
-    allAgents: true,
-    shopeeShops: 10,
-    features: [
-      "Semua fitur Hemat",
-      "15 gambar AI per hari",
-      "Hubungkan 10 toko Shopee",
-      "Prioritas fitur baru (video AI menyusul)",
-    ],
-  },
 };
 
 export function planOf(id: string | null | undefined, until?: Date | string | null): Plan {
@@ -127,7 +97,8 @@ export function rupiah(n: number) {
 // Harga yang ditampilkan untuk satu platform (paket bernama sama dengan slug, kalau ada).
 export function teamPrice(slug: string, free: boolean) {
   if (free) return { teks: "Gratis", sub: "" };
-  const p = PLANS[slug as PlanId] ?? PLANS.hemat;
+  const p = PLANS[slug as PlanId];
+  if (!p) return { teks: "Segera hadir", sub: "" };
   const m = minMonths(p);
   return { teks: `${rupiah(p.price)}/bulan`, sub: m > 1 ? `min. ${m} bulan` : "" };
 }

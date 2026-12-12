@@ -14,9 +14,7 @@ export function AdminPlan({ userId, plan, until }: { userId: string; plan: strin
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select value={p} onChange={(e) => setP(e.target.value)} className="input w-auto py-1.5">
-        <option value="gratis">Gratis</option>
-        <option value="hemat">Hemat</option>
-        <option value="pro">Pro</option>
+        <option value="gratis">Gratis (cabut semua)</option>
         <option value="ebook">Ebook &amp; Modul</option>
         <option value="tiktok">Konten TikTok</option>
       </select>

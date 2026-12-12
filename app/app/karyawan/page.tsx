@@ -73,7 +73,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
               <div className="mt-3 truncate rounded-lg bg-ink px-3 py-1.5 text-[11px] text-lime" title="URL konektor MCP khusus platform ini">🔌 {platformResource(t.slug)}</div>
               <div className="mt-auto pt-4">
                 {locked ? (
-                  <Link href="/harga" className="btn-primary w-full py-2 text-sm">🔒 Buka dengan paket Hemat</Link>
+                  <Link href="/harga" className="btn-primary w-full py-2 text-sm">🔒 Buka dengan paket platform</Link>
                 ) : (
                   <div className="flex gap-2">
                     <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary flex-1 py-2 text-sm">Mulai proyek</Link>

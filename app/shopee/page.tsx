@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { BASE_URL } from "@/lib/auth";
-import { PLANS, rupiah } from "@/lib/plans";
 
 export const metadata = {
   title: "Axelon untuk Shopee",
@@ -39,7 +38,7 @@ export default function ShopeeLanding() {
             </a>
             <a href={app("/masuk?next=/app/shopee")} className="btn-ghost px-6 py-3 text-base">Sudah punya akun</a>
           </div>
-          <p className="mt-4 text-xs text-mute">Paket Gratis bisa 1 toko. {PLANS.hemat.name} {rupiah(PLANS.hemat.price)}/bln 3 toko, {PLANS.pro.name} {rupiah(PLANS.pro.price)}/bln 10 toko.</p>
+          <p className="mt-4 text-xs text-mute">Bisa menghubungkan 1 toko Shopee.</p>
         </div>
       </section>
 
