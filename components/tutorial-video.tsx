@@ -1,7 +1,7 @@
 export function TutorialVideo({ className = "" }: { className?: string }) {
   return (
     <div className={`card overflow-hidden ${className}`}>
-      <video controls preload="none" playsInline poster="/video/tutorial-ebook.jpg" className="aspect-video w-full bg-black">
+      <video controls preload="metadata" playsInline poster="/video/tutorial-ebook.jpg" className="aspect-video w-full bg-black">
         <source src="/video/tutorial-ebook.mp4" type="video/mp4" />
       </video>
       <div className="p-4 text-sm">
