@@ -1,3 +1,4 @@
+import { FolderTree } from "@/components/folder-tree";
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -116,17 +117,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
             )}
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
-            <ul className="space-y-1 text-sm">
-              {docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video|audio)\//.test(d.path)).map((d) => (
-                <li key={d.path}>
-                  <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(d.path)}`} target="_blank" className="text-mute hover:text-white">📄 {d.path}</a>
-                  <span className="ml-2 text-xs text-mute/60">{Math.round(d.size / 100) / 10}k</span>
-                  {/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(d.path) && !/listing|laporan|gaya/.test(d.path) && (
-                    <a href={`/api/proyek/${p.id}/ebook?format=pdf&dok=${encodeURIComponent(d.path)}`} className="ml-2 text-xs text-lime hover:underline">PDF</a>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <FolderTree id={p.id} docs={docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video|audio)\//.test(d.path))} />
             {adaCover && <img src={`/api/proyek/${p.id}/dok?path=cover.jpg`} alt="Cover" className="w-36 rounded-lg" />}
           </div>
           {cek.length > 0 && (
