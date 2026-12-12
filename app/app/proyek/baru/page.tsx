@@ -1,5 +1,6 @@
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
+import { TutorialVideo } from "@/components/tutorial-video";
 import { requireUser, userPlan } from "@/lib/session";
 import { AKTIF, TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
@@ -54,6 +55,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
       <h1 className="mt-3 text-2xl font-bold">{team.emoji} {team.name}</h1>
       <p className="mt-1 text-sm text-mute">{team.tagline}</p>
       <div className="mt-4"><TeamFlow team={team} /></div>
+      {team.slug === "ebook" && <TutorialVideo className="mt-5" />}
       {sp.err && <div className="card mt-5 border-red-400/40 p-3 text-sm text-red-300">{ERR[sp.err] ?? "Terjadi kesalahan."}</div>}
       <form action="/api/proyek" method="post" className="card mt-6 space-y-4 p-6">
         <input type="hidden" name="tim" value={team.slug} />

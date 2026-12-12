@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
 import { PlatformCover } from "@/components/platform-cover";
+import { TutorialVideo } from "@/components/tutorial-video";
 
 export const metadata = {
   title: "Platform AI",
@@ -19,6 +20,8 @@ export default function TimPage() {
         Pilih pekerjaannya, tulis brief sekali. Agen-agen Axelon mengerjakan tahap demi tahap di Claude kamu, dan kamu cukup bilang
         &quot;lanjut&quot; atau &quot;revisi&quot; di tiap tahap. Semua hasil tersimpan rapi di papan proyek.
       </p>
+
+      <TutorialVideo className="mt-8 max-w-3xl" />
 
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {TEAMS_AKTIF.map((t) => (
