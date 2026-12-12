@@ -155,6 +155,7 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
     faq: [
       ["Harus tampil di kamera?", "Tidak. Tim bisa menyusun format faceless: close-up produk, tangan, layar HP, atau teks dengan B-roll. Kamu pilih di awal."],
       ["Apakah Axelon memposting ke akun TikTok-ku?", "Tidak. Axelon tidak login ke akunmu. Hasilnya berupa paket unggah (video, cover, caption, checklist, jadwal) dan kamu yang posting."],
+      ["Berapa harga suara AI-nya?", "Pilih sendiri: suara Premium (6 suara paling natural) 100 koin per 100 huruf naskah, suara Standar (8 suara) 30 koin per 100 huruf. Video 30 detik (± 400 huruf) sekitar 400 koin (Rp400) untuk Premium atau 120 koin (Rp120) untuk Standar. Rekam suara sendiri atau tanpa suara gratis. Biaya selalu ditunjukkan dulu sebelum dibuat."],
       ["Videonya pakai musik?", "Video sudah berisi voice over (suara AI pilihanmu atau rekamanmu sendiri), tapi tanpa musik supaya aman hak cipta. Saat upload kamu tambahkan musik dari Commercial Music Library TikTok dengan volume kecil."],
       ["Gambar dan video AI gratis?", "Gambar AI memakai kuota harian paketmu. Kalau habis, memakai koin dan selalu dikonfirmasi dulu sebelum dibuat. Kamu juga bisa pakai foto atau video milikmu sendiri, gratis."],
       ["Klaim produknya aman?", "Direktur menulis daftar klaim yang boleh dan dilarang di awal. Nomor izin seperti BPOM tidak dikarang, ditandai untuk kamu isi. Semua naskah, caption, dan cover dicek otomatis terhadap daftar itu."],
