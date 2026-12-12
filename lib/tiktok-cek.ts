@@ -1,5 +1,6 @@
 // Cek otomatis hasil agen TikTok (dipakai alat cek_tiktok). Angka dari lib/standar-tiktok.ts.
-import { TT } from "./standar-tiktok";
+import { PENUTUP_DILARANG, TT, UMPAN_KLIK } from "./standar-tiktok";
+import { pecahKalimat, sukuKata } from "./tiktok-suara";
 
 export type Temuan = { level: "MASALAH" | "PERINGATAN"; pesan: string };
 export type HasilCek = { judul: string; temuan: Temuan[]; info: string[] };
@@ -25,6 +26,20 @@ export function dilarangDari(klaim: string | null): string[] {
     if (aktif && /^[-*•]\s+/.test(l)) out.push(l.replace(/^[-*•]\s+/, "").split(/[(:—–]/)[0]);
   }
   return out.map((x) => x.replace(/["“”']/g, "").trim().toLowerCase()).filter((x) => x.length >= 3 && x.length <= 40);
+}
+
+function cekJudul(judul: string | null, lokasi: string): Temuan[] {
+  if (!judul) return [M(`${lokasi}: baris 'JUDUL:' tidak ada (judul dibuat sebelum naskah).`)];
+  const out: Temuan[] = [];
+  const j = judul.split("\n")[0].trim();
+  if (j.length < TT.judulMin || j.length > TT.judulMaks) out.push(M(`${lokasi}: judul ${j.length} huruf (harus ${TT.judulMin}-${TT.judulMaks}).`));
+  if (/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u.test(j)) out.push(M(`${lokasi}: judul memuat emoji.`));
+  if (/[<>{}]/.test(j)) out.push(M(`${lokasi}: judul memuat < > { }.`));
+  const huruf = j.replace(/[^\p{L}]/gu, "");
+  if (huruf.length >= 6 && huruf === huruf.toUpperCase()) out.push(M(`${lokasi}: judul HURUF BESAR SEMUA.`));
+  const umpan = UMPAN_KLIK.filter((u) => j.toLowerCase().includes(u));
+  if (umpan.length) out.push(M(`${lokasi}: kata umpan klik di judul: ${umpan.join(", ")}.`));
+  return out;
 }
 
 function cekKlaim(teks: string, dilarang: string[], lokasi: string): Temuan[] {
@@ -113,6 +128,7 @@ export function cekNaskah(md: string | null, dilarang: string[], kode: string): 
   if (hooks.length < 3) h.temuan.push(M(`Hook baru ${hooks.length}; wajib 3 baris 'HOOK A:', 'HOOK B:', 'HOOK C:'.`));
   for (const x of hooks) if (kata(x[2]) > TT.hookMaksKata) h.temuan.push(M(`HOOK ${x[1]}: ${kata(x[2])} kata (maks ${TT.hookMaksKata}).`));
   if (!/^\s*\**REKOMENDASI\**\s*:/im.test(md)) h.temuan.push(W("Belum ada baris 'REKOMENDASI: A/B/C'."));
+  h.temuan.push(...cekJudul(field(md, "JUDUL"), "Naskah"));
   const durasi = Number(md.match(/DURASI\s*:\s*(\d+)/i)?.[1] ?? 0);
   if (!durasi) h.temuan.push(M("Tulis 'DURASI: <detik>' (target durasi)."));
   const ctas = md.match(/^\s*[-*]?\s*\**CTA\**\s*:/gim) ?? [];
@@ -123,7 +139,8 @@ export function cekNaskah(md: string | null, dilarang: string[], kode: string): 
     const iD = kol(t.header, "detik"), iV = kol(t.header, "voice", "vo", "ucapan", "narasi"), iS = kol(t.header, "teks layar", "teks", "on-screen");
     if (iV < 0) h.temuan.push(M("Kolom Voice over tidak ada."));
     if (iS < 0) h.temuan.push(M("Kolom Teks layar tidak ada."));
-    let akhir = 0, mulaiPertama = -1, vo = 0;
+    let akhir = 0, mulaiPertama = -1, vo = 0, suku = 0;
+    const voTeks: string[] = [];
     t.rows.forEach((r, i) => {
       const m = (r[iD] ?? "").match(/(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)/);
       if (!m) { h.temuan.push(M(`Adegan ${i + 1}: kolom Detik harus rentang, mis. 0-3.`)); return; }
@@ -132,11 +149,22 @@ export function cekNaskah(md: string | null, dilarang: string[], kode: string): 
       if (a < akhir - 0.01) h.temuan.push(W(`Adegan ${i + 1}: rentang ${a}-${b} tumpang tindih dengan adegan sebelumnya.`));
       akhir = Math.max(akhir, b);
       if (iS >= 0 && kata(r[iS] ?? "") > TT.teksLayarMaksKata) h.temuan.push(M(`Adegan ${i + 1}: teks layar ${kata(r[iS])} kata (maks ${TT.teksLayarMaksKata}).`));
-      if (iV >= 0) vo += kata(r[iV] ?? "");
+      if (iV >= 0) { vo += kata(r[iV] ?? ""); suku += (r[iV] ?? "").split(/\s+/).filter(Boolean).reduce((a, w) => a + sukuKata(w), 0); if ((r[iV] ?? "").trim()) voTeks.push(r[iV]); }
     });
     if (mulaiPertama > 0) h.temuan.push(M("Adegan pertama harus mulai di detik 0."));
     if (iS >= 0 && t.rows[0] && !(t.rows[0][iS] ?? "").trim()) h.temuan.push(M("Adegan pertama (0-3 detik) wajib punya teks layar berisi hook/kata kunci."));
-    const perkiraan = vo / TT.kataPerDetik;
+    const perkiraan = suku ? suku / TT.sukuKataPerDetik : vo / TT.kataPerDetik;
+    // Resep YT-Motion: kalimat lisan pendek, hook tanpa sapaan, penutup tanpa like/subscribe, "!" maks 2.
+    const kal = voTeks.flatMap(pecahKalimat);
+    for (const [i, x] of kal.entries()) if (kata(x) > TT.kalimatMaksKata) h.temuan.push(W(`VO kalimat ${i + 1}: ${kata(x)} kata (maks ${TT.kalimatMaksKata}); pecah jadi dua supaya enak diucapkan.`));
+    const semua = voTeks.join(" ");
+    if ((semua.match(/!/g) ?? []).length > 2) h.temuan.push(W(`Tanda seru di VO ${(semua.match(/!/g) ?? []).length} kali (maks 2).`));
+    if (/\(|\)|[\u{1F000}-\u{1FFFF}]/u.test(semua)) h.temuan.push(W("VO memuat kurung atau emoji; suara AI akan membacanya aneh."));
+    if (kal[0] && /^(halo|hai|hi|assalamu|selamat (pagi|siang|sore|malam)|guys|teman-teman)/i.test(kal[0])) h.temuan.push(M("Kalimat pertama VO dibuka sapaan; hook harus langsung ke hal paling menarik."));
+    const lower = ` ${semua.toLowerCase()} `;
+    const pantang = PENUTUP_DILARANG.filter((x) => new RegExp(`(?<![\\p{L}])${x}(?![\\p{L}])`, "u").test(lower));
+    if (pantang.length) h.temuan.push(M(`VO memuat ajakan/penutup terlarang: ${pantang.join(", ")}. Ganti dengan ajakan komentar yang bisa dijawab satu kata/angka/pilihan.`));
+    if (kal.length) h.info.push(`VO ${kal.length} kalimat, ${suku} suku kata.`);
     h.info.push(`Tabel ${t.rows.length} adegan, berakhir di detik ${akhir}; voice over ${vo} kata ≈ ${Math.round(perkiraan)} detik.`);
     if (durasi && Math.abs(akhir - durasi) > Math.max(2, durasi * 0.1)) h.temuan.push(M(`Adegan berakhir di detik ${akhir}, tidak sesuai DURASI ${durasi}.`));
     if (durasi && vo && perkiraan > durasi * 1.15) h.temuan.push(M(`Voice over terlalu panjang: ${vo} kata ≈ ${Math.round(perkiraan)} detik untuk durasi ${durasi} detik (maks ±${Math.round(durasi * TT.kataPerDetik)} kata).`));
@@ -176,9 +204,16 @@ export function cekCaption(md: string | null, bio: string | null, dilarang: stri
     if (total > TT.captionMaks) h.temuan.push(M(`Caption + hashtag ${total} karakter (maks ${TT.captionMaks}).`));
     if (baris1.length > TT.captionTerlihat) h.temuan.push(W(`Kalimat pertama ${baris1.length} karakter; yang terlihat sebelum "lainnya" ± ${TT.captionTerlihat}.`));
     if (/https?:\/\/|www\./i.test(cap)) h.temuan.push(M("Caption memuat tautan luar."));
+    const umpan = UMPAN_KLIK.filter((u) => cap.toLowerCase().includes(u));
+    if (umpan.length) h.temuan.push(W(`Caption memuat kata umpan klik: ${umpan.join(", ")}.`));
+    if (/suara ai/i.test(cap)) h.temuan.push(W("Caption menyebut 'suara AI'; label konten AI dipasang lewat pengaturan TikTok saat upload."));
   }
   const tags = tag.match(/#[\p{L}\p{N}_]+/gu) ?? [];
   if (tags.length < TT.hashtagMin || tags.length > TT.hashtagMaks) h.temuan.push(M(`Hashtag ${tags.length} (harus ${TT.hashtagMin}-${TT.hashtagMaks}).`));
+  const aneh = tags.filter((t) => t.length - 1 < 3 || t.length - 1 > 30 || /_/.test(t));
+  if (aneh.length) h.temuan.push(W(`Hashtag sebaiknya 3-30 huruf/angka tanpa garis bawah: ${aneh.join(" ")}.`));
+  const judulCap = field(md, "JUDUL");
+  if (!judulCap) h.temuan.push(W("Tambahkan baris 'JUDUL:' (sama dengan judul naskah) supaya caption & cover konsisten."));
   const kosong = tags.filter((t) => HASHTAG_KOSONG.includes(t.toLowerCase()));
   if (kosong.length) h.temuan.push(M(`Hashtag pengisi umum: ${kosong.join(" ")}. Ganti dengan topik spesifik.`));
   const dobel = tags.filter((t, i) => tags.map((x) => x.toLowerCase()).indexOf(t.toLowerCase()) !== i);

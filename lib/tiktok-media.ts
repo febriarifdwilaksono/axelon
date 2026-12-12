@@ -179,7 +179,7 @@ export async function renderVisual(base: Buffer, opt: { teks?: string; posisi?: 
 export type AdeganRender = { buf: Buffer; jenis: Jenis; durasi: number; teks?: string; posisi?: Posisi };
 
 /** Rakit adegan jadi MP4 (H.264 + AAC, 30 fps). Tanpa musik: suara dipilih pengguna saat upload. */
-export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?: { buf: Buffer; jenis: Jenis }, warna?: string) {
+export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?: { buf: Buffer; jenis: Jenis }, warna?: string, caption?: { teks: string; mulai: number; selesai: number }[]) {
   return giliran(async () => {
     const dir = await tmp();
     try {
@@ -211,15 +211,21 @@ export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?
           const gerak = GAMBAR.includes(a.jenis)
             ? `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},crop=${w}:${h}:x='(iw-${w})*${i % 2 ? `(1-t/${d})` : `t/${d}`}':y='(ih-${h})/2'`
             : `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},tpad=stop_mode=clone:stop_duration=${d},trim=duration=${d}`;
-          const t = a.teks?.trim() ? await filterTeks(dir, `${r.replace(":", "")}-${i}`, a.teks, r, { ukuran: r === "9:16" ? 62 : 54, posisi: a.posisi ?? "bawah", warna }) : { filter: "" };
+          const t = a.teks?.trim() ? await filterTeks(dir, `${r.replace(":", "")}-${i}`, a.teks, r, { ukuran: r === "9:16" ? 62 : 54, posisi: caption?.length ? "atas" : a.posisi ?? "bawah", warna }) : { filter: "" };
           chains.push(`[${i}:v]${gerak},setsar=1,fps=30,format=yuv420p${t.filter ? `,${t.filter}` : ""},setpts=PTS-STARTPTS[v${i}]`);
         }
-        chains.push(`${adegan.map((_, i) => `[v${i}]`).join("")}concat=n=${adegan.length}:v=1:a=0[vout]`);
+        // Caption per kata (maks 5 kata, satu potongan di layar), mengikuti waktu voice over.
+        const cap: string[] = [];
+        for (const [j, c] of (caption ?? []).entries()) {
+          const f = await filterTeks(dir, `${r.replace(":", "")}-c${j}`, c.teks, r, { ukuran: r === "9:16" ? 64 : 56, posisi: "bawah", kotak: false }, [c.mulai, c.selesai]);
+          if (f.filter) cap.push(f.filter);
+        }
+        chains.push(`${adegan.map((_, i) => `[v${i}]`).join("")}concat=n=${adegan.length}:v=1:a=0${cap.length ? `[vcat];[vcat]${cap.join(",")}` : ""}[vout]`);
         const out = path.join(dir, `out-${UKURAN[r].slug}.mp4`);
         args.push(
           "-filter_complex", chains.join(";"), "-map", "[vout]", "-map", `${adegan.length}:a`,
           "-t", total.toFixed(2), "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-maxrate", "5M", "-bufsize", "10M",
-          "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-movflags", "+faststart", "-threads", "2", out,
+          "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", audio ? "192k" : "128k", "-ar", audio ? "48000" : "44100", "-movflags", "+faststart", "-threads", "2", out,
         );
         await ffmpeg(args, 300_000);
         hasil.set(r, await fs.readFile(out));

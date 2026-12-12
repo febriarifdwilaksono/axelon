@@ -1,4 +1,4 @@
-// Alat MCP khusus platform Konten TikTok: cek_tiktok, buat_visual, rakit_video, status_video, buat_klip, paket_unggah, video_berikutnya.
+// Alat MCP khusus platform Konten TikTok: cek_tiktok, buat_visual, buat_suara, rakit_video, status_video, buat_klip, paket_unggah, video_berikutnya.
 import crypto from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import { generateImage, imageProvider, type Ratio } from "./image";
 import { HARGA, ambilGambar, kembalikanGambar, pakai, tambah } from "./koin";
 import { getProject, keTahap, type Project } from "./projects";
 import { cekCaption, cekCover, cekKalender, cekNaskah, dilarangDari, ringkas } from "./tiktok-cek";
+import { SUARA, buatVoiceOver, hargaPer100, koinSuara, mesinAktif, mesinTts, suaraTersedia, voDariNaskah, type HasilSuara, type NamaSuara } from "./tiktok-suara";
 import { UKURAN, ambilUrl, antrianRender, jenisFile, renderVideo, renderVisual, type AdeganRender, type Jenis, type Rasio } from "./tiktok-media";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -174,25 +175,79 @@ export function daftarkanToolTiktok(
   });
 
   server.registerTool(
+    "buat_suara",
+    {
+      title: "Buat voice over (suara AI)",
+      description: `Ubah voice over naskah (kolom 'Voice over' di konten/<KODE>/naskah.md, atau 'kalimat' yang diberikan) jadi suara narator bahasa Indonesia, disimpan sebagai audio/<KODE>-vo.mp3 + waktu caption per kata. Otomatis: kamus lafal (angka, Rp, %, singkatan, kata serapan), jeda per nada (hook, tanya, penutup), dan suara dirapikan (kompresor + loudness -16 LUFS). PENGGUNA YANG MEMILIH: tawarkan semua opsi suara (kelas premium = paling natural, standar = lebih murah; panggil konfirmasi=false untuk daftar suara yang aktif + biaya), atau rekam sendiri (rakit_video audio_url), atau tanpa VO. Biaya per 100 huruf: premium ${hargaPer100("premium")} koin, standar ${hargaPer100("standar")} koin; minta persetujuan dulu. Setelah jadi, rakit_video(suara=true) memakai suara ini + caption per kata.`,
+      inputSchema: z.object({
+        proyek_id: z.number().int(),
+        kode: z.string().optional().describe("Kode video, mis. TT01 (default: video aktif)"),
+        suara: z.enum(Object.keys(SUARA) as [NamaSuara, ...NamaSuara[]]).optional().describe("Nama suara pilihan pengguna"),
+        kalimat: z.array(z.string().min(1).max(300)).max(40).optional().describe("Kalimat VO berurutan; kosongkan untuk mengambil dari naskah"),
+        kamus: z.record(z.string(), z.string()).optional().describe("Koreksi ucapan khusus, mis. {\"Axelon\": \"akselon\"}; tersimpan di akun/kamus-lafal.md"),
+        konfirmasi: z.boolean().describe("false = hanya hitung biaya; true = buat (pengguna sudah setuju)"),
+      }),
+    },
+    async ({ proyek_id, kode, suara, kalimat, kamus, konfirmasi }) => {
+      const p = await proyek(proyek_id);
+      if ("error" in p) return text(p.error);
+      const aktif = suaraTersedia();
+      if (!aktif.length) return text("Suara AI belum diaktifkan admin. Pengguna bisa merekam VO sendiri lalu kirim tautannya ke rakit_video(audio_url=...), atau pakai teks-ke-suara TikTok saat upload.");
+      const k = (kode ?? (await kodeAktif(p.id))).toUpperCase();
+      if (!KODE.test(k)) return text("Kode video harus seperti TT01.");
+      const daftar = kalimat?.length ? kalimat.map((x) => x.trim()).filter(Boolean) : voDariNaskah((await getDoc(p.id, `konten/${k}/naskah.md`)) ?? "");
+      if (!daftar.length) return text(`Tidak ada kalimat VO. Isi kolom 'Voice over' di konten/${k}/naskah.md atau kirim 'kalimat'.`);
+      const panjang = daftar.join(" ").length;
+      if (panjang > 2500) return text(`Naskah VO ${panjang} huruf; maks 2.500 huruf (± 90 detik).`);
+      // Kamus lafal pengguna: baris 'tulisan = ucapan' di akun/kamus-lafal.md.
+      const kamusDoc = (await getDoc(p.id, "akun/kamus-lafal.md")) ?? "";
+      const kms: Record<string, string> = {};
+      for (const l of kamusDoc.split("\n")) { const m = l.match(/^\s*[-*]?\s*(.+?)\s*=\s*(.+?)\s*$/); if (m) kms[m[1]] = m[2]; }
+      if (kamus) {
+        Object.assign(kms, kamus);
+        await saveDoc(p.id, "akun/kamus-lafal.md", `# Kamus lafal (tulisan = ucapan)\n\n${Object.entries(kms).map(([a, b]) => `- ${a} = ${b}`).join("\n")}\n`);
+      }
+      if (suara && !mesinAktif(SUARA[suara].mesin)) return text(`Suara ${suara} belum aktif. Pilih salah satu: ${aktif.join(", ")}.`);
+      const nama = suara ?? aktif[0];
+      const mesin = SUARA[nama].mesin;
+      const biaya = koinSuara(panjang, mesin);
+      const opsi = aktif.map((x) => `- ${x}: ${SUARA[x].label}, ${koinSuara(panjang, SUARA[x].mesin).toLocaleString("id-ID")} koin`).join("\n");
+      if (!konfirmasi || !suara) return text(`Voice over ${k}: ${daftar.length} kalimat, ${panjang} huruf.\n\nPILIHAN SUARA (biarkan pengguna memilih):\n${opsi}\n- rekam sendiri: gratis, kirim tautan audio ke rakit_video(audio_url=...)\n- tanpa voice over: gratis, teks layar saja\n\nSetelah pengguna memilih & setuju biayanya, panggil lagi dengan suara=<nama> dan konfirmasi=true.\n\nKalimat:\n${daftar.map((x, i) => `${i + 1}. ${x}`).join("\n")}`);
+      if (!batasCepat(`suara:${userId}`, 10, 3600)) return text("Batas 10 voice over per jam tercapai.");
+      const sisa = await pakai(userId, biaya, `Voice over ${k}`);
+      if (sisa == null) return text(`Koin kurang (butuh ${biaya.toLocaleString("id-ID")} koin). Isi di ${BASE_URL}/app/koin.`);
+      let h: HasilSuara;
+      try { h = await buatVoiceOver(daftar, SUARA[nama].id, kms, mesinTts(mesin)); }
+      catch (e) { await tambah(userId, biaya, "Pengembalian: voice over gagal"); return { ...text(`Voice over gagal: ${(e as Error).message}. Koin dikembalikan.`), isError: true }; }
+      await saveDoc(p.id, `audio/${k}-vo.mp3`, h.mp3.toString("base64"));
+      await saveDoc(p.id, `audio/${k}-vo.json`, JSON.stringify({ suara: nama, durasi: h.durasi, kalimat: h.kalimat, caption: h.caption }));
+      await saveDoc(p.id, `konten/${k}/suara.md`, `# Voice over ${k}\n\n- Suara: ${SUARA[nama].label}\n- Durasi: ${h.durasi.toFixed(1)} detik, ${h.kalimat.length} kalimat\n\n| No | Nada | Detik | Kalimat | Diucapkan sebagai |\n|---|---|---|---|---|\n${h.kalimat.map((x, i) => `| ${i + 1} | ${x.nada} | ${x.mulai.toFixed(1)}-${x.selesai.toFixed(1)} | ${x.teks} | ${x.ucapan} |`).join("\n")}\n`);
+      return text(`Voice over tersimpan: audio/${k}-vo.mp3 (${h.durasi.toFixed(1)} detik). Dengar: ${unduh(p.id, `audio/${k}-vo.mp3`)}\nSisa koin ${sisa.toLocaleString("id-ID")}.\nWaktu tiap kalimat ada di konten/${k}/suara.md: samakan jumlah/durasi adegan dengan kalimat, lalu rakit_video(kode="${k}", suara=true, ...). Kalau ada kata yang salah ucap, panggil lagi dengan kamus {"tulisan": "ucapan"}.`);
+    },
+  );
+
+  server.registerTool(
     "rakit_video",
     {
       title: "Rakit video TikTok",
-      description: "Rakit adegan (gambar bergerak / klip) + teks terbakar di zona aman menjadi MP4 30 fps, tanpa musik (suara dipilih pengguna saat upload dari Commercial Music Library). Ekspor 9:16 (wajib), 4:5 dan 1:1 opsional. Hasil disimpan sebagai video/<KODE>-9x16.mp4 dst. Render berjalan di antrean; kalau belum selesai, cek dengan status_video.",
+      description: "Rakit adegan (gambar bergerak / klip) + teks terbakar di zona aman menjadi MP4 30 fps, dengan voice over (suara=true dari buat_suara, atau audio_url rekaman pengguna) + caption per kata; tanpa musik (musik dipilih pengguna saat upload dari Commercial Music Library). Ekspor 9:16 (wajib), 4:5 dan 1:1 opsional. Hasil disimpan sebagai video/<KODE>-9x16.mp4 dst. Render berjalan di antrean; kalau belum selesai, cek dengan status_video.",
       inputSchema: z.object({
         proyek_id: z.number().int(),
         kode: z.string().describe("Kode video, mis. TT01"),
         adegan: z.array(adeganSchema).min(1).max(20),
         rasio: z.array(z.enum(["9:16", "4:5", "1:1"])).optional().describe("Default ['9:16']"),
         audio_url: z.string().url().optional().describe("Tautan https rekaman voice over pengguna (mp3/m4a/wav, maks 20 MB)"),
+        suara: z.boolean().optional().describe("true = pakai voice over dari buat_suara (audio/<KODE>-vo.mp3) + caption per kata otomatis; durasi adegan disesuaikan dengan panjang suara"),
+        caption_kata: z.boolean().optional().describe("Caption per kata mengikuti suara (default true bila suara=true)"),
         warna: z.string().optional().describe("Warna kotak teks HEX brand"),
       }),
     },
-    async ({ proyek_id, kode, adegan, rasio, audio_url, warna }) => {
+    async ({ proyek_id, kode, adegan, rasio, audio_url, warna, suara, caption_kata }) => {
       const p = await proyek(proyek_id);
       if ("error" in p) return text(p.error);
       const k = kode.toUpperCase();
       if (!KODE.test(k)) return text("Kode video harus seperti TT01.");
-      const total = adegan.reduce((a, x) => a + x.durasi, 0);
+      let total = adegan.reduce((a, x) => a + x.durasi, 0);
       if (total > 90) return text(`Total durasi ${total} detik; maks 90 detik per video.`);
       const key = `${p.id}:${k}`;
       if (proses.has(key)) return text(`Video ${k} masih dirender. Cek dengan status_video(proyek_id=${p.id}, kode="${k}").`);
@@ -215,7 +270,20 @@ export function daftarkanToolTiktok(
         files.push({ buf, jenis, durasi: a.durasi, teks: a.teks, posisi: a.posisi });
       }
       let audio: { buf: Buffer; jenis: Jenis } | undefined;
-      if (audio_url) {
+      let caption: HasilSuara["caption"] | undefined;
+      if (suara) {
+        const vo = await getDoc(p.id, `audio/${k}-vo.mp3`);
+        const js = await getDoc(p.id, `audio/${k}-vo.json`);
+        if (!vo || !js) return text(`Belum ada voice over ${k}. Panggil buat_suara dulu.`);
+        audio = { buf: Buffer.from(vo, "base64"), jenis: "mp3" };
+        const info = JSON.parse(js) as { durasi: number; caption: HasilSuara["caption"] };
+        if (caption_kata !== false) caption = info.caption;
+        // Durasi adegan diskalakan supaya video pas dengan suara (+0,5 detik penutup).
+        const target = Math.min(90, info.durasi + 0.5);
+        const skala = target / total;
+        files.forEach((f) => { f.durasi = Math.max(0.8, f.durasi * skala); });
+        total = files.reduce((a, x) => a + x.durasi, 0);
+      } else if (audio_url) {
         const r = await ambilUrl(audio_url, 20 * 1048576, "audio");
         if ("error" in r) return text(`Audio: ${r.error}`);
         audio = r;
@@ -228,9 +296,9 @@ export function daftarkanToolTiktok(
       const job = (async () => {
         try {
           await pool.query(`update render_job set status='proses', updated_at=now() where id=$1`, [jobId]);
-          const out = await renderVideo(files, rs, audio, warna);
+          const out = await renderVideo(files, rs, audio, warna, caption);
           for (const [r, buf] of out) await saveDoc(p.id, `video/${k}-${UKURAN[r].slug}.mp4`, buf.toString("base64"));
-          await saveDoc(p.id, `konten/${k}/render.md`, `# Render ${k}\n\n- Tanggal: ${new Date().toISOString()}\n- Durasi: ${total} detik, ${files.length} adegan\n- Rasio: ${rs.join(", ")}\n- Voice over: ${audio ? "ada (dari pengguna)" : "tidak ada"}; musik: dipilih saat upload\n- Teks terbakar di zona aman TikTok\n\n| No | Detik | Sumber | Teks |\n|---|---|---|---|\n${adegan.map((a, i) => `| ${i + 1} | ${a.durasi} | ${a.gambar.startsWith("http") ? "tautan pengguna" : a.gambar} | ${a.teks ?? ""} |`).join("\n")}\n`);
+          await saveDoc(p.id, `konten/${k}/render.md`, `# Render ${k}\n\n- Tanggal: ${new Date().toISOString()}\n- Durasi: ${total.toFixed(1)} detik, ${files.length} adegan\n- Rasio: ${rs.join(", ")}\n- Voice over: ${suara ? "suara AI (buat_suara)" : audio ? "ada (dari pengguna)" : "tidak ada"}${caption ? ", caption per kata" : ""}; musik: dipilih saat upload\n- Teks terbakar di zona aman TikTok\n\n| No | Detik | Sumber | Teks |\n|---|---|---|---|\n${adegan.map((a, i) => `| ${i + 1} | ${files[i].durasi.toFixed(1)} | ${a.gambar.startsWith("http") ? "tautan pengguna" : a.gambar} | ${a.teks ?? ""} |`).join("\n")}\n`);
           await pool.query(`update render_job set status='selesai', pesan=$2, updated_at=now() where id=$1`, [jobId, rs.join(",")]);
         } catch (e) {
           await pool.query(`update render_job set status='gagal', pesan=$2, updated_at=now() where id=$1`, [jobId, (e as Error).message.slice(0, 500)]);
