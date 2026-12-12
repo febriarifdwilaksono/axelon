@@ -161,6 +161,17 @@ create table if not exists render_job (
   updated_at timestamptz not null default now()
 );
 create index if not exists render_job_proj_idx on render_job (project_id, kode, created_at desc);
+
+-- Kunci API suara AI milik pelanggan (Google TTS / ElevenLabs), terenkripsi aes-256-gcm (lib/tiktok-suara.ts).
+-- ujung = 4 karakter terakhir / nama akun layanan, hanya untuk ditampilkan.
+create table if not exists kunci_suara (
+  user_id text not null references "user"(id) on delete cascade,
+  penyedia text not null,
+  box text not null,
+  ujung text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (user_id, penyedia)
+);
 `;
 
 const url = process.env.DATABASE_URL;

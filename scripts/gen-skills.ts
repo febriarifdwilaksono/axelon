@@ -84,7 +84,7 @@ const FOLDER: Record<string, Record<string, string>> = {
   tiktok: { direktur: "00-direktur-satya", arya: "01-arya-riset-referensi-tren", sinta: "02-sinta-strategi-kalender-evaluasi", intan: "03-intan-bank-ide-aset", bagas: "04-bagas-naskah-hook", putri: "05-putri-caption-hashtag-bio", reza: "06-reza-cover-visual", rendra: "07-rendra-produksi-video" },
   ebook: { direktur: "00-direktur-citra", nara: "01-nara-riset-pembaca", galih: "02-galih-outline-wawancara", hana: "03-hana-penulis-naskah", rizal: "04-rizal-editor-cek-fakta", kanaya: "05-kanaya-cover-listing", dewa: "06-dewa-produksi-qc" },
 };
-const VERSI: Record<string, { v: string; tgl: string }> = { ebook: { v: "1.4.0", tgl: "2026-12-12" }, tiktok: { v: "1.0.0", tgl: "2026-12-12" } };
+const VERSI: Record<string, { v: string; tgl: string }> = { ebook: { v: "1.4.0", tgl: "2026-12-12" }, tiktok: { v: "1.1.0", tgl: "2026-12-13" } };
 const out = (dir: string, slug: string, who: string) => {
   const f = FOLDER[slug]?.[who];
   if (!f) return `${dir}/${who}.md`;

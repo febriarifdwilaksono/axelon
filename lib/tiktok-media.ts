@@ -179,7 +179,10 @@ export async function renderVisual(base: Buffer, opt: { teks?: string; posisi?: 
 export type AdeganRender = { buf: Buffer; jenis: Jenis; durasi: number; teks?: string; posisi?: Posisi };
 
 /** Rakit adegan jadi MP4 (H.264 + AAC, 30 fps). Tanpa musik: suara dipilih pengguna saat upload. */
-export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?: { buf: Buffer; jenis: Jenis }, warna?: string) {
+/** Caption per kata/potongan (dari suara AI): teks + waktu tampil, dibakar di bawah zona aman. */
+export type CaptionWaktu = { teks: string; mulai: number; akhir: number };
+
+export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?: { buf: Buffer; jenis: Jenis }, warna?: string, caption?: CaptionWaktu[]) {
   return giliran(async () => {
     const dir = await tmp();
     try {
@@ -214,7 +217,12 @@ export async function renderVideo(adegan: AdeganRender[], rasio: Rasio[], audio?
           const t = a.teks?.trim() ? await filterTeks(dir, `${r.replace(":", "")}-${i}`, a.teks, r, { ukuran: r === "9:16" ? 62 : 54, posisi: a.posisi ?? "bawah", warna }) : { filter: "" };
           chains.push(`[${i}:v]${gerak},setsar=1,fps=30,format=yuv420p${t.filter ? `,${t.filter}` : ""},setpts=PTS-STARTPTS[v${i}]`);
         }
-        chains.push(`${adegan.map((_, i) => `[v${i}]`).join("")}concat=n=${adegan.length}:v=1:a=0[vout]`);
+        const cap: string[] = [];
+        for (const [ci, c] of (caption ?? []).slice(0, 120).entries()) {
+          const f = await filterTeks(dir, `c${r.replace(":", "")}-${ci}`, c.teks, r, { ukuran: r === "9:16" ? 66 : 56, posisi: "bawah", kotak: false }, [c.mulai, c.akhir]);
+          if (f.filter) cap.push(f.filter);
+        }
+        chains.push(`${adegan.map((_, i) => `[v${i}]`).join("")}concat=n=${adegan.length}:v=1:a=0${cap.length ? `[vcat];[vcat]${cap.join(",")}` : ""}[vout]`);
         const out = path.join(dir, `out-${UKURAN[r].slug}.mp4`);
         args.push(
           "-filter_complex", chains.join(";"), "-map", "[vout]", "-map", `${adegan.length}:a`,
