@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { PLATFORM_INFO } from "@/lib/platform-info";
 import { PlatformCover } from "@/components/platform-cover";
-import { TutorialVideo } from "@/components/tutorial-video";
+import { TutorialVideo, YT_ID } from "@/components/tutorial-video";
+import { VideoPopupButton } from "@/components/video-popup";
 
 export function generateStaticParams() {
   return TEAMS_AKTIF.map((t) => ({ slug: t.slug }));
@@ -42,7 +43,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
             <p className="mt-4 text-lg text-mute">{info?.janji ?? t.tagline}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href={mulai} className="btn-primary px-6 py-3 text-base">Mulai bikin sekarang</Link>
-              <a href="#tutorial" className="btn-ghost px-6 py-3 text-base">▶ Tonton cara pakai</a>
+              {slug === "ebook" && <VideoPopupButton ytId={YT_ID} className="btn-ghost px-6 py-3 text-base" />}
             </div>
             <p className="mt-3 text-xs text-mute">Dipakai lewat Claude milikmu · semua hasil tersimpan di papan proyek</p>
           </div>

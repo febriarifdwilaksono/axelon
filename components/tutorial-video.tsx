@@ -1,5 +1,5 @@
 // Video tutorial dari YouTube (youtube-nocookie, dimuat saat diputar).
-const YT_ID = "ZOaE7lYTr20";
+export const YT_ID = "ZOaE7lYTr20";
 
 export function TutorialVideo({ className = "" }: { className?: string }) {
   return (
