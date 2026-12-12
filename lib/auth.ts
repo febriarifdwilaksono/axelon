@@ -33,14 +33,27 @@ export const auth = betterAuth({
         // hapus password lokal & sesi lama (bisa milik orang lain yang daftar duluan), lalu tandai email terverifikasi.
         after: async (acc) => {
           if (acc.providerId !== "google") return;
-          const u = await pool.query<{ emailVerified: boolean }>(`select "emailVerified" from "user" where id=$1`, [acc.userId]);
-          if (u.rows[0]?.emailVerified) return;
-          await pool.query(`delete from account where "userId"=$1 and "providerId"='credential'`, [acc.userId]);
-          await pool.query(`delete from session where "userId"=$1`, [acc.userId]);
-          // Token konektor Claude (MCP OAuth) yang mungkin dibuat pendaftar sebelumnya juga dicabut.
-          for (const t of ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"])
-            await pool.query(`delete from "${t}" where "userId"=$1`, [acc.userId]).catch(() => undefined);
-          await pool.query(`update "user" set "emailVerified"=true, "updatedAt"=now() where id=$1`, [acc.userId]);
+          const c = await pool.connect();
+          try {
+            await c.query("begin");
+            const u = await c.query<{ emailVerified: boolean }>(`select "emailVerified" from "user" where id=$1 for update`, [acc.userId]);
+            if (u.rows[0]?.emailVerified) {
+              await c.query("commit");
+              return;
+            }
+            await c.query(`delete from account where "userId"=$1 and "providerId"='credential'`, [acc.userId]);
+            await c.query(`delete from session where "userId"=$1`, [acc.userId]);
+            // Token konektor Claude (MCP OAuth) yang mungkin dibuat pendaftar sebelumnya juga dicabut.
+            for (const t of ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"]) await c.query(`delete from "${t}" where "userId"=$1`, [acc.userId]);
+            await c.query(`update "user" set "emailVerified"=true, "updatedAt"=now() where id=$1`, [acc.userId]);
+            await c.query("commit");
+          } catch (e) {
+            await c.query("rollback").catch(() => undefined);
+            console.error("google-link-hook", e);
+            throw e;
+          } finally {
+            c.release();
+          }
         },
       },
     },
