@@ -21,7 +21,7 @@ import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady,
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
-const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
+const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
 const EXTRA_TOOLS: Record<string, string[]> = {
   ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
   "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
@@ -182,6 +182,10 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
 
   // ---------------- Tim agen & proyek ----------------
   const teamOk = (free: boolean, all: boolean) => free || all;
+  const MODE_PATH = "docs/mode.md";
+  const otomatis = async (pid: number) => (await getDoc(pid, MODE_PATH))?.trim().startsWith("otomatis") ?? false;
+  const AUTO_NOTE =
+    "\n\nMODE OTOMATIS AKTIF (pengguna minta dikerjakan sampai selesai): perintah GERBANG / 'tunggu pengguna setuju' di atas TIDAK berlaku, KECUALI dua hal: (1) data identitas penulis belum dikonfirmasi pengguna (G0), dan (2) ada biaya koin (kuota gambar habis). Selain itu kerjakan tahap ini sampai tuntas, panggil simpan_hasil, lalu LANGSUNG panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang SAMA. Jangan menutup jawaban dengan pertanyaan 'lanjut?' dan jangan menunggu balasan. Cukup tulis ringkasan 1-2 kalimat per tahap yang selesai. Cover: kalau masih ada kuota gambar harian, langsung buat_cover tanpa bertanya. Kalau jawabanmu terpotong batas waktu, akhiri dengan: 'Ketik lanjut untuk meneruskan.'";
   const LOCK_MSG = `Paket berbayar pengguna sudah habis, jadi proyek ini tidak bisa dilanjutkan. Hasil yang sudah ada tetap bisa dilihat (lihat_proyek, baca_dokumen). Ajak pengguna perpanjang di ${BASE_URL}/harga.`;
   const terkunci = async (slug: string) => {
     const t = getTeam(slug);
@@ -382,9 +386,10 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         tim: z.enum(TEAMS_AKTIF.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
         judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
         brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
+        mode: z.enum(["bertahap", "otomatis"]).optional().describe("otomatis = pengguna minta dikerjakan sampai selesai tanpa ditanya tiap tahap (mis. 'kerjain sampai beres'). Default bertahap."),
       }),
     },
-    async ({ tim, judul, brief }) => {
+    async ({ tim, judul, brief, mode }) => {
       const u = await getUserById(userId);
       const t = getTeam(tim);
       if (!u || !t) return text("Tim tidak ditemukan.");
@@ -395,7 +400,8 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
       if (team && t.slug !== team.slug) return text(`Konektor ini khusus ${team.name}. Pakai tim="${team.slug}".`);
       const p = await createProject(userId, t.slug, judul, brief);
-      return text(`${stepBrief(p, t, await getProfil(userId))}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+      if (mode === "otomatis") await saveDoc(p.id, MODE_PATH, "otomatis");
+      return text(`${stepBrief(p, t, await getProfil(userId))}${mode === "otomatis" ? AUTO_NOTE : ""}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
   );
 
@@ -414,6 +420,8 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       await saveOutput(p, hasil);
       const t = getTeam(p.team)!;
       const last = p.step + 1 >= t.steps.length;
+      if (await otomatis(p.id))
+        return text(`Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). MODE OTOMATIS: ${last ? "panggil lanjut_tahap untuk menyelesaikan proyek, lalu beri ringkasan akhir + link file." : `langsung panggil lanjut_tahap sekarang dan kerjakan tahap "${t.steps[p.step + 1].title}" di jawaban ini juga, tanpa bertanya.`}`);
       return text(
         `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju.`,
       );
@@ -424,7 +432,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     "lanjut_tahap",
     {
       title: "Lanjut ke tahap berikutnya",
-      description: "Panggil HANYA setelah pengguna menyetujui hasil tahap sekarang. Mengembalikan instruksi tahap berikutnya.",
+      description: "Panggil setelah pengguna menyetujui hasil tahap sekarang (di mode otomatis: langsung setelah simpan_hasil). Mengembalikan instruksi tahap berikutnya.",
       inputSchema: z.object({ proyek_id: z.number().int() }),
     },
     async ({ proyek_id }) => {
@@ -436,7 +444,23 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       const done = await advance(p);
       if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
       const np = (await getProject(userId, proyek_id))!;
-      return text(stepBrief(np, t, await getProfil(userId)));
+      return text(stepBrief(np, t, await getProfil(userId)) + ((await otomatis(np.id)) ? AUTO_NOTE : ""));
+    },
+  );
+
+  server.registerTool(
+    "atur_mode",
+    {
+      title: "Atur mode kerja proyek",
+      description: "Ganti mode kerja proyek. Panggil dengan mode=otomatis kalau pengguna bilang 'kerjain sampai selesai/beres', 'jangan nanya terus', 'lanjut terus', dsb. Mode bertahap = minta persetujuan tiap tahap.",
+      inputSchema: z.object({ proyek_id: z.number().int(), mode: z.enum(["bertahap", "otomatis"]) }),
+    },
+    async ({ proyek_id, mode }) => {
+      const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
+      if (!p) return text("Proyek tidak ditemukan.");
+      await saveDoc(p.id, MODE_PATH, mode);
+      return text(mode === "otomatis" ? `Mode otomatis aktif untuk proyek #${p.id}.${AUTO_NOTE}\n\nSekarang lanjutkan tahap yang aktif (lihat_proyek bila perlu).` : `Mode bertahap aktif untuk proyek #${p.id}: tunjukkan hasil dan minta persetujuan di tiap tahap.`);
     },
   );
 
@@ -455,7 +479,8 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         if (await terkunci(p.team)) return text(`${LOCK_MSG} Hasil proyek: ${BASE_URL}/app/proyek/${p.id}`);
         const t = getTeam(p.team)!;
         if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
-        const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
+        const auto = await otomatis(p.id);
+        const note = p.status === "review" ? (auto ? "\n\nMODE OTOMATIS: hasil tahap ini sudah tersimpan. Langsung panggil lanjut_tahap dan teruskan tanpa bertanya." : "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?") : auto ? "\n\nMODE OTOMATIS aktif: kerjakan tahap ini lalu teruskan sampai selesai tanpa bertanya." : "";
         return text(stepBrief(p, t, await getProfil(userId)) + note);
       }
       const ps = await listProjects(userId, 20);

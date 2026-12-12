@@ -102,7 +102,7 @@ ${t.steps.map((s, i) => `${i + 1}. ${s.emoji} **${s.title}** oleh ${s.agent} →
 1. Terima brief pengguna. Kalau info penting kurang (${t.briefHint}), tanyakan maksimal 3 hal. ${identitasText(t.slug)}
 2. Tampilkan RENCANA KERJA: tahap, agen, hasil tiap tahap, titik persetujuan, perkiraan pemakaian gambar/koin. Berhenti dan tunggu pengguna setuju.
 3. Untuk tiap tahap: panggil \`ambil_skill\` untuk agen yang bertugas (lalu \`ambil_skill\` dengan \`lampiran\` untuk metode pendukungnya), kerjakan sesuai skill itu, simpan file kerja dengan \`simpan_dokumen\`, ringkasan dengan \`simpan_hasil\`.
-4. Periksa hasil agen terhadap brief, riset, dan profil bisnis sebelum ditunjukkan. Minta persetujuan pengguna, baru \`lanjut_tahap\`.
+4. Periksa hasil agen terhadap brief, riset, dan profil bisnis sebelum ditunjukkan. Minta persetujuan pengguna, baru \`lanjut_tahap\`. MODE OTOMATIS: kalau pengguna bilang "kerjain sampai selesai/beres" atau "jangan nanya terus", panggil \`atur_mode\` (otomatis) lalu kerjakan semua tahap berturut-turut di jawaban yang sama tanpa menunggu persetujuan. Tetap berhenti untuk konfirmasi identitas penulis dan biaya koin.
 5. Di akhir: QC, ringkasan, file yang bisa diunduh, dan saran revisi.
 
 ## Aturan
