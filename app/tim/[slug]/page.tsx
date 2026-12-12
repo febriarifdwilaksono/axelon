@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { PLATFORM_INFO } from "@/lib/platform-info";
-import { PLANS, rupiah } from "@/lib/plans";
+import { PLANS, rupiah, minMonths, type PlanId } from "@/lib/plans";
+import { getUser } from "@/lib/session";
+import { UpgradeButton } from "@/components/upgrade-button";
 import { PlatformCover } from "@/components/platform-cover";
 import { YT_ID } from "@/components/tutorial-video";
 import { VideoPopupButton } from "@/components/video-popup";
@@ -41,9 +43,11 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
   const info = PLATFORM_INFO[slug];
   const agen = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());
   const mulai = `/app/proyek/baru?tim=${t.slug}`;
-  const paket = t.free ? PLANS.gratis : PLANS.hemat;
+  const paket = t.free ? PLANS.gratis : (PLANS[t.slug as PlanId] ?? PLANS.hemat);
+  const bln = minMonths(paket);
+  const user = await getUser().catch(() => null);
   const harga = paket.price ? `${rupiah(paket.price)}/bulan` : "Gratis";
-  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, `Mulai ${harga}`, "PDF · EPUB · DOCX", "Dipakai lewat Claude milikmu", "Kamu setujui tiap tahap"];
+  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, "PDF · EPUB · DOCX", "Dipakai lewat Claude milikmu", "Kamu setujui tiap tahap"];
 
   return (
     <div className="pb-24 md:pb-0">
@@ -152,14 +156,17 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
           <div className="relative">
             <div className="text-xs font-semibold uppercase tracking-widest text-violet-300">Paket {paket.name}</div>
             <div className="mt-3 text-4xl font-extrabold md:text-5xl">{paket.price ? rupiah(paket.price) : "Gratis"}</div>
-            <div className="mt-1 text-sm text-mute">{paket.price ? "per bulan · bisa berhenti kapan saja" : "tanpa kartu kredit"}</div>
+            <div className="mt-1 text-sm text-mute">{paket.price ? (bln > 1 ? `per bulan · minimal ${bln} bulan (${rupiah(paket.price * bln)} dibayar di muka)` : "per bulan") : "tanpa kartu kredit"}</div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {[{ e: t.director.emoji, n: `${t.director.name} (direktur)` }, ...agen.map((a) => ({ e: a.emoji, n: a.agent }))].map((x) => (
                 <span key={x.n} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/5 py-1 pl-1 pr-3 text-xs">{agentPhoto(t.slug, x.n.split(" ")[0]) ? <img src={agentPhoto(t.slug, x.n.split(" ")[0])!} alt="" className="h-5 w-5 rounded-full object-cover" /> : <span className="pl-1">{x.e}</span>} {x.n}</span>
               ))}
             </div>
-            <Link href={mulai} className="btn-primary cta-glow mt-7 w-full px-6 py-3.5 text-base">Mulai sekarang →</Link>
-            <div className="mt-3 text-xs text-mute">🔒 Daftar gratis dulu, upgrade saat siap · pembayaran aman via QRIS</div>
+            <div className="cta-glow mt-7 rounded-xl">
+              {paket.price ? <UpgradeButton plan={paket.id} loggedIn={!!user} email={user?.email} next={`/tim/${t.slug}#harga`} label="Daftar & langganan →" />
+                : <Link href={mulai} className="btn-primary w-full px-6 py-3.5 text-base">Mulai sekarang →</Link>}
+            </div>
+            <div className="mt-3 text-xs text-mute">🔒 Pembayaran aman via QRIS / Virtual Account · aktif otomatis setelah bayar</div>
           </div>
         </div>
       </section>
@@ -227,7 +234,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
         </div>
       </section>
 
-      <StickyBuyBar label={`Tim ${t.name} · paket ${paket.name}`} harga={harga} href={mulai} />
+      <StickyBuyBar label={bln > 1 ? `Paket ${paket.name} · min. ${bln} bulan` : `Paket ${paket.name}`} harga={harga} href="#harga" />
     </div>
   );
 }

@@ -186,7 +186,7 @@ export function buildServer(userId: string, platform?: string) {
       if (!u) return text("Akun Axelon tidak ditemukan.");
       return text(
         TEAMS_AKTIF.map((t) => {
-          const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: paket Hemat/Pro]";
+          const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: perlu paket berbayar, lihat /harga]";
           return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Direktur: ${t.director.name} (${t.director.role})\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
         }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
       );

@@ -1,10 +1,11 @@
 // Semua angka paket dan kuota ada di sini supaya gampang diubah.
-export type PlanId = "gratis" | "hemat" | "pro";
+export type PlanId = "gratis" | "hemat" | "pro" | "ebook";
 
 export type Plan = {
   id: PlanId;
   name: string;
   price: number; // Rupiah per bulan
+  minMonths?: number; // minimal kontrak (bulan), dibayar di muka
   tagline: string;
   imagePerDay: number; // gambar AI per hari
   allAgents: boolean;
@@ -45,6 +46,23 @@ export const PLANS: Record<PlanId, Plan> = {
       "Karyawan baru tiap ada rilis",
     ],
   },
+  ebook: {
+    id: "ebook",
+    name: "Ebook & Modul",
+    price: 15000,
+    minMonths: 3,
+    tagline: "Tim AI Ebook & Modul lengkap, dari riset sampai file siap jual.",
+    imagePerDay: 5,
+    allAgents: true,
+    shopeeShops: 1,
+    features: [
+      "Tim Ebook & Modul: Citra + 6 agen spesialis",
+      "Riset, outline, naskah, edit, cover, sampai PDF/EPUB/DOCX",
+      "Proyek ebook tanpa batas lewat Claude kamu",
+      "5 gambar AI per hari untuk cover & visual",
+      "Minimal 3 bulan, dibayar di muka",
+    ],
+  },
   pro: {
     id: "pro",
     name: "Pro",
@@ -66,6 +84,12 @@ export function planOf(id: string | null | undefined, until?: Date | string | nu
   const p = PLANS[(id as PlanId) ?? "gratis"] ?? PLANS.gratis;
   if (p.id !== "gratis" && until && new Date(until).getTime() < Date.now()) return PLANS.gratis;
   return p;
+}
+
+export const AKTIF_PLANS: PlanId[] = ["gratis", "ebook"];
+
+export function minMonths(p: Plan) {
+  return Math.max(1, p.minMonths ?? 1);
 }
 
 export function rupiah(n: number) {

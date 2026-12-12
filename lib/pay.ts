@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import { pool } from "./db";
 import { BASE_URL } from "./auth";
-import { PLANS, type PlanId } from "./plans";
+import { PLANS, minMonths, type PlanId } from "./plans";
 import { tambah, PAKET_ISI } from "./koin";
 
 const VA = process.env.IPAYMU_VA || "";
@@ -27,12 +27,16 @@ async function api<T>(path: string, payload: Record<string, unknown>): Promise<T
   return j.Data;
 }
 
-export type Item = { kind: "koin"; amount: number } | { kind: "plan"; plan: PlanId };
+export type Item = { kind: "koin"; amount: number } | { kind: "plan"; plan: PlanId; months?: number };
 
 export function priceOf(it: Item) {
   if (it.kind === "koin") return PAKET_ISI.includes(it.amount) ? { amount: it.amount, label: `Isi ${it.amount.toLocaleString("id-ID")} koin`, item: String(it.amount) } : null;
   const p = PLANS[it.plan];
-  return p && p.price > 0 ? { amount: p.price, label: `Paket ${p.name} 30 hari`, item: p.id } : null;
+  if (!p || p.price <= 0) return null;
+  const min = minMonths(p);
+  const m = Math.round(Number(it.months ?? min));
+  if (![1, 3, 6, 12].includes(m) || m < min) return null;
+  return { amount: p.price * m, label: `Paket ${p.name} ${m} bulan`, item: m === 1 ? p.id : `${p.id}:${m}` };
 }
 
 export async function createPayment(user: { id: string; name: string; email: string }, it: Item) {
@@ -84,9 +88,11 @@ export async function settle(orderId: string, trxId?: string | number) {
   if (!u.rowCount) return "paid"; // sudah diproses
   if (p.kind === "koin") await tambah(p.user_id, Number(p.item), `Isi koin (${orderId})`, "ipaymu");
   else {
+    const [planId, mStr] = p.item.split(":");
+    const months = Math.max(1, Number(mStr || 1));
     await pool.query(
-      `update "user" set plan=$2, "planUntil" = greatest(coalesce(case when plan=$2 then "planUntil" end, now()), now()) + interval '30 days', "updatedAt"=now() where id=$1`,
-      [p.user_id, p.item],
+      `update "user" set plan=$2, "planUntil" = greatest(coalesce(case when plan=$2 then "planUntil" end, now()), now()) + make_interval(days => $3::int), "updatedAt"=now() where id=$1`,
+      [p.user_id, planId, months * 30],
     );
     await pool.query(`insert into plan_log (user_id, plan, plan_until, changed_by) select id, plan, "planUntil", 'ipaymu:${orderId}' from "user" where id=$1`, [p.user_id]);
   }

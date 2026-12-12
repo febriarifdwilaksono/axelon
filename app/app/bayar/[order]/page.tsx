@@ -18,7 +18,7 @@ export default async function Bayar({ params, searchParams }: { params: Promise<
     await settle(order, trx).catch(() => null);
     p = (await getPayment(user.id, order))!;
   }
-  const what = p.kind === "koin" ? `${Number(p.item).toLocaleString("id-ID")} koin` : `Paket ${PLANS[p.item as PlanId]?.name ?? p.item} 30 hari`;
+  const what = p.kind === "koin" ? `${Number(p.item).toLocaleString("id-ID")} koin` : `Paket ${PLANS[p.item.split(":")[0] as PlanId]?.name ?? p.item} ${Number(p.item.split(":")[1] || 1)} bulan`;
   const paid = p.status === "paid";
   return (
     <div className="mx-auto max-w-md px-4 py-16 text-center">
