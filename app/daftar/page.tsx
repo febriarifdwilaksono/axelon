@@ -1,3 +1,4 @@
+import { googleReady } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
 import { AuthForm } from "@/components/auth-form";
@@ -10,5 +11,5 @@ export default async function Daftar({ searchParams }: { searchParams: Promise<R
   const { next, client_id } = sp;
   const qs = new URLSearchParams(sp).toString();
   if (!client_id && (await getUser().catch(() => null))) redirect(safeNext(next));
-  return <AuthForm mode="daftar" next={next} query={qs ? `?${qs}` : ""} />;
+  return <AuthForm mode="daftar" next={next} query={qs ? `?${qs}` : ""} google={googleReady()} />;
 }

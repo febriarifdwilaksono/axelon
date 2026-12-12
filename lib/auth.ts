@@ -21,6 +21,11 @@ export const auth = betterAuth({
     const www = u.hostname.startsWith("www.") ? u.hostname.slice(4) : `www.${u.hostname}`;
     return [BASE_URL, `${u.protocol}//${www}`];
   })(),
+  socialProviders:
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" } }
+      : {},
+  account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -56,3 +61,5 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 });
+
+export const googleReady = () => !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET;

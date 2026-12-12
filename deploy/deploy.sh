@@ -27,6 +27,7 @@ fi
 
 grep -q '^IPAYMU_VA=' .env || printf '\n# Pembayaran iPaymu\nIPAYMU_VA=\nIPAYMU_API_KEY=\nIPAYMU_SANDBOX=\n' >> .env
 grep -q '^SHOPEE_PARTNER_ID=' .env || printf '\n# Shopee Open Platform\nSHOPEE_PARTNER_ID=\nSHOPEE_PARTNER_KEY=\n' >> .env
+grep -q '^GOOGLE_CLIENT_ID=' .env || printf '\n# Login Google (redirect: <BETTER_AUTH_URL>/api/auth/callback/google)\nGOOGLE_CLIENT_ID=\nGOOGLE_CLIENT_SECRET=\n' >> .env
 
 git -C .. pull --ff-only || true
 set -a; . ./.env; set +a
