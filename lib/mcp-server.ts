@@ -30,18 +30,8 @@ const EXTRA_TOOLS: Record<string, string[]> = {
 import { ebookOpts } from "@/lib/ebook-opts";
 import { buildEbookPdf, type LayoutReport } from "@/lib/ebook-pdf";
 
-// ChatGPT cenderung berhenti tiap tahap; di sana proyek dijalankan otomatis sampai selesai.
-const OTOMATIS_CHATGPT = `ATURAN KHUSUS (pengguna memakai ChatGPT): pengguna ingin proyek berjalan otomatis sampai benar-benar selesai tanpa harus menyuruh tiap tahap.
-- Gerbang yang TETAP ditanyakan, masing-masing sekali: (1) identitas/brief di awal dan rencana kerja sebelum mulai_proyek atau sebelum tahap pertama; (2) pemakaian koin (gambar di luar kuota harian). Selain itu jangan minta persetujuan per tahap, termasuk gerbang outline, bab sampel, dan cover selama gambar masih masuk kuota.
-- Setelah rencana disetujui, kerjakan semua tahap berurutan dalam satu giliran: ambil_skill agen, kerjakan tahap, simpan_dokumen bila perlu, simpan_hasil, lalu LANGSUNG panggil lanjut_tahap dan teruskan tahap berikutnya. Jangan akhiri jawaban dengan pertanyaan "lanjut?" atau "setuju?".
-- Antar tahap cukup tulis 1-2 kalimat progres (agen, hasil singkat, tahap berikutnya), lalu lanjut memanggil alat.
-- Berhenti hanya kalau: data wajib belum ada, akan memakai koin, semua tahap selesai dan file PDF/EPUB/DOCX siap, atau giliran hampir habis. Kalau giliran hampir habis, sebutkan tahap terakhir yang tersimpan dan minta pengguna cukup mengetik "lanjut".
-- Kalau pengguna mengetik "lanjut" atau menyebut nomor proyek, panggil lihat_proyek lalu teruskan dari tahap aktif tanpa mengulang tahap yang sudah tersimpan.
-- Revisi tetap bisa kapan saja: kalau pengguna minta ubah, perbaiki lalu lanjutkan otomatis lagi.`;
-
-export function buildServer(userId: string, platform?: string, plan?: Plan, klien: "chatgpt" | "lain" = "lain") {
+export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const team = platform ? getTeam(platform) : undefined;
-  const otomatis = klien === "chatgpt";
   // Konektor platform berbayar untuk akun tanpa paket aktif: semua tool dikunci kecuali cek_akun,
   // dan instruksi direktur (skill) tidak dikirim.
   const timTerkunci = !!team && !team.free && !plan?.allAgents;
@@ -50,10 +40,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan, klie
     : team
     ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
     : "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
-  const server = new McpServer(
-    { name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" },
-    { instructions: otomatis && !timTerkunci ? `${instructions}\n\n${OTOMATIS_CHATGPT}` : instructions },
-  );
+  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions });
   if (team) {
     const allowed = timTerkunci ? new Set(["cek_akun"]) : new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
     const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
@@ -427,10 +414,6 @@ export function buildServer(userId: string, platform?: string, plan?: Plan, klie
       await saveOutput(p, hasil);
       const t = getTeam(p.team)!;
       const last = p.step + 1 >= t.steps.length;
-      if (otomatis)
-        return text(
-          `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Mode otomatis: tulis 1-2 kalimat progres, lalu LANGSUNG panggil lanjut_tahap(proyek_id=${p.id})${last ? " untuk menyelesaikan proyek" : ` dan kerjakan tahap "${t.steps[p.step + 1].title}"`}. Jangan tanya persetujuan.`,
-        );
       return text(
         `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju.`,
       );
@@ -441,9 +424,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan, klie
     "lanjut_tahap",
     {
       title: "Lanjut ke tahap berikutnya",
-      description: otomatis
-        ? "Pindah ke tahap berikutnya setelah hasil tahap sekarang disimpan (simpan_hasil). Mode otomatis: langsung kerjakan instruksi tahap yang dikembalikan."
-        : "Panggil HANYA setelah pengguna menyetujui hasil tahap sekarang. Mengembalikan instruksi tahap berikutnya.",
+      description: "Panggil HANYA setelah pengguna menyetujui hasil tahap sekarang. Mengembalikan instruksi tahap berikutnya.",
       inputSchema: z.object({ proyek_id: z.number().int() }),
     },
     async ({ proyek_id }) => {
@@ -455,8 +436,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan, klie
       const done = await advance(p);
       if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
       const np = (await getProject(userId, proyek_id))!;
-      const brief = stepBrief(np, t, await getProfil(userId));
-      return text(otomatis ? `${brief}\n\nMODE OTOMATIS: kerjakan tahap ini sekarang juga. Abaikan perintah "tunggu pengguna"/"GERBANG" di tahap ini kecuali soal pemakaian koin.` : brief);
+      return text(stepBrief(np, t, await getProfil(userId)));
     },
   );
 
@@ -475,13 +455,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan, klie
         if (await terkunci(p.team)) return text(`${LOCK_MSG} Hasil proyek: ${BASE_URL}/app/proyek/${p.id}`);
         const t = getTeam(p.team)!;
         if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
-        const note = otomatis
-          ? p.status === "review"
-            ? `\n\nMODE OTOMATIS: hasil tahap ini sudah tersimpan. Kalau pengguna tidak minta revisi, langsung panggil lanjut_tahap(proyek_id=${p.id}) dan teruskan sampai selesai.`
-            : "\n\nMODE OTOMATIS: kerjakan tahap aktif ini sekarang, lalu teruskan tahap berikutnya tanpa menunggu."
-          : p.status === "review"
-          ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?"
-          : "";
+        const note = p.status === "review" ? "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?" : "";
         return text(stepBrief(p, t, await getProfil(userId)) + note);
       }
       const ps = await listProjects(userId, 20);
@@ -679,10 +653,7 @@ export function mcpRoute(resource: string, platform?: string) {
       }
       const u = await getUserById(userId);
       if (!u) return Response.json({ error: "akun tidak ditemukan" }, { status: 401 });
-      const c = claims as { azp?: unknown; client_id?: unknown };
-      const cid = String(c.azp ?? c.client_id ?? "");
-      const klien = /^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(cid) ? "chatgpt" : "lain";
-      const handler = createMcpHandler(() => buildServer(userId, platform, u.planInfo, klien));
+      const handler = createMcpHandler(() => buildServer(userId, platform, u.planInfo));
       return handler.fetch(request);
     },
     { resource },
