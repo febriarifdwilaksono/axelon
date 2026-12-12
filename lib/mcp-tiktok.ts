@@ -359,6 +359,10 @@ export function daftarkanToolTiktok(
       const kalimat = susunKalimat(vo, kamus);
       if (!kalimat.length) return text("Teks voice over kosong.");
       if (kalimat.length > 40) return text("Voice over terlalu panjang (maks 40 kalimat).");
+      // Batas yang sama untuk teks kiriman maupun dari naskah.md, supaya biaya per panggilan tetap terbatas.
+      const totalUcap = kalimat.reduce((a, x) => a + x.ucap.length, 0);
+      if (vo.length > 3000 || totalUcap > 4000) return text("Voice over terlalu panjang (maks ± 3.000 karakter, cukup untuk video 60-90 detik).");
+      if (kalimat.some((x) => x.ucap.length > 400)) return text("Ada kalimat voice over yang terlalu panjang (maks ± 400 karakter per kalimat); pecah dengan titik.");
       const kunci = await ambilKunci(userId, penyedia);
       if (!kunci) return text(`${NAMA_PENYEDIA[penyedia]} belum tersedia. Pengguna bisa menyimpan kunci API sendiri di ${BASE_URL}/app/profil#suara, atau pilih rekam sendiri / teks-ke-suara TikTok.`);
       const platform = kunci.via === "platform";
