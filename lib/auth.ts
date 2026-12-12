@@ -25,7 +25,23 @@ export const auth = betterAuth({
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" } }
       : {},
-  account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
+  account: { accountLinking: { enabled: true } },
+  databaseHooks: {
+    account: {
+      create: {
+        // Cegah pre-hijacking: kalau akun Google disambungkan ke akun email yang belum terverifikasi,
+        // hapus password lokal & sesi lama (bisa milik orang lain yang daftar duluan), lalu tandai email terverifikasi.
+        after: async (acc) => {
+          if (acc.providerId !== "google") return;
+          const u = await pool.query<{ emailVerified: boolean }>(`select "emailVerified" from "user" where id=$1`, [acc.userId]);
+          if (u.rows[0]?.emailVerified) return;
+          await pool.query(`delete from account where "userId"=$1 and "providerId"='credential'`, [acc.userId]);
+          await pool.query(`delete from session where "userId"=$1`, [acc.userId]);
+          await pool.query(`update "user" set "emailVerified"=true, "updatedAt"=now() where id=$1`, [acc.userId]);
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
