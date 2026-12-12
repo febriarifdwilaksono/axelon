@@ -57,7 +57,7 @@ export default async function Harga() {
         ))}
       </div>
       <p className="mt-8 text-center text-sm text-mute">
-        Kuota direset tiap hari jam 00.00 WIB. Pembayaran otomatis via QRIS dan Virtual Account.
+        Boleh langganan lebih dari satu platform, mis. TikTok + Ebook; masing-masing punya masa aktif sendiri dan haknya digabung di satu akun. Kuota direset tiap hari jam 00.00 WIB. Pembayaran otomatis via QRIS dan Virtual Account.
       </p>
     </div>
   );
