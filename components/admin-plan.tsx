@@ -18,6 +18,7 @@ export function AdminPlan({ userId, plan, until }: { userId: string; plan: strin
         <option value="hemat">Hemat</option>
         <option value="pro">Pro</option>
         <option value="ebook">Ebook &amp; Modul</option>
+        <option value="tiktok">Konten TikTok</option>
       </select>
       {p !== "gratis" && (
         <input type="number" min={1} max={366} value={days} onChange={(e) => setDays(Number(e.target.value))} className="input w-20 py-1.5" title="Hari" />

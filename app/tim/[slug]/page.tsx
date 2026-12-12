@@ -48,7 +48,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
   const bln = minMonths(paket);
   const user = await getUser().catch(() => null);
   const harga = paket.price ? `${rupiah(paket.price)}/bulan` : "Gratis";
-  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, "PDF · EPUB · DOCX", "Jalan di Claude & ChatGPT", "Kamu setujui tiap tahap"];
+  const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, info?.pita ?? "PDF · EPUB · DOCX", "Jalan di Claude & ChatGPT", "Kamu setujui tiap tahap"];
 
   const url = `https://axelon.online/tim/${t.slug}`;
   const jsonLd = {
@@ -85,7 +85,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
           <PlatformCover team={t} className="mx-auto mt-5 max-w-xl shadow-2xl" />
           <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-mute">{t.emoji} Tim AI {t.name}</div>
           <h1 className="mx-auto mt-4 max-w-4xl text-3xl font-extrabold leading-tight md:text-6xl">
-            {info ? <>Keahlianmu jadi <span className="grad-text">ebook siap jual</span>, tanpa pusing nulis &amp; desain</> : t.name}
+            {info?.h1 ? <>{info.h1[0]}<span className="grad-text">{info.h1[1]}</span>{info.h1[2]}</> : t.name}
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base text-mute md:text-lg">{info?.janji ?? t.tagline}</p>
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -103,7 +103,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
             <span className="text-sm text-mute">{agen.length + 1} anggota tim siap kerja</span>
           </div>
           <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-3 md:grid-cols-4">
-            {[[`${agen.length + 1}`, "anggota tim AI"], [`${t.steps.length}`, "tahap kerja"], ["3", "format file"], ["100%", "kamu yang setujui"]].map(([a, b]) => (
+            {[[`${agen.length + 1}`, "anggota tim AI"], [`${t.steps.length}`, "tahap kerja"], (info?.stat ?? ["3", "format file"]), ["100%", "kamu yang setujui"]].map(([a, b]) => (
               <div key={b} className="card p-4">
                 <div className="text-2xl font-extrabold md:text-3xl">{a}</div>
                 <div className="mt-1 text-xs text-mute">{b}</div>
@@ -138,7 +138,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
       {/* Yang dikerjakan */}
       {info && (
         <section className="mx-auto max-w-6xl px-4 py-14">
-          <Judul kecil="Yang dikerjakan tim">Kamu terima beres, tinggal jual</Judul>
+          <Judul kecil="Yang dikerjakan tim">{info.judulHasil ?? "Kamu terima beres, tinggal jual"}</Judul>
           <div className="mt-10 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
             {info.hasil.map((h, i) => (
               <div key={h.nama} className="card min-w-0 break-words p-4 md:p-6">

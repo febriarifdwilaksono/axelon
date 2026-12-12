@@ -11,14 +11,14 @@ export const metadata = {
 
 export default async function Harga() {
   const user = await getUser().catch(() => null);
-  const current = user ? userPlan(user).id : null;
+  const current = user ? (await userPlan(user)).ids ?? [] : [];
   return (
     <div className="mx-auto max-w-6xl px-4 py-16">
       <div className="text-center">
         <h1 className="text-4xl font-extrabold">Harga yang masuk akal</h1>
         <p className="mt-3 text-mute">Mulai gratis. Upgrade kalau sudah terasa manfaatnya.</p>
       </div>
-      <div className="mx-auto mt-12 grid max-w-3xl gap-5 md:grid-cols-2">
+      <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
         {AKTIF_PLANS.map((id) => PLANS[id]).map((p) => (
           <div
             key={p.id}
@@ -43,7 +43,7 @@ export default async function Harga() {
               ))}
             </ul>
             <div className="mt-6">
-              {current === p.id ? (
+              {current.includes(p.id) ? (
                 <span className="btn-ghost w-full">Paket kamu sekarang</span>
               ) : p.id === "gratis" ? (
                 <Link href={user ? "/app" : "/daftar"} className="btn-ghost w-full">

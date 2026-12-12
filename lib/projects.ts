@@ -97,3 +97,13 @@ ${p.step === 0 && !p.outputs[s.key] ? `0a. ${identitasText(team.slug)}\n0. GERBA
 5. Dokumen kerja (riset, outline, naskah, dsb.) simpan dengan simpan_dokumen dan baca dengan baca_dokumen; simpan_hasil cukup berisi ringkasan tahap + daftar file.
 6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju/lanjut, panggil lanjut_tahap(proyek_id=${p.id}) lalu langsung kerjakan tahap berikutnya di jawaban yang sama. Kalau pengguna bilang kerjain sampai selesai tanpa nanya, panggil atur_mode(proyek_id=${p.id}, mode="otomatis").`;
 }
+
+/** Kembalikan proyek ke tahap tertentu (mis. video berikutnya di platform TikTok). Hasil tahap itu dan sesudahnya dikosongkan. */
+export async function keTahap(p: Project, key: string) {
+  const team = getTeam(p.team)!;
+  const i = team.steps.findIndex((s) => s.key === key);
+  if (i < 0) return false;
+  const buang = team.steps.slice(i).map((s) => s.key);
+  await pool.query(`update project set step=$2, status='jalan', outputs = outputs - $3::text[], updated_at=now() where id=$1`, [p.id, i, buang]);
+  return true;
+}

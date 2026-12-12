@@ -60,7 +60,7 @@ async function Ringkasan({ shop }: { shop: ShopRow }) {
 
 export default async function ShopeePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const sp = await searchParams;
   const shops = await listShops(user.id);
   const ready = shopeeReady();

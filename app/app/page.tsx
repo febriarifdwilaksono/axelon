@@ -1,4 +1,4 @@
-import { teamPrice } from "@/lib/plans";
+import { bolehTim, teamPrice } from "@/lib/plans";
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { requireUser, userPlan } from "@/lib/session";
@@ -24,7 +24,7 @@ function Stat({ label, value, sub, href }: { label: string; value: string; sub: 
 
 export default async function Beranda() {
   const user = await requireUser();
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const [used, koin, profil, projects] = await Promise.all([usedToday(user.id), saldo(user.id), getProfil(user.id), listProjects(user.id, 5)]);
   const aktif = projects.filter((p) => p.status !== "selesai");
   const steps = [
@@ -99,7 +99,7 @@ export default async function Beranda() {
         <h2 className="font-bold">Mulai cepat dengan Platform AI</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {TEAMS_AKTIF.map((t) => {
-            const locked = !t.free && !plan.allAgents;
+            const locked = !bolehTim(plan, t.slug, t.free);
             return (
               <Link key={t.slug} href={locked ? "/harga" : `/app/proyek/baru?tim=${t.slug}`} className={`card p-4 transition hover:border-brand`}>
                 <PlatformCover team={t} className="mb-3" />

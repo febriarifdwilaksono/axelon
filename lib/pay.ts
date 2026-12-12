@@ -97,11 +97,20 @@ export async function settle(orderId: string, trxId?: string | number) {
     } else {
       const [planId, mStr] = p.item.split(":");
       const months = Math.max(1, Number(mStr || 1));
+      // Langganan per platform: tiap paket punya masa aktif sendiri (user_plan), jadi beli TikTok tidak menghapus Ebook.
       await c.query(
-        `update "user" set plan=$2, "planUntil" = greatest(coalesce(case when plan=$2 then "planUntil" end, now()), now()) + make_interval(days => $3::int), "updatedAt"=now() where id=$1`,
+        `insert into user_plan (user_id, plan, until)
+           select $1, $2, greatest(now(), coalesce((select case when plan=$2 then "planUntil" end from "user" where id=$1), now())) + make_interval(days => $3::int)
+         on conflict (user_id, plan) do update set until = greatest(user_plan.until, now()) + make_interval(days => $3::int), updated_at = now()`,
         [p.user_id, planId, months * 30],
       );
-      await c.query(`insert into plan_log (user_id, plan, plan_until, changed_by) select id, plan, "planUntil", $2 from "user" where id=$1`, [p.user_id, `ipaymu:${orderId}`]);
+      // Paket utama (kolom lama) diisi kalau masih Gratis/habis atau paket yang sama, supaya tampilan lama tetap benar.
+      await c.query(
+        `update "user" set plan=$2, "planUntil"=(select until from user_plan where user_id=$1 and plan=$2), "updatedAt"=now()
+         where id=$1 and (plan=$2 or plan is null or plan='gratis' or "planUntil" is null or "planUntil" < now())`,
+        [p.user_id, planId],
+      );
+      await c.query(`insert into plan_log (user_id, plan, plan_until, changed_by) select user_id, plan, until, $3 from user_plan where user_id=$1 and plan=$2`, [p.user_id, planId, `ipaymu:${orderId}`]);
     }
     await c.query("commit");
   } catch (e) {

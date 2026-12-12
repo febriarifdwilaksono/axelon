@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (prompt.length < 3) return Response.json({ error: "Tulis deskripsi gambarnya dulu." }, { status: 400 });
   const ratio: Ratio = RATIOS.includes(body?.ratio as Ratio) ? (body!.ratio as Ratio) : "1:1";
 
-  const plan = userPlan(user);
+  const plan = await userPlan(user);
   const charge = await ambilGambar(user.id, plan);
   if (!charge)
     return Response.json(

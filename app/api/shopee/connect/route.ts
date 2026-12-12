@@ -10,6 +10,6 @@ export async function GET() {
   if (!user) return NextResponse.redirect(`${BASE_URL}/masuk?next=/app/shopee`);
   if (!shopeeReady()) return NextResponse.redirect(`${BASE_URL}/app/shopee?err=belum-aktif`);
   const shops = await listShops(user.id);
-  if (shops.length >= userPlan(user).shopeeShops) return NextResponse.redirect(`${BASE_URL}/app/shopee?err=batas`);
+  if (shops.length >= (await userPlan(user)).shopeeShops) return NextResponse.redirect(`${BASE_URL}/app/shopee?err=batas`);
   return NextResponse.redirect(authLink(user.id));
 }

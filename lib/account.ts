@@ -1,5 +1,5 @@
 import { pool } from "./db";
-import { planOf } from "./plans";
+import { paketUser } from "./langganan";
 
 export async function getUserById(id: string) {
   const r = await pool.query<{ id: string; name: string; email: string; plan: string | null; planUntil: Date | null }>(
@@ -8,5 +8,5 @@ export async function getUserById(id: string) {
   );
   const u = r.rows[0];
   if (!u) return null;
-  return { ...u, planInfo: planOf(u.plan, u.planUntil) };
+  return { ...u, planInfo: await paketUser(u.id, u.plan, u.planUntil) };
 }

@@ -6,7 +6,8 @@ import { auth, BASE_URL, MCP_RESOURCE } from "@/lib/auth";
 import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
 import { konektorBoleh } from "@/lib/perangkat";
-import type { Plan } from "@/lib/plans";
+import { bolehTim, type Plan } from "@/lib/plans";
+import { daftarkanToolTiktok } from "@/lib/mcp-tiktok";
 import { batasCepat } from "@/lib/batas";
 import { usedToday } from "@/lib/quota";
 import { HARGA, ambilGambar, kembalikanGambar, saldo } from "@/lib/koin";
@@ -24,6 +25,7 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
 const EXTRA_TOOLS: Record<string, string[]> = {
   ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
+  tiktok: ["cek_tiktok", "buat_visual", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
   "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
 };
 
@@ -34,7 +36,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const team = platform ? getTeam(platform) : undefined;
   // Konektor platform berbayar untuk akun tanpa paket aktif: semua tool dikunci kecuali cek_akun,
   // dan instruksi direktur (skill) tidak dikirim.
-  const timTerkunci = !!team && !team.free && !plan?.allAgents;
+  const timTerkunci = !!team && !(plan && bolehTim(plan, team.slug, team.free));
   const instructions = timTerkunci
     ? `Konektor ${team!.name} Axelon butuh paket aktif. Paket pengguna belum aktif atau sudah habis, jadi semua alat terkunci. Panggil cek_akun untuk melihat status, lalu ajak pengguna berlangganan atau perpanjang di ${BASE_URL}/harga. Hasil proyek lama tetap bisa dilihat dan diunduh di ${BASE_URL}/app/proyek.`
     : team
@@ -181,7 +183,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
   );
 
   // ---------------- Tim agen & proyek ----------------
-  const teamOk = (free: boolean, all: boolean) => free || all;
+  const teamOk = (slug: string, free: boolean, p: Plan) => bolehTim(p, slug, free);
   const MODE_PATH = "docs/mode.md";
   const otomatis = async (pid: number) => (await getDoc(pid, MODE_PATH))?.trim().startsWith("otomatis") ?? false;
   const AUTO_NOTE =
@@ -190,7 +192,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const terkunci = async (slug: string) => {
     const t = getTeam(slug);
     const u = await getUserById(userId);
-    return !!t && !!u && !teamOk(t.free, u.planInfo.allAgents);
+    return !!t && !!u && !teamOk(t.slug, t.free, u.planInfo);
   };
 
   server.registerTool(
@@ -205,7 +207,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!u) return text("Akun Axelon tidak ditemukan.");
       return text(
         TEAMS_AKTIF.map((t) => {
-          const lock = teamOk(t.free, u.planInfo.allAgents) ? "" : " [Terkunci: perlu paket berbayar, lihat /harga]";
+          const lock = teamOk(t.slug, t.free, u.planInfo) ? "" : " [Terkunci: perlu paket berbayar, lihat /harga]";
           return `- ${t.emoji} ${t.name} (${t.slug})${lock}: ${t.tagline}\n  Direktur: ${t.director.name} (${t.director.role})\n  Tahap: ${t.steps.map((s) => `${s.title} (${s.agent})`).join(" → ")}\n  Brief yang dibutuhkan: ${t.briefHint}`;
         }).join("\n") + "\n\nMulai dengan mulai_proyek(tim, judul, brief).",
       );
@@ -241,6 +243,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!p) return text("Proyek tidak ditemukan.");
       const cp = cleanPath(path);
       if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
+      if (/^(media|video)\//.test(cp)) return text("Folder media/ dan video/ diisi oleh alat (buat_visual, rakit_video), bukan simpan_dokumen.");
       await saveDoc(p.id, cp, isi);
       return text(`Tersimpan: ${cp} (${isi.length.toLocaleString("id-ID")} karakter). Folder proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
@@ -262,6 +265,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         return text(ds.length ? ds.map((d) => `- ${d.path} (${d.size.toLocaleString("id-ID")} karakter)`).join("\n") : "Folder proyek masih kosong.");
       }
       const cp = cleanPath(path);
+      if (cp && /^(media|video)\/.+\.(jpg|mp4)$/.test(cp)) return text(`${cp} adalah file gambar/video. Lihat/unduh: ${BASE_URL}/api/proyek/${p.id}/dok?path=${encodeURIComponent(cp)}`);
       const c = cp && cp !== "cover.jpg" ? await getDoc(p.id, cp) : null;
       return text(c ?? `Dokumen ${path} belum ada. Ikuti aturan: kalau input wajib belum ada, kembalikan ke direktur / tanya pengguna, jangan mengarang.`);
     },
@@ -393,8 +397,8 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       const u = await getUserById(userId);
       const t = getTeam(tim);
       if (!u || !t) return text("Tim tidak ditemukan.");
-      if (!teamOk(t.free, u.planInfo.allAgents))
-        return text(`Tim ${t.name} khusus paket Hemat atau Pro. Ajak pengguna upgrade di ${BASE_URL}/harga, atau tawarkan tim gratis "Jualan di Shopee".`);
+      if (!teamOk(t.slug, t.free, u.planInfo))
+        return text(`Tim ${t.name} butuh paket ${t.name} aktif. Ajak pengguna berlangganan di ${BASE_URL}/tim/${t.slug}#harga.`);
       const max = u.planInfo.id === "gratis" ? 2 : 20;
       if ((await countActive(userId)) >= max)
         return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
@@ -493,6 +497,9 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       );
     },
   );
+
+  // ---------------- TikTok ----------------
+  daftarkanToolTiktok(server, { userId, terkunci, LOCK_MSG });
 
   // ---------------- Shopee ----------------
   const shopArg = z.string().optional().describe("ID toko Shopee (kosongkan untuk toko pertama)");
