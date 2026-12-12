@@ -35,7 +35,8 @@ const kie: Adaptor = {
   kind: "kie",
   label: "kie.ai",
   usdPerKredit: 0.005,
-  // Perkiraan awal sengaja dibuat sedikit di atas harga "mulai dari" penyedia (aman untung).
+  // Perkiraan awal sengaja dibuat sedikit di atas harga penyedia (aman untung). Seedance 2 Fast: perbandingan publik
+  // Des 2026 menyebut $0.124/dtk (720p) & $0.059/dtk (480p) di penyedia ini, jauh di atas angka "mulai dari".
   // Setelah job pertama, biaya nyata (creditsConsumed) menggantikan angka ini otomatis.
   penawaran: [
     { model: "z-image", varian: "std", modelPenyedia: "z-image", biayaUsd: kr(0.8) },
@@ -46,12 +47,12 @@ const kie: Adaptor = {
     { model: "flux-2-pro", varian: "2K", modelPenyedia: "flux-2/pro-text-to-image", biayaUsd: kr(8) },
     { model: "seedream-5-5", varian: "2K", modelPenyedia: "seedream/5-5-text-to-image", biayaUsd: kr(6.5) },
     { model: "seedream-5-5", varian: "3K", modelPenyedia: "seedream/5-5-text-to-image", biayaUsd: kr(9) },
-    { model: "seedance-2-fast", varian: "480p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(7) },
-    { model: "seedance-2-fast", varian: "720p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(15) },
-    { model: "kling-3", varian: "std-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(16) },
-    { model: "kling-3", varian: "std-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(24) },
-    { model: "kling-3", varian: "pro-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(21) },
-    { model: "kling-3", varian: "pro-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(32) },
+    { model: "seedance-2-fast", varian: "480p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(12) },
+    { model: "seedance-2-fast", varian: "720p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(25) },
+    { model: "kling-3", varian: "std-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(20) },
+    { model: "kling-3", varian: "std-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(30) },
+    { model: "kling-3", varian: "pro-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(27) },
+    { model: "kling-3", varian: "pro-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(40) },
     { model: "elevenlabs-v4", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-v4", biayaUsd: kr(6) },
   ],
   siapkan(model, p, fileUrl) {
