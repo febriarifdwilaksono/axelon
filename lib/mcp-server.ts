@@ -92,7 +92,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!u) return text("Akun Axelon tidak ditemukan.");
       const lines = AGENTS.map((a) => {
         const ok = a.free || u.planInfo.allAgents;
-        return `- ${a.emoji} ${a.name} (${a.slug}): ${a.role}. ${a.intro}${ok ? "" : " [Terkunci: perlu paket Hemat/Pro]"}`;
+        return `- ${a.emoji} ${a.name} (${a.slug}): ${a.role}. ${a.intro}${ok ? "" : " [Terkunci: perlu langganan platform]"}`;
       });
       return text(`Paket: ${u.planInfo.name}\n\n${lines.join("\n")}\n\nPanggil dengan panggil_karyawan(slug).`);
     },
@@ -115,7 +115,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!u || !a) return text("Karyawan tidak ditemukan.");
       if (!a.free && !u.planInfo.allAgents)
         return text(
-          `${a.name} (${a.role}) khusus paket Hemat atau Pro. Beri tahu pengguna untuk upgrade di ${BASE_URL}/harga, lalu tawarkan karyawan gratis yang paling mendekati.`,
+          `${a.name} (${a.role}) khusus pelanggan platform berbayar. Beri tahu pengguna untuk upgrade di ${BASE_URL}/harga, lalu tawarkan karyawan gratis yang paling mendekati.`,
         );
       return text(
         `Mulai sekarang kamu berperan sebagai ${a.name}, ${a.role} dari Axelon. Perkenalkan diri singkat bila ini awal obrolan.\n\nINSTRUKSI PERAN:\n${a.system}\n\nContoh permintaan: ${a.starters.join(" | ")}`,
