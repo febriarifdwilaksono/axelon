@@ -42,7 +42,7 @@ export default function TimPage() {
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm">
                   <span className="text-mute">🤖 {nAgen} agen · {t.steps.length} tahap</span>
-                  <span className="font-semibold text-violet-300 group-hover:text-white">Lihat detail →</span>
+                  <span className="whitespace-nowrap font-semibold text-violet-300 group-hover:text-white">Lihat detail →</span>
                 </div>
               </div>
             </Link>

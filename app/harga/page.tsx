@@ -3,7 +3,11 @@ import { PLANS, AKTIF_PLANS, minMonths, rupiah } from "@/lib/plans";
 import { getUser, userPlan } from "@/lib/session";
 import { UpgradeButton } from "@/components/upgrade-button";
 
-export const metadata = { title: "Harga" };
+export const metadata = {
+  title: "Harga",
+  description: "Harga Axelon: mulai gratis, Tim AI Ebook & Modul Rp15.000/bulan (minimal 3 bulan). Bayar via QRIS atau Virtual Account.",
+  alternates: { canonical: "https://axelon.online/harga" },
+};
 
 export default async function Harga() {
   const user = await getUser().catch(() => null);

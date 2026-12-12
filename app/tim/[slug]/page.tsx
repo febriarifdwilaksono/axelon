@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${t.name}: Tim AI`,
     description: PLATFORM_INFO[slug]?.janji ?? t.tagline,
     alternates: { canonical: `https://axelon.online/tim/${slug}` },
+    openGraph: { title: `Tim AI ${t.name} | Axelon`, description: PLATFORM_INFO[slug]?.janji ?? t.tagline, url: `https://axelon.online/tim/${slug}`, images: [{ url: `/platform/${slug}.jpg`, width: 1344, height: 756 }] },
   };
 }
 
@@ -49,8 +50,27 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
   const harga = paket.price ? `${rupiah(paket.price)}/bulan` : "Gratis";
   const pita = [`${t.emoji} Tim ${t.name}`, `${agen.length} agen + 1 direktur`, bln > 1 ? `${harga} · min. ${bln} bulan` : `Mulai ${harga}`, "PDF · EPUB · DOCX", "Dipakai lewat Claude milikmu", "Kamu setujui tiap tahap"];
 
+  const url = `https://axelon.online/tim/${t.slug}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product", name: `Tim AI ${t.name} Axelon`, description: info?.janji ?? t.tagline, image: `https://axelon.online/platform/${t.slug}.jpg`, url,
+        brand: { "@type": "Brand", name: "Axelon" },
+        offers: { "@type": "Offer", price: paket.price * bln, priceCurrency: "IDR", availability: "https://schema.org/InStock", url: `${url}#harga`, description: bln > 1 ? `${rupiah(paket.price)}/bulan, minimal ${bln} bulan` : undefined },
+      },
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: "https://axelon.online/" },
+        { "@type": "ListItem", position: 2, name: "Platform AI", item: "https://axelon.online/tim" },
+        { "@type": "ListItem", position: 3, name: t.name, item: url },
+      ] },
+      ...(info ? [{ "@type": "FAQPage", mainEntity: info.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
+    ],
+  };
+
   return (
     <div className="pb-24 md:pb-0">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* Pita berjalan */}
       <div className="overflow-hidden border-b border-line bg-brand/10 py-2 text-xs text-violet-200">
         <div className="marquee flex w-max gap-8 whitespace-nowrap">
