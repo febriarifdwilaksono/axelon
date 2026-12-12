@@ -3,17 +3,18 @@
 // - satu kalimat = satu potongan suara, jeda antarkalimat menurut "nada" (hook, tanya, seru, penutup, biasa)
 // - rantai vokal: highpass 80 Hz, de-esser, kompresor -20 dB 2,5:1, loudnorm I=-16 TP=-1,5, 48 kHz
 // - waktu tiap potongan caption (maks 5 kata, berhenti di tanda baca) dibagi menurut suku kata
-// Mesin suara: premium = ElevenLabs v4 lewat agregator (KIE_API_KEY); standar = Google Chirp 3 HD (GOOGLE_TTS_KEY).
+// Mesin suara lewat agregator (KIE_API_KEY): premium = elevenlabs/text-to-speech-v4, standar = google/gemini-3-8-flash-lite-tts.
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-// Dua mesin, pelanggan yang memilih: "premium" (ElevenLabs v4, paling natural) dan "standar" (Google Chirp 3 HD id-ID, lebih murah).
+// Dua kelas, pelanggan yang memilih: "premium" (ElevenLabs v4, paling natural) dan "standar" (Google Gemini Flash-Lite TTS, lebih murah).
+// Keduanya lewat API agregator (KIE_API_KEY) supaya lebih murah; owner 2026-12-13.
 // Nama penyedia tidak ditampilkan ke pelanggan; yang tampil hanya nama suara + kelas.
 export type Mesin = "premium" | "standar";
 type InfoSuara = { mesin: Mesin; id: string; label: string };
-const g = (nama: string, label: string): InfoSuara => ({ mesin: "standar", id: `id-ID-Chirp3-HD-${nama}`, label });
+const g = (nama: string, label: string): InfoSuara => ({ mesin: "standar", id: nama, label });
 export const SUARA = {
   liam: { mesin: "premium", id: "TX3LPaxmHKxFdv7VOQHJ", label: "Liam (pria, energik, gaya kreator) [premium]" },
   brian: { mesin: "premium", id: "nPczCjzI2devNBz1zQrb", label: "Brian (pria, dalam, tenang) [premium]" },
@@ -36,7 +37,7 @@ const HARGA_100: Record<Mesin, () => number> = {
   premium: () => Number(process.env.KOIN_SUARA_100 ?? 100),
   standar: () => Number(process.env.KOIN_SUARA_STD_100 ?? 30),
 };
-export const mesinAktif = (m: Mesin) => HARGA_100[m]() > 0 && (m === "premium" ? !!process.env.KIE_API_KEY : !!process.env.GOOGLE_TTS_KEY);
+export const mesinAktif = (m: Mesin) => HARGA_100[m]() > 0 && !!process.env.KIE_API_KEY;
 export const suaraTersedia = () => (Object.keys(SUARA) as NamaSuara[]).filter((k) => mesinAktif(SUARA[k].mesin));
 /** Harga koin per 100 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_100 / KOIN_SUARA_STD_100. */
 export const koinSuara = (huruf: number, m: Mesin) => Math.max(1, Math.ceil(huruf / 100)) * HARGA_100[m]();
@@ -137,12 +138,9 @@ export function voDariNaskah(md: string): string[] {
 }
 
 // ---------- mesin suara ----------
-async function ttsPremium(teks: string, voice: string): Promise<Buffer> {
+async function kie(model: string, input: unknown): Promise<Buffer> {
   const headers = { authorization: `Bearer ${process.env.KIE_API_KEY}`, "content-type": "application/json" };
-  const c = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
-    method: "POST", headers, signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({ model: process.env.SUARA_MODEL || "elevenlabs/text-to-speech-v4", input: { text: teks, voice, stability: 0.45, similarity_boost: 0.75, language_code: "id" } }),
-  });
+  const c = await fetch("https://api.kie.ai/api/v1/jobs/createTask", { method: "POST", headers, signal: AbortSignal.timeout(30_000), body: JSON.stringify({ model, input }) });
   const taskId = ((await c.json().catch(() => null)) as { data?: { taskId?: string } } | null)?.data?.taskId;
   if (!taskId) throw new Error("penyedia suara menolak permintaan");
   const deadline = Date.now() + 90_000;
@@ -160,18 +158,19 @@ async function ttsPremium(teks: string, voice: string): Promise<Buffer> {
   }
   throw new Error("penyedia suara terlalu lama");
 }
+const ttsPremium = (teks: string, voice: string) =>
+  kie(process.env.SUARA_MODEL || "elevenlabs/text-to-speech-v4", { text: teks, voice, stability: 0.45, similarity_boost: 0.75, language_code: "id" });
 
-// Laju bicara per nada (tabel prosodi YT-Motion); hanya mesin standar yang mendukung pengaturan laju.
-const LAJU: Record<Nada, number> = { hook: 1.06, tanya: 1, seru: 1.05, penutup: 0.94, biasa: 1 };
-async function ttsStandar(teks: string, voice: string, nada: Nada): Promise<Buffer> {
-  const r = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(process.env.GOOGLE_TTS_KEY ?? "")}`, {
-    method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(45_000),
-    body: JSON.stringify({ input: { text: teks }, voice: { languageCode: "id-ID", name: voice }, audioConfig: { audioEncoding: "MP3", speakingRate: LAJU[nada], sampleRateHertz: 48000 } }),
-  });
-  const j = (await r.json().catch(() => null)) as { audioContent?: string } | null;
-  if (!r.ok || !j?.audioContent) throw new Error("penyedia suara menolak permintaan");
-  return Buffer.from(j.audioContent, "base64");
-}
+// Arahan gaya per nada (tabel prosodi YT-Motion) untuk mesin standar yang menerima arahan gaya.
+const GAYA: Record<Nada, string> = {
+  hook: "Narator konten TikTok berbahasa Indonesia, santai seperti ngobrol, sedikit lebih cepat dan bertenaga untuk membuka video.",
+  tanya: "Narator berbahasa Indonesia, santai, nada naik di akhir pertanyaan.",
+  seru: "Narator berbahasa Indonesia, antusias dan sedikit lebih cepat.",
+  penutup: "Narator berbahasa Indonesia, hangat, sedikit lebih pelan, nada turun di akhir.",
+  biasa: "Narator berbahasa Indonesia, santai, jelas, seperti ngobrol dengan teman.",
+};
+const ttsStandar = (teks: string, voice: string, nada: Nada) =>
+  kie(process.env.SUARA_MODEL_STD || "google/gemini-3-8-flash-lite-tts", { temperature: 0.8, speakers: [{ speaker_id: "Narator", voice_name: voice }], dialogue_turns: [{ speaker_id: "Narator", style: GAYA[nada], text: teks }] });
 export type TtsFn = (teks: string, voice: string, nada: Nada) => Promise<Buffer>;
 export const mesinTts = (m: Mesin): TtsFn => (m === "premium" ? (t, v) => ttsPremium(t, v) : ttsStandar);
 
