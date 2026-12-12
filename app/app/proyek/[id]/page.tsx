@@ -27,6 +27,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   const adaCover = docs.some((d) => d.path === "cover.jpg");
   const prompt = done ? `Tampilkan hasil proyek Axelon #${p.id}` : `Lanjutkan proyek Axelon #${p.id}`;
   const claudeUrl = `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
+  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent("@Axelon Ebook " + prompt)}`;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
@@ -51,6 +52,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
           <code className="rounded-lg bg-ink px-3 py-2 text-sm text-lime">{prompt}</code>
           <CopyButton text={prompt} />
           <a href={claudeUrl} target="_blank" rel="noopener noreferrer" className="btn-primary text-xs">Buka di Claude ↗</a>
+          <a href={chatgptUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost text-xs">Buka di ChatGPT ↗</a>
         </div>
       </div>
 
