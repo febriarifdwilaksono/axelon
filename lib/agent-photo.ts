@@ -10,3 +10,13 @@ export function agentPhoto(platform: string, name: string): string | null {
     return null;
   }
 }
+
+// Versi kecil (96px WebP) untuk avatar bulat.
+export function agentThumb(platform: string, name: string): string | null {
+  const rel = `/agen/${platform}/kecil/${name.toLowerCase()}.webp`;
+  try {
+    return fs.existsSync(path.join(process.cwd(), "public", rel)) ? rel : agentPhoto(platform, name);
+  } catch {
+    return agentPhoto(platform, name);
+  }
+}

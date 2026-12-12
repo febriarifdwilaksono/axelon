@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { TOOLS } from "@/lib/tools";
 import { PLANS, rupiah, minMonths, teamPrice } from "@/lib/plans";
-import { agentPhoto } from "@/lib/agent-photo";
+import { agentThumb as agentPhoto } from "@/lib/agent-photo";
 import { RotatingWord } from "@/components/rotating-word";
 
 export const metadata = {
@@ -76,7 +76,7 @@ export default function Home() {
           </div>
           <div className="order-1 md:order-2">
             <div className="relative mx-auto max-w-lg">
-              <img src="/platform/ebook.jpg" alt="Tim AI Ebook & Modul Axelon" width={1344} height={756} fetchPriority="high"
+              <img src="/platform/ebook-800.webp" alt="Tim AI Ebook & Modul Axelon" width={800} height={450} fetchPriority="high"
                 className="aspect-video w-full rounded-2xl border border-line object-cover shadow-2xl" />
               <div className="card absolute -bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap px-4 py-2.5 shadow-xl md:left-6 md:translate-x-0">
                 <div className="flex -space-x-2">
@@ -141,7 +141,7 @@ export default function Home() {
           const n = new Set(t.steps.map((s) => s.agent)).size;
           return (
             <Link key={t.slug} href={`/tim/${t.slug}`} className="card group mt-10 flex flex-col overflow-hidden transition hover:border-brand md:flex-row">
-              <img src={`/platform/${t.slug}.jpg`} alt={`Tim ${t.name}`} width={1344} height={756} loading="lazy" className="aspect-video w-full object-cover md:w-1/2" />
+              <img src={t.slug === "ebook" ? "/platform/ebook-800.webp" : `/platform/${t.slug}.jpg`} alt={`Tim ${t.name}`} width={800} height={450} loading="lazy" className="aspect-video w-full object-cover md:w-1/2" />
               <div className="flex flex-1 flex-col p-6 md:p-8">
                 <div className="text-xs text-mute">{t.emoji} Dipimpin {t.director.name} · {n} agen · {t.steps.length} tahap</div>
                 <h3 className="mt-2 text-2xl font-extrabold">{t.name}</h3>

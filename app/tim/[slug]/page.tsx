@@ -57,7 +57,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
       {
         "@type": "Product", name: `Tim AI ${t.name} Axelon`, description: info?.janji ?? t.tagline, image: `https://axelon.online/platform/${t.slug}.jpg`, url,
         brand: { "@type": "Brand", name: "Axelon" },
-        offers: { "@type": "Offer", price: paket.price * bln, priceCurrency: "IDR", availability: "https://schema.org/InStock", url: `${url}#harga`, description: bln > 1 ? `${rupiah(paket.price)}/bulan, minimal ${bln} bulan` : undefined },
+        offers: { "@type": "Offer", price: paket.price * bln, priceSpecification: { "@type": "UnitPriceSpecification", price: paket.price, priceCurrency: "IDR", unitText: "bulan" }, priceCurrency: "IDR", availability: "https://schema.org/InStock", url: `${url}#harga`, description: bln > 1 ? `${rupiah(paket.price)}/bulan, minimal ${bln} bulan` : undefined },
       },
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Beranda", item: "https://axelon.online/" },
