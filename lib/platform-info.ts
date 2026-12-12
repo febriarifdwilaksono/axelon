@@ -160,7 +160,7 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
       ["Gambar dan video AI gratis?", "Gambar AI memakai kuota harian paketmu. Kalau habis, memakai koin dan selalu dikonfirmasi dulu sebelum dibuat. Kamu juga bisa pakai foto atau video milikmu sendiri, gratis."],
       ["Klaim produknya aman?", "Direktur menulis daftar klaim yang boleh dan dilarang di awal. Nomor izin seperti BPOM tidak dikarang, ditandai untuk kamu isi. Semua naskah, caption, dan cover dicek otomatis terhadap daftar itu."],
       ["Hasilnya dijamin viral?", "Tidak ada yang bisa menjamin views. Yang kami jaga: proses rapi, konten konsisten, dan evaluasi dari angka asli akunmu setelah 48 jam dan 7 hari."],
-      ["Pakai aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code) atau ChatGPT berbayar. Axelon dipasang sekali sebagai konektor Axelon TikTok."],
+      ["Pakai aplikasi apa?", "Claude milikmu (claude.ai, Desktop, atau Code) atau ChatGPT berbayar. Axelon dipasang sekali sebagai satu konektor Axelon untuk semua platform."],
     ],
   },
 };
