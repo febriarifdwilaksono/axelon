@@ -8,6 +8,9 @@ export type PlatformInfo = {
   peran: Record<string, string>;
   contoh: string;
   tahap?: Record<string, string>;
+  masalah?: [string, string];
+  termasuk?: string[];
+  belum?: string[];
   faq: [string, string][];
 };
 
@@ -41,6 +44,23 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
       Kanaya: "Membuat cover dan teks jualan untuk marketplace.",
       Dewa: "Merakit file PDF, EPUB, DOCX dan memeriksa kualitas akhirnya.",
     },
+    masalah: [
+      "Punya ilmu, tapi ebooknya nggak jadi-jadi?",
+      "Riset, nulis, ngedit, desain cover, sampai rapihin PDF itu kerjaan lima orang. Sekarang kamu cukup ngobrol dengan satu direktur AI, timnya yang mengerjakan sisanya.",
+    ],
+    termasuk: [
+      "Riset pembaca & pesaing",
+      "Judul, outline, dan wawancara penulis",
+      "Naskah lengkap dengan gaya bahasamu",
+      "Edit, cek fakta, dan cek orisinalitas",
+      "Cover + teks jualan marketplace",
+      "File PDF, EPUB, DOCX + laporan QC",
+    ],
+    belum: [
+      "Akun Claude (pakai punyamu sendiri)",
+      "Cerita & angka nyata (dari kamu, tidak dikarang)",
+      "Upload ke marketplace (kamu yang posting)",
+    ],
     tahap: {
       riset: "Profil pembaca, masalah yang mereka cari solusinya, dan celah pesaing.",
       outline: "Pilihan judul, subjudul, dan kerangka bab yang kamu setujui.",
