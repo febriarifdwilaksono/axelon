@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
-import { TutorialVideo } from "@/components/tutorial-video";
 import { TOOLS } from "@/lib/tools";
 import { PLANS, rupiah } from "@/lib/plans";
 
@@ -30,7 +29,6 @@ export default function Home() {
       <section id="karyawan" className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-3xl font-bold">Kenalan dengan tim kamu</h2>
         <p className="mt-2 text-mute">Pasang Axelon sebagai konektor di Claude (claude.ai, Desktop, atau Code), lalu minta Citra memimpin timnya bikin ebook kamu.</p>
-        <TutorialVideo className="mt-8 max-w-3xl" />
         {TEAMS_AKTIF.map((t) => {
           const agen = Array.from(new Map(t.steps.map((st) => [st.agent, st])).values());
           return (

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { PlatformCover } from "@/components/platform-cover";
-import { TutorialVideo } from "@/components/tutorial-video";
 
 export const metadata = {
   title: "Platform AI",
@@ -45,7 +44,6 @@ export default function TimPage() {
         })}
       </div>
 
-      <TutorialVideo className="mx-auto mt-10 max-w-3xl" />
 
       <div className="card mt-10 grid gap-4 p-6 md:grid-cols-3">
         {[
