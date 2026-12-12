@@ -20,7 +20,7 @@ export default async function Proyek() {
         <div className="card mt-6 p-8 text-center">
           <div className="text-3xl">🧑‍🤝‍🧑</div>
           <p className="mt-3 font-semibold">Belum ada proyek</p>
-          <p className="mt-1 text-sm text-mute">Pilih satu tim agen, tulis brief, lalu kerjakan bareng di Claude.</p>
+          <p className="mt-1 text-sm text-mute">Pilih satu tim agen, tulis brief, lalu kerjakan bareng di Claude atau ChatGPT.</p>
           <Link href="/app/proyek/baru" className="btn-primary mt-5">Mulai proyek pertama</Link>
         </div>
       ) : (

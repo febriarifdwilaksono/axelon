@@ -26,7 +26,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       <div className="card mt-10 flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="font-semibold">Butuh caption atau deskripsi untuk foto ini?</div>
-          <div className="text-sm text-mute">Karyawan AI Axelon bisa bantu langsung di Claude kamu, gratis.</div>
+          <div className="text-sm text-mute">Karyawan AI Axelon bisa bantu langsung di Claude atau ChatGPT kamu, gratis.</div>
         </div>
         <Link href="/daftar" className="btn-primary">Coba Karyawan AI</Link>
       </div>

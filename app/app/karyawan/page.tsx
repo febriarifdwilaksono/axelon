@@ -22,7 +22,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
       <h1 className="text-2xl font-bold">Platform AI</h1>
       <p className="mt-1 max-w-2xl text-sm text-mute">
         Tiap platform punya satu direktur yang memimpin beberapa agen spesialis. Kamu cukup kasih brief, direktur membagi tugas, agen kerja
-        berurutan mulai dari riset, dan kamu tinggal setujui tiap tahap. Jalan di Claude kamu lewat konektor Axelon.
+        berurutan mulai dari riset, dan kamu tinggal setujui tiap tahap. Jalan di Claude atau ChatGPT kamu lewat konektor Axelon.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2">

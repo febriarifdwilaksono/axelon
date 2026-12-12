@@ -28,7 +28,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
       <h2 className="mt-8 text-lg font-bold">Harga pemakaian</h2>
       <div className="card mt-3 divide-y divide-line/60 text-sm">
         <div className="flex justify-between p-4"><span>Gambar AI (setelah {plan.imagePerDay} gratis per hari)</span><span className="font-semibold">{HARGA.gambar} koin</span></div>
-        <div className="flex justify-between p-4"><span>Chat karyawan & tim agen lewat Claude</span><span className="font-semibold text-lime">Gratis</span></div>
+        <div className="flex justify-between p-4"><span>Chat karyawan & tim agen lewat Claude / ChatGPT</span><span className="font-semibold text-lime">Gratis</span></div>
         <div className="flex justify-between p-4 text-mute"><span>Video AI</span><span>Segera</span></div>
       </div>
 

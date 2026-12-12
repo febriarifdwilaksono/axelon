@@ -24,7 +24,7 @@ export const PLANS: Record<PlanId, Plan> = {
     shopeeShops: 1,
     features: [
       "3 karyawan AI (caption, CS, deskripsi produk)",
-      "Dipakai lewat Claude kamu sendiri, tanpa batas chat",
+      "Dipakai lewat Claude atau ChatGPT kamu sendiri, tanpa batas chat",
       "2 gambar AI per hari",
       "Hubungkan 1 toko Shopee",
       "Semua alat gambar di browser tanpa batas",
@@ -58,7 +58,7 @@ export const PLANS: Record<PlanId, Plan> = {
     features: [
       "Tim Ebook & Modul: Citra + 6 agen spesialis",
       "Riset, outline, naskah, edit, cover, sampai PDF/EPUB/DOCX",
-      "Proyek ebook tanpa batas lewat Claude kamu",
+      "Proyek ebook tanpa batas lewat Claude atau ChatGPT kamu",
       "5 gambar AI per hari untuk cover & visual",
       "Minimal 3 bulan, dibayar di muka",
     ],

@@ -2,7 +2,7 @@ export const metadata = { title: "FAQ", alternates: { canonical: "https://axelon
 
 const QA: [string, string][] = [
   ["Apa itu Axelon?", "Axelon adalah layanan karyawan AI untuk UMKM Indonesia: bantu bikin konten, deskripsi produk, gambar promosi, dan mengelola pekerjaan jualan lewat tim agen."],
-  ["Bagaimana cara memakainya?", "Daftar gratis di axelon.online, lalu pakai dari dashboard atau sambungkan Axelon sebagai konektor di aplikasi Claude kamu."],
+  ["Bagaimana cara memakainya?", "Daftar gratis di axelon.online, lalu pakai dari dashboard atau sambungkan Axelon sebagai konektor di Claude atau ChatGPT kamu."],
   ["Apakah ada paket gratis?", "Ada. Paket Gratis punya kuota harian terbatas. Paket Hemat dan Pro memberi kuota lebih besar dan berlaku 30 hari."],
   ["Apa itu Koin?", "Koin adalah saldo di akun Axelon (1 koin = Rp1) untuk fitur berbayar per pemakaian, misalnya gambar AI di luar kuota harian."],
   ["Metode pembayaran apa saja?", "QRIS, virtual account bank, dan e-wallet lewat payment gateway resmi. Saldo atau paket aktif otomatis setelah pembayaran berhasil."],

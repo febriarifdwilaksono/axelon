@@ -43,9 +43,9 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
       </div>
 
       <div className={`card mt-6 p-5 ${sp.baru ? "border-brand" : ""}`}>
-        <div className="font-semibold">{done ? "Proyek selesai 🎉" : sp.baru ? "Proyek dibuat. Sekarang kerjakan di Claude:" : "Kerjakan di Claude"}</div>
+        <div className="font-semibold">{done ? "Proyek selesai 🎉" : sp.baru ? "Proyek dibuat. Sekarang kerjakan di Claude atau ChatGPT:" : "Kerjakan di Claude atau ChatGPT"}</div>
         <p className="mt-1 text-sm text-mute">
-          {done ? "Semua hasil ada di bawah. Kamu juga bisa minta Claude menampilkannya lagi." : "Pastikan konektor Axelon sudah terpasang di Claude, lalu kirim kalimat ini. Agen akan mengerjakan tahap yang aktif."}
+          {done ? "Semua hasil ada di bawah. Kamu juga bisa minta Claude atau ChatGPT menampilkannya lagi." : "Pastikan konektor Axelon sudah terpasang di Claude atau ChatGPT, lalu kirim kalimat ini. Agen akan mengerjakan tahap yang aktif."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <code className="rounded-lg bg-ink px-3 py-2 text-sm text-lime">{prompt}</code>
@@ -127,7 +127,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
                     <div className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink/70 p-4 text-sm leading-relaxed">{out}</div>
                   </details>
                 ) : (
-                  <p className="mt-2 text-xs text-mute">{state === "active" ? "Sedang menunggu dikerjakan di Claude." : "Belum dimulai."}</p>
+                  <p className="mt-2 text-xs text-mute">{state === "active" ? "Sedang menunggu dikerjakan di Claude atau ChatGPT." : "Belum dimulai."}</p>
                 )}
               </div>
             </li>
