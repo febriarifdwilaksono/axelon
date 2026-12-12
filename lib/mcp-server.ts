@@ -173,6 +173,12 @@ export function buildServer(userId: string, platform?: string) {
 
   // ---------------- Tim agen & proyek ----------------
   const teamOk = (free: boolean, all: boolean) => free || all;
+  const LOCK_MSG = `Paket berbayar pengguna sudah habis, jadi proyek ini tidak bisa dilanjutkan. Hasil yang sudah ada tetap bisa dilihat (lihat_proyek, baca_dokumen). Ajak pengguna perpanjang di ${BASE_URL}/harga.`;
+  const terkunci = async (slug: string) => {
+    const t = getTeam(slug);
+    const u = await getUserById(userId);
+    return !!t && !!u && !teamOk(t.free, u.planInfo.allAgents);
+  };
 
   server.registerTool(
     "daftar_tim",
@@ -218,6 +224,7 @@ export function buildServer(userId: string, platform?: string) {
     },
     async ({ proyek_id, path, isi }) => {
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
       const cp = cleanPath(path);
       if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
@@ -274,6 +281,7 @@ export function buildServer(userId: string, platform?: string) {
     async ({ proyek_id, prompt }) => {
       const u = await getUserById(userId);
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!u || !p) return text("Proyek tidak ditemukan.");
       if (!imageProvider()) return text("Gambar AI belum aktif.");
       const charge = await ambilGambar(userId, u.planInfo);
@@ -308,6 +316,7 @@ export function buildServer(userId: string, platform?: string) {
     },
     async ({ proyek_id, format, dok }) => {
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
       const base = `${BASE_URL}/api/proyek/${p.id}/ebook`;
       if (dok) {
@@ -388,6 +397,7 @@ export function buildServer(userId: string, platform?: string) {
     },
     async ({ proyek_id, hasil }) => {
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
       if (p.status === "selesai") return text("Proyek ini sudah selesai.");
       await saveOutput(p, hasil);
@@ -408,6 +418,7 @@ export function buildServer(userId: string, platform?: string) {
     },
     async ({ proyek_id }) => {
       const p = await getProject(userId, proyek_id);
+      if (p && (await terkunci(p.team))) return text(LOCK_MSG);
       if (!p) return text("Proyek tidak ditemukan.");
       const t = getTeam(p.team)!;
       if (!p.outputs[t.steps[p.step].key]) return text("Hasil tahap ini belum disimpan. Panggil simpan_hasil dulu.");
