@@ -1,5 +1,6 @@
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
+import { teamPrice } from "@/lib/plans";
 import { requireUser, userPlan } from "@/lib/session";
 import { AKTIF, TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
@@ -36,7 +37,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
                   <span className="text-3xl">{t.emoji}</span>
                   <div>
                     <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-mute">{t.steps.length} tahap · {locked ? "🔒 Hemat+" : t.free ? "Gratis" : "Termasuk paketmu"}</div>
+                    <div className="text-xs text-mute">{t.steps.length} tahap · {locked ? `🔒 ${teamPrice(t.slug, t.free).teks}` : t.free ? "Gratis" : "Termasuk paketmu"}</div>
                   </div>
                 </div>
                 <p className="mt-3 text-sm text-mute">{t.tagline}</p>

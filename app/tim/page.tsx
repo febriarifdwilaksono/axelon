@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TEAMS_AKTIF } from "@/lib/teams";
+import { teamPrice } from "@/lib/plans";
 import { PlatformCover } from "@/components/platform-cover";
 
 export const metadata = {
@@ -22,6 +23,7 @@ export default function TimPage() {
       <div className={`mt-10 grid gap-6 ${TEAMS_AKTIF.length === 1 ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
         {TEAMS_AKTIF.map((t) => {
           const nAgen = new Set(t.steps.map((s) => s.agent)).size;
+          const hg = teamPrice(t.slug, t.free);
           return (
             <Link key={t.slug} href={`/tim/${t.slug}`} className={`card group flex overflow-hidden transition hover:-translate-y-1 hover:border-brand ${TEAMS_AKTIF.length === 1 ? "flex-col md:flex-row" : "flex-col"}`}>
               <PlatformCover team={t} className={`rounded-none ${TEAMS_AKTIF.length === 1 ? "md:w-1/2 md:shrink-0" : ""}`} />
@@ -34,6 +36,10 @@ export default function TimPage() {
                   </div>
                 </div>
                 <p className="mt-3 line-clamp-3 text-sm text-mute">{t.tagline}</p>
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="text-2xl font-extrabold">{hg.teks}</span>
+                  {hg.sub && <span className="text-xs text-mute">{hg.sub}</span>}
+                </div>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm">
                   <span className="text-mute">🤖 {nAgen} agen · {t.steps.length} tahap</span>
                   <span className="font-semibold text-violet-300 group-hover:text-white">Lihat detail →</span>

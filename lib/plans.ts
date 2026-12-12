@@ -95,3 +95,11 @@ export function minMonths(p: Plan) {
 export function rupiah(n: number) {
   return "Rp" + n.toLocaleString("id-ID");
 }
+
+// Harga yang ditampilkan untuk satu platform (paket bernama sama dengan slug, kalau ada).
+export function teamPrice(slug: string, free: boolean) {
+  if (free) return { teks: "Gratis", sub: "" };
+  const p = PLANS[slug as PlanId] ?? PLANS.hemat;
+  const m = minMonths(p);
+  return { teks: `${rupiah(p.price)}/bulan`, sub: m > 1 ? `min. ${m} bulan` : "" };
+}
