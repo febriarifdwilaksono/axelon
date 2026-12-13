@@ -6,6 +6,7 @@ import { MODELS, bawaan } from "@/lib/studio/katalog";
 import { biayaRp, marginUntuk } from "@/lib/studio/harga";
 import { hargaDari } from "@/lib/studio/hitung";
 import { JENIS_PENYEDIA } from "@/lib/studio/penyedia";
+import { deepinfraAktif, ringkasDeepinfra } from "@/lib/deepinfra";
 import { saldoPenyedia, setelanHarga, sinkronPenyedia, tabelHarga } from "@/lib/studio/server";
 import { Aksi, FormPenyedia, FormSetelan, IsiAksi } from "@/components/admin-studio";
 
@@ -31,6 +32,8 @@ export default async function AdminStudio() {
     ),
   ]);
   const saldo = await Promise.all(prov.rows.map((p) => saldoPenyedia(p as never)));
+  const di = deepinfraAktif();
+  const diBaris = await ringkasDeepinfra().catch((e) => (console.error("ringkas deepinfra", (e as Error).message), []));
   const nama = Object.fromEntries(prov.rows.map((p) => [p.id, p.name]));
   const tot = keu.rows.reduce((a, r) => ({ pend: a.pend + r.pendapatan, biaya: a.biaya + Number(r.biaya_usd ?? 0) * s.kurs }), { pend: 0, biaya: 0 });
   const pct = (x: number) => `${Math.round(x * 100)}`;
@@ -93,8 +96,36 @@ export default async function AdminStudio() {
                 </td>
               </tr>
             ))}
+            <tr className="border-t border-line">
+              <td className="p-2 font-medium">DeepInfra (dari .env)</td>
+              <td className="p-2 text-mute">deepinfra · cadangan gambar, chat agen, transkrip</td>
+              <td className="p-2"><a href="https://deepinfra.com/dash/billing" target="_blank" rel="noreferrer" className="text-mute underline">cek di dashboard DeepInfra</a></td>
+              <td className="p-2 text-xs">{di ? <span className="text-lime">aktif</span> : <span className="text-amber-300">belum ada kunci (isi DEEPINFRA_API_KEY di deploy/.env)</span>}</td>
+              <td className="p-2 text-right text-xs text-mute">diatur lewat .env</td>
+            </tr>
           </tbody>
         </table>
+        <p className="mt-1 text-xs text-mute">DeepInfra dipakai langsung (bukan lewat router Studio): cadangan gambar saat Cloudflare gagal/jatah habis, chat agen, dan transkrip. kie.ai tidak dipakai sebagai cadangan gambar.</p>
+        {diBaris.length > 0 && (
+          <div className="mt-3 overflow-x-auto">
+            <div className="text-sm font-medium">Pemakaian DeepInfra 30 hari</div>
+            <table className="mt-1 w-full text-sm">
+              <thead className="text-left text-mute"><tr><th className="p-2">Fungsi</th><th className="p-2">Model</th><th className="p-2">Jumlah</th><th className="p-2">Pendapatan</th><th className="p-2">Modal (perkiraan)</th><th className="p-2">Laba</th></tr></thead>
+              <tbody>
+                {diBaris.map((b) => (
+                  <tr key={b.fungsi} className="border-t border-line align-top">
+                    <td className="p-2">{b.fungsi}</td>
+                    <td className="p-2 text-xs text-mute">{b.model}</td>
+                    <td className="p-2">{b.jumlah}</td>
+                    <td className="p-2">{b.pendapatan == null ? <span className="text-mute">–</span> : rp(b.pendapatan)}</td>
+                    <td className="p-2">{rp(b.modalRp)}<div className="text-xs text-mute">{b.catatan}</div></td>
+                    <td className="p-2">{b.pendapatan == null ? <span className="text-mute">–</span> : rp(b.pendapatan - b.modalRp)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <div className="mt-3"><FormPenyedia jenis={JENIS_PENYEDIA} /></div>
       </section>
 

@@ -53,3 +53,12 @@ export async function takeGlobal(kind: string, limit: number) {
 export async function refundGlobal(kind: string) {
   await pool.query(`update usage_global set count = greatest(count - 1, 0) where day = $1 and kind = $2`, [todayWIB(), kind]);
 }
+
+// Penghitung harian tanpa batas (mis. jumlah gambar cadangan yang dilayani penyedia tertentu), untuk laporan admin.
+export async function catatGlobal(kind: string, n = 1) {
+  await pool.query(
+    `insert into usage_global (day, kind, count) values ($1, $2, $3)
+     on conflict (day, kind) do update set count = usage_global.count + $3`,
+    [todayWIB(), kind, n],
+  );
+}

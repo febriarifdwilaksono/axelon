@@ -3,6 +3,8 @@
 // Aktif kalau env DEEPINFRA_API_KEY diisi admin di deploy/.env. Harga jual selalu >= 2x modal (lib/untung.ts).
 import { KALI_MIN, hargaAman, kurs } from "./untung";
 import type { Segmen } from "./audio";
+import { pool } from "./db";
+import { catatGlobal } from "./quota";
 
 const BASE = process.env.DEEPINFRA_BASE || "https://api.deepinfra.com/v1/openai";
 export const deepinfraAktif = () => !!process.env.DEEPINFRA_API_KEY;
@@ -22,7 +24,10 @@ export async function gambarDeepinfra(prompt: string, ratio: string): Promise<{ 
     }).catch(() => null);
     const j = (await res?.json().catch(() => null)) as { data?: { b64_json?: string }[] } | null;
     const b64 = j?.data?.[0]?.b64_json;
-    if (res?.ok && b64) return { url: `data:image/jpeg;base64,${b64}` };
+    if (res?.ok && b64) {
+      await catatGlobal("deepinfra-gambar").catch(() => {}); // untuk laporan admin, tidak boleh menggagalkan gambar
+      return { url: `data:image/jpeg;base64,${b64}` };
+    }
     console.error("deepinfra image error", res?.status, size, JSON.stringify(j).slice(0, 300));
     if (res && res.status !== 400 && res.status !== 422) break; // ukuran ditolak -> coba 1024x1024; lainnya jangan diulang
   }
@@ -35,7 +40,7 @@ const angka = (v: string | undefined, d: number) => (Number.isFinite(Number(v)) 
 export const TRANSKRIP_MAKS_MB = angka(process.env.TRANSKRIP_MAKS_MB, 300);
 export const TRANSKRIP_MAKS_MENIT = angka(process.env.TRANSKRIP_MAKS_MENIT, 60);
 // Modal perkiraan per menit audio (Whisper turbo di agregator ~US$0,0006); diganti env kalau penyedia mengubah harga.
-const STT_USD_MENIT = () => Number(process.env.DEEPINFRA_STT_USD_MENIT ?? 0.0006);
+export const STT_USD_MENIT = () => Number(process.env.DEEPINFRA_STT_USD_MENIT ?? 0.0006);
 /** Koin per menit audio (dibulatkan ke atas per menit). Minimal 2x modal; env KOIN_TRANSKRIP_MENIT = harga dasar admin. */
 export const koinTranskripMenit = () => hargaAman("stt", Number(process.env.KOIN_TRANSKRIP_MENIT ?? 50), STT_USD_MENIT(), KALI_MIN, 10);
 
@@ -69,12 +74,12 @@ export const llmModel = () => process.env.DEEPINFRA_LLM_MODEL || "meta-llama/Lla
 // Modal per sejuta token (USD): default Llama 3.3 70B Turbo. Ganti env kalau model diganti.
 const LLM_IN = () => Number(process.env.DEEPINFRA_LLM_IN_USD ?? 0.1);
 const LLM_OUT = () => Number(process.env.DEEPINFRA_LLM_OUT_USD ?? 0.32);
+const KOIN_CHAT_KALI = () => Math.max(KALI_MIN, Number(process.env.KOIN_CHAT_KALI ?? 3));
 export const KOIN_CHAT_MIN = () => Math.max(1, Number(process.env.KOIN_CHAT_MIN ?? 10));
 /** Koin untuk satu balasan = modal token nyata x kali (minimal 2x modal), tidak kurang dari KOIN_CHAT_MIN. */
 export function koinChat(tokMasuk: number, tokKeluar: number) {
   const usd = (tokMasuk * LLM_IN() + tokKeluar * LLM_OUT()) / 1e6;
-  const kali = Math.max(KALI_MIN, Number(process.env.KOIN_CHAT_KALI ?? 3));
-  return Math.max(KOIN_CHAT_MIN(), Math.ceil(usd * kurs() * kali));
+  return Math.max(KOIN_CHAT_MIN(), Math.ceil(usd * kurs() * KOIN_CHAT_KALI()));
 }
 
 export async function chatLlm(pesan: Pesan[], maxToken = 1200): Promise<{ jawaban: string; masuk: number; keluar: number } | { error: string; status?: number }> {
@@ -95,4 +100,54 @@ export async function chatLlm(pesan: Pesan[], maxToken = 1200): Promise<{ jawaba
   }
   const kasar = Math.ceil(pesan.reduce((n, m) => n + m.content.length, 0) / 3);
   return { jawaban, masuk: j?.usage?.prompt_tokens ?? kasar, keluar: j?.usage?.completion_tokens ?? Math.ceil(jawaban.length / 3) };
+}
+
+// ---------- laporan admin (/admin/studio) ----------
+// Modal perkiraan per gambar FLUX schnell 1024px (~US$0,0005); ganti env kalau model/harga berubah.
+const GAMBAR_USD = () => Number(process.env.DEEPINFRA_IMAGE_USD ?? 0.0005);
+
+export type BarisDeepinfra = { fungsi: string; model: string; jumlah: string; pendapatan: number | null; modalRp: number; catatan: string };
+
+/** Ringkasan 30 hari per fungsi. Tidak pernah membaca/mengembalikan nilai kunci API. */
+export async function ringkasDeepinfra(): Promise<BarisDeepinfra[]> {
+  const [chat, stt, img] = await Promise.all([
+    pool.query<{ n: number; koin: number }>(
+      `select count(*)::int n, coalesce(sum(-amount),0)::int koin from koin_log where reason like 'Chat %' and amount < 0 and created_at > now() - interval '30 days'`,
+    ),
+    pool.query<{ n: number; koin: number; menit: number }>(
+      `select (count(*) filter (where amount < 0) - count(*) filter (where amount > 0))::int n,
+         coalesce(sum(-amount),0)::int koin,
+         coalesce(sum(substring(reason from 'Transkrip ([0-9]+) menit')::int) filter (where amount < 0),0)::int menit
+       from koin_log where (reason like 'Transkrip % menit' or reason = 'Kembali: transkrip gagal') and created_at > now() - interval '30 days'`,
+    ),
+    pool.query<{ n: number }>(`select coalesce(sum(count),0)::int n from usage_global where kind='deepinfra-gambar' and day > current_date - 30`),
+  ]);
+  const k = kurs();
+  const c = chat.rows[0], t = stt.rows[0], g = img.rows[0];
+  return [
+    {
+      fungsi: "Cadangan gambar (setelah Cloudflare)",
+      model: process.env.DEEPINFRA_IMAGE_MODEL || "black-forest-labs/FLUX-1-schnell",
+      jumlah: `${g.n.toLocaleString("id-ID")} gambar`,
+      pendapatan: null,
+      modalRp: g.n * GAMBAR_USD() * k,
+      catatan: `perkiraan $${GAMBAR_USD()}/gambar; dibayar kuota/koin gambar biasa`,
+    },
+    {
+      fungsi: "Chat agen (/app/chat)",
+      model: llmModel(),
+      jumlah: `${c.n.toLocaleString("id-ID")} balasan`,
+      pendapatan: c.koin,
+      modalRp: c.koin / KOIN_CHAT_KALI(),
+      catatan: `modal maks. (harga = ${KOIN_CHAT_KALI()}x modal token, min ${KOIN_CHAT_MIN()} koin)`,
+    },
+    {
+      fungsi: "Transkrip (/app/transkrip)",
+      model: process.env.DEEPINFRA_STT_MODEL || "openai/whisper-large-v3-turbo",
+      jumlah: `${t.n.toLocaleString("id-ID")} file · ${t.menit.toLocaleString("id-ID")} menit`,
+      pendapatan: t.koin,
+      modalRp: t.menit * STT_USD_MENIT() * k,
+      catatan: `perkiraan $${STT_USD_MENIT()}/menit · ${koinTranskripMenit()} koin/menit`,
+    },
+  ];
 }
