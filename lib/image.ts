@@ -14,7 +14,6 @@ export function imageProvider(): "cloudflare" | "kie" | "deepinfra" | null {
   if (want === "deepinfra" && deepinfraAktif()) return "deepinfra";
   if (process.env.CF_ACCOUNT_ID && process.env.CF_AI_TOKEN) return "cloudflare";
   if (deepinfraAktif()) return "deepinfra";
-  if (process.env.KIE_API_KEY) return "kie";
   return null;
 }
 
@@ -32,25 +31,14 @@ export async function generateImage(prompt: string, ratio: Ratio): Promise<Image
       return { error: "Gagal membuat gambar, coba lagi.", status: 502 };
     });
     // Jatah harian gratis habis / server sibuk -> pindah otomatis ke penyedia cadangan (pelanggan tidak perlu tahu).
-    // Urutan cadangan: DeepInfra (lebih murah) lalu kie.
-    if ("error" in r && r.status !== 422) {
-      if (deepinfraAktif()) {
-        console.warn("gambar: cloudflare gagal, pakai cadangan deepinfra");
-        const d = await gambarDeepinfra(prompt, ratio);
-        if (!("error" in d) || !process.env.KIE_API_KEY) return d;
-      }
-      if (process.env.KIE_API_KEY) {
-        console.warn("gambar: pakai cadangan kie");
-        return kie(prompt, ratio);
-      }
+    // Cadangan: DeepInfra saja (kie.ai tidak dipakai sebagai cadangan gambar, keputusan owner 2026-12-13).
+    if ("error" in r && r.status !== 422 && deepinfraAktif()) {
+      console.warn("gambar: cloudflare gagal, pakai cadangan deepinfra");
+      return gambarDeepinfra(prompt, ratio);
     }
     return r;
   }
-  if (p === "deepinfra") {
-    const d = await gambarDeepinfra(prompt, ratio);
-    if ("error" in d && process.env.KIE_API_KEY) return kie(prompt, ratio);
-    return d;
-  }
+  if (p === "deepinfra") return gambarDeepinfra(prompt, ratio);
   if (p === "kie") return kie(prompt, ratio);
   return { error: "Gambar AI belum diaktifkan oleh admin.", status: 503 };
 }
