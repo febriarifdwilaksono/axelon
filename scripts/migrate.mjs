@@ -243,6 +243,36 @@ create table if not exists project_task (
   created_at timestamptz not null default now()
 );
 create index if not exists project_task_proj_idx on project_task (project_id, created_at);
+-- Papan tugas kanban + pengaturan brand per proyek + tautan publik (2026-12-13).
+alter table project_task add column if not exists kolom text not null default 'todo';
+alter table project_task add column if not exists catatan text;
+alter table project_task add column if not exists hasil text;
+alter table project_task add column if not exists jenis text not null default 'manual';
+alter table project_task add column if not exists biaya integer;
+alter table project_task add column if not exists updated_at timestamptz not null default now();
+update project_task set kolom = 'selesai' where done and kolom = 'todo';
+create unique index if not exists project_task_hasil_uniq on project_task (project_id, hasil) where hasil is not null;
+-- Sekali saja (penanda: kolom project.setelan belum ada): hasil AI lama ikut jadi kartu di papan tugas.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_name = 'project' and column_name = 'setelan') then
+insert into project_task (project_id, title, kolom, done, hasil, jenis)
+  select d.project_id,
+         case when d.path ~ '\\.mp4$' then 'Video ' when d.path ~ '\\.mp3$' then 'Voice over ' else 'Gambar ' end || regexp_replace(d.path, '^.*/', ''),
+         case when p.status = 'selesai' then 'selesai' else 'review' end, p.status = 'selesai', d.path,
+         case when d.path ~ '\\.mp4$' then 'video' when d.path ~ '\\.mp3$' then 'suara' else 'gambar' end
+    from project_doc d join project p on p.id = d.project_id
+   where d.path = 'cover.jpg' or d.path ~ '^media/[a-z0-9-]+\\.jpg$' or d.path ~ '^(video|media)/[A-Za-z0-9_-]+\\.mp4$' or d.path ~ '^audio/[A-Za-z0-9_-]+\\.mp3$'
+on conflict (project_id, hasil) where hasil is not null do nothing;
+  end if;
+end $$;
+alter table project add column if not exists setelan jsonb not null default '{}'::jsonb;
+create table if not exists project_publik (
+  token text primary key,
+  project_id bigint not null references project (id) on delete cascade,
+  path text not null,
+  created_at timestamptz not null default now(),
+  unique (project_id, path)
+);
 -- Paket lama Hemat/Pro dihapus (2026-12-13): pelanggannya dipindah ke paket per platform dengan masa aktif yang sama.
 -- Pro -> semua platform berbayar (ebook + tiktok); Hemat -> ebook.
 insert into user_plan (user_id, plan, until)

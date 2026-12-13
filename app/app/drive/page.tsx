@@ -15,15 +15,17 @@ const FILTER = [
   { k: "audio", label: "Suara" },
 ] as const;
 
-export default async function Drive({ searchParams }: { searchParams: Promise<{ q?: string; j?: string }> }) {
+export default async function Drive({ searchParams }: { searchParams: Promise<{ q?: string; j?: string; w?: string; v?: string }> }) {
   const user = await requireUser();
-  const { q = "", j = "" } = await searchParams;
+  const { q = "", j = "", w = "", v = "" } = await searchParams;
+  const hari = w === "1" || w === "7" || w === "30" ? Number(w) : 0;
+  const kisi = v === "kisi" || (v !== "daftar" && j === "gambar");
   const semua = await semuaFile(user.id, q);
-  const files = semua.filter((f) => !j || jenisFile(f.path) === j || (j === "dok" && jenisFile(f.path) === "html"));
+  const files = semua.filter((f) => (!j || jenisFile(f.path) === j || (j === "dok" && jenisFile(f.path) === "html")) && (!hari || Date.now() - new Date(f.updated_at).getTime() < hari * 86_400_000));
   const total = semua.reduce((a, f) => a + ukuranAsli(f.path, f.size), 0);
   const url = (id: number, path: string) => `/api/proyek/${id}/dok?path=${encodeURIComponent(path)}`;
   const qs = (x: Record<string, string>) => {
-    const s = new URLSearchParams({ ...(q ? { q } : {}), ...(j ? { j } : {}), ...x });
+    const s = new URLSearchParams({ ...(q ? { q } : {}), ...(j ? { j } : {}), ...(w ? { w } : {}), ...(v ? { v } : {}), ...x });
     for (const [k, v] of [...s.entries()]) if (!v) s.delete(k);
     const t = s.toString();
     return t ? `/app/drive?${t}` : "/app/drive";
@@ -47,23 +49,37 @@ export default async function Drive({ searchParams }: { searchParams: Promise<{ 
         {FILTER.map((f) => (
           <Link key={f.k} href={qs({ j: f.k })} className={`rounded-full border px-3 py-1 text-xs ${j === f.k ? "border-brand bg-brand/15 text-white" : "border-line text-mute hover:text-white"}`}>{f.label}</Link>
         ))}
+        <span className="mx-1 hidden h-5 w-px self-center bg-line sm:block" />
+        {[["", "Kapan saja"], ["1", "Hari ini"], ["7", "7 hari"], ["30", "30 hari"]].map(([k, label]) => (
+          <Link key={k} href={qs({ w: k })} className={`rounded-full border px-3 py-1 text-xs ${w === k || (!hari && !k) ? "border-brand-2/60 bg-brand-2/10 text-white" : "border-line text-mute hover:text-white"}`}>{label}</Link>
+        ))}
+        <span className="ml-auto flex overflow-hidden rounded-lg border border-line text-xs">
+          <Link href={qs({ v: "daftar" })} className={`px-2.5 py-1 ${!kisi ? "bg-white/10 text-white" : "text-mute"}`} aria-label="Tampilan daftar">☰ Daftar</Link>
+          <Link href={qs({ v: "kisi" })} className={`px-2.5 py-1 ${kisi ? "bg-white/10 text-white" : "text-mute"}`} aria-label="Tampilan kisi">▦ Kisi</Link>
+        </span>
       </div>
 
       {files.length === 0 ? (
         <div className="card mt-6 p-8 text-center">
           <div className="text-3xl">🗂️</div>
-          <p className="mt-2 font-semibold">{q || j ? "Tidak ada file yang cocok" : "Drive masih kosong"}</p>
-          <p className="mt-1 text-sm text-mute">{q || j ? "Coba kata lain atau hapus filter." : "File kerja agen dan unggahan kamu di tiap proyek akan terkumpul di sini."}</p>
-          {!q && !j && <Link href="/app/proyek/baru" className="btn-primary mt-4">Mulai proyek</Link>}
+          <p className="mt-2 font-semibold">{q || j || hari ? "Tidak ada file yang cocok" : "Drive masih kosong"}</p>
+          <p className="mt-1 text-sm text-mute">{q || j || hari ? "Coba kata lain atau hapus filter." : "File kerja agen dan unggahan kamu di tiap proyek akan terkumpul di sini."}</p>
+          {!q && !j && !hari && <Link href="/app/proyek/baru" className="btn-primary mt-4">Mulai proyek</Link>}
         </div>
-      ) : j === "gambar" ? (
-        <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {files.map((f) => (
-            <a key={`${f.project_id}:${f.path}`} href={url(f.project_id, f.path)} target="_blank" className="min-w-0">
-              <img src={url(f.project_id, f.path)} alt={f.path} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
-              <span className="mt-0.5 block truncate text-[10px] text-mute">{f.project_title}</span>
-            </a>
-          ))}
+      ) : kisi ? (
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          {files.map((f) => {
+            const jenis = jenisFile(f.path);
+            return (
+              <a key={`${f.project_id}:${f.path}`} href={url(f.project_id, f.path)} target="_blank" className="card min-w-0 overflow-hidden transition hover:border-brand" title={f.path}>
+                {jenis === "gambar" ? <img src={url(f.project_id, f.path)} alt="" loading="lazy" className="aspect-square w-full object-cover" /> : <div className="grid aspect-square w-full place-items-center bg-white/[0.03] text-4xl">{IKON[jenis]}</div>}
+                <div className="p-2">
+                  <div className="truncate text-xs">{f.path.split("/").pop()}</div>
+                  <div className="truncate text-[10px] text-mute">{f.project_title}</div>
+                </div>
+              </a>
+            );
+          })}
         </div>
       ) : (
         <div className="mt-5 overflow-hidden rounded-2xl border border-line/60">

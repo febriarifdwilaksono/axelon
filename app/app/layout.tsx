@@ -8,6 +8,8 @@ import { daftarLangganan } from "@/lib/langganan";
 import { getTeam } from "@/lib/teams";
 import { AppNav, type NavGroup } from "@/components/app-nav";
 import { SignOut } from "@/components/signout";
+import { Bantuan } from "@/components/bantuan";
+import { KABAR } from "@/lib/kabar";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +93,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="lg:flex">
       <AppNav groups={groups} projects={navProjects} wallet={wallet} footer={footer} />
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 pb-16">{children}</main>
+      <Bantuan wa={process.env.NEXT_PUBLIC_WA_ADMIN} kabar={KABAR} email={user.email} />
     </div>
   );
 }

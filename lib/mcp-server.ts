@@ -17,12 +17,13 @@ import { agentLampiran, agentSlug, loadLampiran, loadSkill } from "@/lib/skills"
 import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
+import { KOLOM, listTugas, pindahTugas, tambahTugas } from "@/lib/workspace";
 import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
 
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
-const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
+const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun", "tugas_proyek"];
 const EXTRA_TOOLS: Record<string, string[]> = {
   ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
   tiktok: ["cek_tiktok", "buat_visual", "buat_suara", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
@@ -506,6 +507,39 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const noShop = () =>
     text(`Belum ada toko Shopee yang terhubung. Minta pengguna buka ${BASE_URL}/app/shopee lalu klik Hubungkan Toko.`);
   const fail = (e: unknown) => ({ ...text(`Shopee menolak permintaan: ${(e as Error).message}`), isError: true });
+
+  server.registerTool(
+    "tugas_proyek",
+    {
+      title: "Papan tugas proyek",
+      description: `Kelola papan tugas (kanban) proyek di ruang kerja Axelon. aksi="daftar": lihat semua tugas per kolom. aksi="tambah": buat tugas baru (judul wajib; mis. hal yang harus disiapkan pengguna, revisi yang diminta). aksi="pindah": pindahkan tugas ke kolom lain. Kolom: ${KOLOM.map((k) => `${k.key} (${k.label})`).join(", ")}. Hasil gambar/video/suara otomatis jadi kartu di kolom review; pindahkan ke selesai setelah pengguna setuju.`,
+      inputSchema: z.object({
+        proyek_id: z.number().int(),
+        aksi: z.enum(["daftar", "tambah", "pindah"]),
+        judul: z.string().max(200).optional(),
+        catatan: z.string().max(2000).optional(),
+        kolom: z.enum(KOLOM.map((k) => k.key) as [string, ...string[]]).optional(),
+        tugas_id: z.number().int().optional(),
+      }),
+    },
+    async ({ proyek_id, aksi, judul, catatan, kolom, tugas_id }) => {
+      const p = await getProject(userId, proyek_id);
+      if (!p) return text("Proyek tidak ditemukan.");
+      if (await terkunci(p.team)) return text(LOCK_MSG);
+      if (aksi === "tambah") {
+        if (!judul?.trim()) return text("Isi judul tugasnya.");
+        const id = await tambahTugas(p.id, judul, kolom ?? "todo", catatan ?? "");
+        return text(id ? `Tugas #${id} ditambahkan ke kolom ${kolom ?? "todo"}. Papan: ${BASE_URL}/app/proyek/${p.id}?tab=tugas` : "Gagal menambah tugas (judul kosong atau papan sudah penuh).");
+      }
+      if (aksi === "pindah") {
+        if (!tugas_id || !kolom) return text("Sebutkan tugas_id dan kolom tujuan.");
+        return text((await pindahTugas(p.id, tugas_id, kolom)) ? `Tugas #${tugas_id} dipindah ke ${kolom}.` : "Tugas tidak ditemukan.");
+      }
+      const list = await listTugas(p.id);
+      if (!list.length) return text("Papan tugas masih kosong.");
+      return text(KOLOM.map((k) => { const isi = list.filter((x) => x.kolom === k.key); return `${k.label} (${isi.length})` + isi.map((x) => `\n- #${x.id} ${x.title}${x.hasil ? ` [${x.hasil}]` : ""}${x.catatan ? ` (catatan: ${x.catatan})` : ""}`).join(""); }).join("\n\n") + `\n\nPapan: ${BASE_URL}/app/proyek/${p.id}?tab=tugas`);
+    },
+  );
 
   server.registerTool(
     "shopee_daftar_toko",
