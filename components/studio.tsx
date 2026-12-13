@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
+import { KATEGORI, MODELS, MODUS, TIERS, bawaan, modelOf, modusOf, type Kategori, type Modus, type Param } from "@/lib/studio/katalog";
 import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
@@ -13,6 +13,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
   const awal = modelOf(pilihAwal ?? "") ?? MODELS[0];
   const [kat, setKat] = useState<Kategori>(awal.kategori);
   const [key, setKey] = useState(awal.key);
+  const [modus, setModus] = useState<Modus>("teks");
   const [vals, setVals] = useState<Record<string, unknown>>(bawaan(awal));
   const [koin, setKoin] = useState(koinAwal);
   const [jobs, setJobs] = useState<JobPub[]>(jobsAwal);
@@ -76,8 +77,32 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
             </button>
           ))}
         </div>
+        {kat === "video" && (
+          <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Cara membuat video">
+            {MODUS.map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                role="tab"
+                aria-selected={modus === x.key}
+                onClick={() => {
+                  setModus(x.key);
+                  const cur = modelOf(key);
+                  if (!cur || cur.kategori !== "video" || !modusOf(cur).includes(x.key)) {
+                    const mm = MODELS.find((y) => y.kategori === "video" && modusOf(y).includes(x.key) && mulaiDari(tabel, setelan, y.key) != null);
+                    if (mm) pilih(mm.key);
+                  } else if (x.key === "teks") setVals((v) => { const n = { ...v }; delete n.gambar; return n; });
+                }}
+                className={`rounded-xl border px-3 py-2 text-left text-sm ${modus === x.key ? "border-brand bg-brand/20 font-semibold" : "border-line text-mute"}`}
+              >
+                {x.ikon} {x.label}
+                <span className="block text-[11px] font-normal text-mute">{x.ket}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {TIERS.map((t) => {
-          const daftar = MODELS.filter((x) => x.kategori === kat && x.tier === t.key);
+          const daftar = MODELS.filter((x) => x.kategori === kat && x.tier === t.key && (kat !== "video" || modusOf(x).includes(modus)));
           if (!daftar.length) return null;
           return (
             <div key={t.key} className="mt-4">
@@ -93,6 +118,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
                         <span className="text-[11px] text-mute">{x.pembuat}</span>
                       </div>
                       <p className="mt-1 text-xs text-mute">{x.ringkas}</p>
+                      {x.kategori === "video" && <div className="mt-1.5 flex gap-1">{modusOf(x).map((md) => <span key={md} className="rounded-full border border-line px-2 py-0.5 text-[10px] text-mute">{md === "teks" ? "✍️ Teks" : "🖼️ Foto"}</span>)}</div>}
                       <div className="mt-2 text-xs font-semibold text-lime">{mulai == null || !lb ? "Belum tersedia" : <>🪙 mulai {lb.utama}{lb.sub && <span className="ml-1 font-normal text-lime/70">{lb.sub}</span>}</>}</div>
                     </button>
                   );
@@ -104,16 +130,18 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
 
         <form onSubmit={go} className="card mt-4 space-y-4 p-5">
           <div className="font-semibold">{m.nama}</div>
-          {m.params.map((p) => (
-            <Field key={p.key} p={p} v={vals[p.key]} set={(v) => setVals((o) => ({ ...o, [p.key]: v }))} />
-          ))}
+          {m.params
+            .filter((p) => p.type !== "gambar" || m.kategori !== "video" || modus === "foto")
+            .map((p) => (
+              <Field key={p.key} p={p.type === "gambar" && m.kategori === "video" && modus === "foto" ? { ...p, label: "Foto awal (wajib)", wajib: true } : p} v={vals[p.key]} set={(v) => setVals((o) => ({ ...o, [p.key]: v }))} />
+            ))}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
             <div className="text-sm">
               <div className="text-mute">Biaya</div>
               <div className="text-xl font-bold">{harga ? `🪙 ${rp(harga.koin)}` : "–"}</div>
               {harga && <div className="text-xs text-mute">{rincianHarga(key, harga.koin, harga.satuan)}</div>}
             </div>
-            <button disabled={busy || !harga || kurang} className="btn-primary">{busy ? "Memulai..." : "Buat Sekarang"}</button>
+            <button disabled={busy || !harga || kurang || (m.kategori === "video" && modus === "foto" && !vals.gambar)} className="btn-primary">{busy ? "Memulai..." : "Buat Sekarang"}</button>
           </div>
           <div className="flex justify-between text-xs text-mute">
             <span>Saldo: 🪙 {rp(koin)}</span>

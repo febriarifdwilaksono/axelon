@@ -364,11 +364,12 @@ export const MODELS: Model[] = [
     pembuat: "xAI",
     kategori: "video",
     tier: "murah",
-    ringkas: "Video cepat dari teks dengan gaya kreatif; tulis deskripsi dalam bahasa Inggris.",
+    ringkas: "Video cepat dari teks atau foto dengan gaya kreatif; tulis deskripsi dalam bahasa Inggris.",
     satuan: "detik",
     params: [
       { ...(PROMPT_VIDEO as Extract<Param, { type: "teks" }>), placeholder: "Tulis dalam bahasa Inggris. Contoh: slow dolly shot of iced coffee being poured, condensation, warm afternoon light" },
-      { key: "rasio", label: "Ukuran", type: "pilih", options: [{ v: "9:16", l: "Vertikal 9:16" }, { v: "16:9", l: "Lebar 16:9" }, { v: "1:1", l: "Kotak 1:1" }, { v: "2:3", l: "Potret 2:3" }, { v: "3:2", l: "Foto 3:2" }], default: "9:16" },
+      FOTO_AWAL,
+      { key: "rasio", label: "Ukuran (kalau tanpa foto)", type: "pilih", options: [{ v: "9:16", l: "Vertikal 9:16" }, { v: "16:9", l: "Lebar 16:9" }, { v: "1:1", l: "Kotak 1:1" }, { v: "2:3", l: "Potret 2:3" }, { v: "3:2", l: "Foto 3:2" }], default: "9:16" },
       { key: "resolusi", label: "Resolusi", type: "pilih", options: [{ v: "480p", l: "480p (hemat)" }, { v: "720p", l: "720p (HD)" }], default: "480p" },
       { key: "durasi", label: "Durasi", type: "pilih", options: [{ v: "6", l: "6 detik" }, { v: "10", l: "10 detik" }, { v: "15", l: "15 detik" }], default: "6" },
     ],
@@ -737,6 +738,18 @@ export const MODELS: Model[] = [
 function durasi(v: unknown, boleh: number[]) {
   const n = Number(v);
   return boleh.includes(n) ? n : boleh[0];
+}
+
+/** Cara pakai model video: dari teks, dari foto, atau keduanya (foto awal opsional). */
+export type Modus = "teks" | "foto";
+export const MODUS: { key: Modus; label: string; ikon: string; ket: string }[] = [
+  { key: "teks", label: "Teks → Video", ikon: "✍️", ket: "Tulis deskripsi, AI membuat videonya" },
+  { key: "foto", label: "Foto → Video", ikon: "🖼️", ket: "Unggah foto, AI menggerakkannya" },
+];
+export function modusOf(m: Model): Modus[] {
+  const foto = m.params.find((p) => p.type === "gambar") as Extract<Param, { type: "gambar" }> | undefined;
+  if (!foto) return ["teks"];
+  return foto.wajib ? ["foto"] : ["teks", "foto"];
 }
 
 export function modelOf(key: string) {
