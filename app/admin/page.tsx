@@ -38,7 +38,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Admin</h1><a href="/admin/studio" className="btn-ghost py-1.5">✨ Studio AI: penyedia & harga</a></div>
       <p className="text-sm text-mute">{s.total} pengguna · {s.paid} berbayar aktif</p>
       <p className="mt-2 text-sm text-mute">
-        Kurs USD: pasar Rp{k.pasar ? Math.round(k.pasar).toLocaleString("id-ID") : "-"} · dipakai hitung modal Rp{k.hitung.toLocaleString("id-ID")} (+{k.cadanganPersen}% cadangan)
+        Kurs USD: pasar Rp{k.pasar ? Math.round(k.pasar).toLocaleString("id-ID") : "-"}{k.manual ? ` (manual Rp${k.manual.toLocaleString("id-ID")})` : ""} · dipakai hitung modal Rp{k.hitung.toLocaleString("id-ID")} (+{k.cadanganPersen}% cadangan)
         {k.waktu ? ` · diperbarui ${new Date(k.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB` : " · belum terambil"}. Harga koin naik otomatis kalau modal x 2 (GPU x 2,5) melewati harga yang diatur.
       </p>
       <section className="mt-6">
