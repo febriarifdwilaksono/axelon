@@ -187,7 +187,9 @@ const kie: Adaptor = {
           input: { prompt, ...(img ? { first_frame_url: img } : {}), resolution: p.resolusi, aspect_ratio: img ? "adaptive" : p.rasio, duration: Number(p.durasi), generate_audio: p.audio === true, nsfw_checker: true },
         };
       case "grok-imagine":
-        return { modelPenyedia: "grok-imagine/text-to-video", input: { prompt, aspect_ratio: p.rasio, mode: "normal", duration: Number(p.durasi), resolution: p.resolusi } };
+        return img
+          ? { modelPenyedia: "grok-imagine/image-to-video", input: { prompt, image_urls: [img], mode: "normal", duration: String(p.durasi), resolution: p.resolusi } }
+          : { modelPenyedia: "grok-imagine/text-to-video", input: { prompt, aspect_ratio: p.rasio, mode: "normal", duration: Number(p.durasi), resolution: p.resolusi } };
       case "gemini-tts":
         return {
           modelPenyedia: "google/gemini-3-1-flash-tts",

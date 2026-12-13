@@ -4,7 +4,7 @@
 // Hasil yang selesai otomatis disalin server ke Drive proyek, tab Hasil AI, dan papan tugas.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
+import { KATEGORI, MODELS, MODUS, TIERS, bawaan, modelOf, modusOf, type Kategori, type Modus, type Param } from "@/lib/studio/katalog";
 import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
@@ -42,6 +42,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
   const awal = MODELS.find((m) => tersedia(m.key)) ?? MODELS[0];
   const [kat, setKat] = useState<Kategori>(awal.kategori);
   const [key, setKey] = useState(awal.key);
+  const [modus, setModus] = useState<Modus>("teks");
   const [vals, setVals] = useState<Record<string, unknown>>(bawaan(awal));
   const [jumlah, setJumlah] = useState(1);
   const [koin, setKoin] = useState(koinAwal);
@@ -67,10 +68,22 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
     setVals((v) => ({ ...bawaan(mm), ...(mm.kategori === modelOf(key)?.kategori && typeof v[utama?.key ?? "prompt"] === "string" ? { [mm.params.find((p) => p.type === "teks")?.key ?? "prompt"]: v[utama?.key ?? "prompt"] } : {}) }));
     setErr("");
   }
+  // Video: pilih cara pakai (teks → video / foto → video); model yang cocok saja yang tampil.
+  const cocok = (x: (typeof MODELS)[number], md: Modus) => x.kategori !== "video" || modusOf(x).includes(md);
   function pilihKat(k: Kategori) {
-    const mm = MODELS.find((x) => x.kategori === k && tersedia(x.key)) ?? MODELS.find((x) => x.kategori === k);
+    const mm = MODELS.find((x) => x.kategori === k && cocok(x, modus) && tersedia(x.key)) ?? MODELS.find((x) => x.kategori === k && cocok(x, modus)) ?? MODELS.find((x) => x.kategori === k);
     if (mm) pilihModel(mm.key);
   }
+  function pilihModus(md: Modus) {
+    setModus(md);
+    if (kat === "video" && !cocok(m, md)) {
+      const mm = MODELS.find((x) => x.kategori === "video" && cocok(x, md) && tersedia(x.key));
+      if (mm) pilihModel(mm.key);
+    }
+    if (md === "teks") setVals((v) => { const n = { ...v }; delete n.gambar; return n; });
+  }
+  const perluFoto = kat === "video" && modus === "foto";
+  const tampilFoto = !!fotoParam && (kat !== "video" || modus === "foto");
 
   // Pantau job yang masih berjalan
   const jobsRef = useRef(jobs);
@@ -175,9 +188,9 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
       {/* Kolom perintah */}
       <form onSubmit={generate} className="sticky bottom-20 z-30 rounded-2xl border border-line bg-panel/95 p-3 shadow-2xl backdrop-blur">
         <div className="flex gap-3">
-          {fotoParam && (
+          {tampilFoto && fotoParam && (
             <label title={fotoParam.hint ?? fotoParam.label} className="grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-line text-xl text-mute hover:border-brand">
-              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : fotoParam.wajib ? <span className="text-center text-[10px] leading-tight text-amber-300">+ Foto<br />wajib</span> : "+"}
+              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : fotoParam.wajib || perluFoto ? <span className="text-center text-[10px] leading-tight text-amber-300">+ Foto<br />wajib</span> : "+"}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => unggah(e.target.files?.[0])} />
             </label>
           )}
@@ -207,18 +220,32 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
               </div>
             )}
           </Chip>
+          {kat === "video" && (
+            <Chip label={MODUS.find((x) => x.key === modus)!.label} ikon={MODUS.find((x) => x.key === modus)!.ikon} lebar="w-64">
+              {(tutup) => (
+                <div>
+                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-mute">Cara membuat video</div>
+                  {MODUS.map((x) => (
+                    <button key={x.key} type="button" onClick={() => { pilihModus(x.key); tutup(); }} className="flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-white/5">
+                      <span><span className="block text-sm font-semibold">{x.ikon} {x.label}</span><span className="block text-[11px] text-mute">{x.ket}</span></span>{modus === x.key && <span>✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Chip>
+          )}
           <Chip label={m.nama} ikon="◆" lebar="w-80">
             {(tutup) => (
               <div>
                 {TIERS.map((g) => (
                   <div key={g.key} className="mb-1">
                     <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute" title={g.ket}>{g.ikon} {g.label}</div>
-                    {MODELS.filter((x) => x.kategori === kat && x.tier === g.key).map((x) => {
+                    {MODELS.filter((x) => x.kategori === kat && x.tier === g.key && cocok(x, modus)).map((x) => {
                       const mulai = mulaiDari(tabel, setelan, x.key);
                       const lb = labelHarga(tabel, setelan, x.key);
                       return (
                         <button key={x.key} type="button" disabled={mulai == null} onClick={() => { pilihModel(x.key); tutup(); }} className="flex w-full items-start justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 disabled:opacity-40">
-                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"} <span className="text-[10px] font-normal text-mute">· {x.pembuat}</span></span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
+                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"} <span className="text-[10px] font-normal text-mute">· {x.pembuat}</span></span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span>{x.kategori === "video" && <span className="mt-0.5 block text-[10px] text-mute/80">{modusOf(x).map((md) => (md === "teks" ? "✍️ Teks" : "🖼️ Foto")).join(" · ")}</span>}</span>
                           <span className="shrink-0 text-right text-[11px] text-lime">{mulai == null || !lb ? "–" : <><span className="block font-semibold">🪙 {lb.utama}</span>{lb.sub && <span className="block text-[10px] font-normal text-lime/70">{lb.sub}</span>}</>}</span>
                         </button>
                       );
@@ -260,7 +287,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
           <div className="ml-auto flex items-center gap-3">
             {harga && <span className="hidden text-[11px] text-amber-200/80 md:block" title="Rincian harga">{rincianHarga(key, harga.koin, harga.satuan)}{jumlah > 1 ? ` × ${jumlah}` : ""}</span>}
             <span className="hidden text-[11px] text-mute sm:block">Saldo 🪙 {rp(koin)}{kurang && <> · <Link href="/app/koin" className="text-violet-300">Isi koin</Link></>}</span>
-            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim() || (!!fotoParam?.wajib && !vals[fotoParam.key])} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
+            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim() || ((!!fotoParam?.wajib || perluFoto) && !!fotoParam && !vals[fotoParam.key])} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
               {busy ? "Memulai…" : `Generate ✦ ${harga ? `🪙 ${rp(total)}` : "–"}`}
             </button>
           </div>
