@@ -1,3 +1,4 @@
+import { AKTIF_PLANS, PLANS } from "@/lib/plans";
 import { redirect } from "next/navigation";
 import { pool } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -12,8 +13,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const me = await requireUser();
   if (me.role !== "admin") redirect("/app");
   const { q = "" } = await searchParams;
-  const users = await pool.query<{ id: string; name: string; email: string; plan: string; planUntil: Date | null; createdAt: Date; chat: number; image: number; koin: number }>(
+  const users = await pool.query<{ id: string; name: string; email: string; plan: string; planUntil: Date | null; createdAt: Date; chat: number; image: number; koin: number; aktif: Record<string, string> | null }>(
     `select u.id, u.name, u.email, coalesce(u.plan,'gratis') plan, u."planUntil", u."createdAt", u.koin,
+       (select json_object_agg(plan, until) from (select plan, max(until) until from (select plan, until from user_plan where user_id=u.id union all select u.plan, u."planUntil" where u.plan <> 'gratis') y where until > now() group by plan) x) aktif,
        coalesce((select count from usage_daily where user_id=u.id and day=$2 and kind='chat'),0) chat,
        coalesce((select count from usage_daily where user_id=u.id and day=$2 and kind='image'),0) image
      from "user" u where ($1 = '' or u.email ilike '%'||$1||'%' or u.name ilike '%'||$1||'%')
@@ -21,7 +23,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     [q, todayWIB()],
   );
   const stats = await pool.query<{ total: number; paid: number }>(
-    `select count(*)::int total, count(*) filter (where plan <> 'gratis' and "planUntil" > now())::int paid from "user"`,
+    `select count(*)::int total, (select count(distinct user_id)::int from user_plan where until > now()) paid from "user"`,
   );
   const s = stats.rows[0];
   return (
@@ -43,7 +45,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                 <td className="p-2"><div className="font-medium">{u.name}</div><div className="text-mute">{u.email}</div></td>
                 <td className="p-2 text-mute">{new Date(u.createdAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}</td>
                 <td className="p-2 text-mute">{u.chat} chat · {u.image} gambar</td>
-                <td className="p-2"><AdminPlan userId={u.id} plan={u.plan} until={u.planUntil ? new Date(u.planUntil).toISOString() : null} /></td>
+                <td className="p-2"><AdminPlan userId={u.id} aktif={u.aktif ?? {}} platforms={AKTIF_PLANS.filter((x) => x !== "gratis").map((x) => ({ id: x, name: PLANS[x].name }))} /></td>
                 <td className="p-2"><AdminKoin userId={u.id} koin={u.koin} /></td>
               </tr>
             ))}

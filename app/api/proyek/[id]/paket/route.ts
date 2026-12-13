@@ -22,6 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   for (const d of docs) {
     const isi = () => getDoc(p.id, d.path);
     if (d.path.startsWith(`video/${kode}-`) && d.path.endsWith(".mp4")) zip.file(`${kode}/${d.path.split("/").pop()}`, Buffer.from((await isi())!, "base64"));
+    else if (d.path === `audio/${kode}-vo.mp3`) zip.file(`${kode}/voice-over.mp3`, Buffer.from((await isi())!, "base64"));
     else if (d.path.startsWith(`media/${kecil}-`) && d.path.endsWith(".jpg")) zip.file(`${kode}/gambar/${d.path.split("/").pop()}`, Buffer.from((await isi())!, "base64"));
     else if (d.path.startsWith(`konten/${kode}/`)) zip.file(`${kode}/dokumen/${d.path.split("/").pop()}`, (await isi())!);
   }

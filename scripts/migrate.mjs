@@ -231,6 +231,21 @@ create table if not exists render_job (
   updated_at timestamptz not null default now()
 );
 create index if not exists render_job_proj_idx on render_job (project_id, kode, created_at desc);
+-- Paket lama Hemat/Pro dihapus (2026-12-13): pelanggannya dipindah ke paket per platform dengan masa aktif yang sama.
+-- Pro -> semua platform berbayar (ebook + tiktok); Hemat -> ebook.
+insert into user_plan (user_id, plan, until)
+  select u.id, x.plan, u."planUntil" from "user" u
+  cross join lateral (select unnest(case when u.plan = 'pro' then array['ebook','tiktok'] else array['ebook'] end) as plan) x
+  where u.plan in ('pro','hemat') and u."planUntil" > now()
+on conflict (user_id, plan) do update set until = greatest(user_plan.until, excluded.until), updated_at = now();
+insert into user_plan (user_id, plan, until)
+  select user_id, p, until from user_plan cross join unnest(array['ebook','tiktok']) p where plan = 'pro' and until > now()
+on conflict (user_id, plan) do update set until = greatest(user_plan.until, excluded.until), updated_at = now();
+insert into user_plan (user_id, plan, until)
+  select user_id, 'ebook', until from user_plan where plan = 'hemat' and until > now()
+on conflict (user_id, plan) do update set until = greatest(user_plan.until, excluded.until), updated_at = now();
+delete from user_plan where plan in ('pro','hemat');
+update "user" set plan = 'gratis', "planUntil" = null where plan in ('pro','hemat');
 `;
 
 const url = process.env.DATABASE_URL;

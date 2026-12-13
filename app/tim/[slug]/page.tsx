@@ -44,7 +44,7 @@ export default async function PlatformDetail({ params }: { params: Promise<{ slu
   const info = PLATFORM_INFO[slug];
   const agen = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());
   const mulai = `/app/proyek/baru?tim=${t.slug}`;
-  const paket = t.free ? PLANS.gratis : (PLANS[t.slug as PlanId] ?? PLANS.hemat);
+  const paket = t.free ? PLANS.gratis : (PLANS[t.slug as PlanId] ?? PLANS.gratis);
   const bln = minMonths(paket);
   const user = await getUser().catch(() => null);
   const harga = paket.price ? `${rupiah(paket.price)}/bulan` : "Gratis";

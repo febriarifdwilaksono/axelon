@@ -1,3 +1,4 @@
+import { FolderTree } from "@/components/folder-tree";
 import { PlatformCover } from "@/components/platform-cover";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,10 +28,11 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
   const adaCover = docs.some((d) => d.path === "cover.jpg");
   const prompt = done ? `Tampilkan hasil proyek Axelon #${p.id}` : `Lanjutkan proyek Axelon #${p.id}`;
   const claudeUrl = `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
-  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent(`@Axelon ${t.slug === "tiktok" ? "TikTok" : "Ebook"} ` + prompt)}`;
+  const chatgptUrl = `https://chatgpt.com/?q=${encodeURIComponent(`@Axelon ` + prompt)}`;
   const tiktok = t.slug === "tiktok";
   const media = docs.filter((d) => /^media\/[a-z0-9-]+\.jpg$/.test(d.path));
   const videos = docs.filter((d) => /^(video|media)\/[\w-]+\.mp4$/.test(d.path));
+  const suara = docs.filter((d) => /^audio\/[\w-]+\.mp3$/.test(d.path));
   const kodeVideo = Array.from(new Set(docs.map((d) => d.path.match(/^konten\/(TT\d{2,3})\//)?.[1]).filter(Boolean))) as string[];
 
   return (
@@ -60,7 +62,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
         </div>
       </div>
 
-      {tiktok && (videos.length > 0 || media.length > 0 || kodeVideo.length > 0) && (
+      {tiktok && (videos.length > 0 || media.length > 0 || suara.length > 0 || kodeVideo.length > 0) && (
         <section className="card mt-6 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-semibold">🎬 Video & visual TikTok</div>
@@ -74,6 +76,16 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
                 <div key={v.path} className="min-w-0">
                   <video src={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(v.path)}&lihat=1`} controls preload="metadata" className="w-full rounded-lg bg-black" />
                   <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(v.path)}`} className="mt-1 block truncate text-xs text-lime hover:underline">⬇ {v.path.split("/").pop()}</a>
+                </div>
+              ))}
+            </div>
+          )}
+          {suara.length > 0 && (
+            <div className="mt-4 grid gap-2 md:grid-cols-2">
+              {suara.map((a) => (
+                <div key={a.path} className="min-w-0">
+                  <div className="truncate text-xs text-mute">🎙️ Voice over {a.path.split("/").pop()}</div>
+                  <audio src={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(a.path)}`} controls preload="none" className="mt-1 w-full" />
                 </div>
               ))}
             </div>
@@ -105,17 +117,7 @@ export default async function ProyekDetail({ params, searchParams }: { params: P
             )}
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
-            <ul className="space-y-1 text-sm">
-              {docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video)\//.test(d.path)).map((d) => (
-                <li key={d.path}>
-                  <a href={`/api/proyek/${p.id}/dok?path=${encodeURIComponent(d.path)}`} target="_blank" className="text-mute hover:text-white">📄 {d.path}</a>
-                  <span className="ml-2 text-xs text-mute/60">{Math.round(d.size / 100) / 10}k</span>
-                  {/^(final|kursus)\/[a-z0-9._-]+\.md$/i.test(d.path) && !/listing|laporan|gaya/.test(d.path) && (
-                    <a href={`/api/proyek/${p.id}/ebook?format=pdf&dok=${encodeURIComponent(d.path)}`} className="ml-2 text-xs text-lime hover:underline">PDF</a>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <FolderTree id={p.id} docs={docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video|audio)\//.test(d.path))} />
             {adaCover && <img src={`/api/proyek/${p.id}/dok?path=cover.jpg`} alt="Cover" className="w-36 rounded-lg" />}
           </div>
           {cek.length > 0 && (

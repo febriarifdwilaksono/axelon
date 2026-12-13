@@ -25,7 +25,7 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const BASE_TOOLS = ["profil_bisnis", "mulai_proyek", "simpan_hasil", "lanjut_tahap", "atur_mode", "lihat_proyek", "simpan_dokumen", "baca_dokumen", "ambil_skill", "buat_gambar", "cek_akun"];
 const EXTRA_TOOLS: Record<string, string[]> = {
   ebook: ["cek_naskah", "buat_cover", "rakit_ebook"],
-  tiktok: ["cek_tiktok", "buat_visual", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
+  tiktok: ["cek_tiktok", "buat_visual", "buat_suara", "rakit_video", "status_video", "buat_klip", "paket_unggah", "video_berikutnya"],
   "jualan-shopee": ["shopee_daftar_toko", "shopee_produk", "shopee_variasi", "shopee_pesanan", "shopee_ubah_harga", "shopee_ubah_stok"],
 };
 
@@ -41,7 +41,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     ? `Konektor ${team!.name} Axelon butuh paket aktif. Paket pengguna belum aktif atau sudah habis, jadi semua alat terkunci. Panggil cek_akun untuk melihat status, lalu ajak pengguna berlangganan atau perpanjang di ${BASE_URL}/harga. Hasil proyek lama tetap bisa dilihat dan diunduh di ${BASE_URL}/app/proyek.`
     : team
     ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
-    : "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
+    : `Ini konektor Axelon untuk SEMUA platform. Platform aktif: ${TEAMS_AKTIF.map((t) => `${t.name} (tim="${t.slug}", direktur ${t.director.name})`).join("; ")}. Tentukan platform dari permintaan pengguna (tanya kalau ragu), lalu berperan sebagai direktur platform itu: WAJIB panggil ambil_skill(platform="<tim>", agen="direktur") dulu dan ikuti instruksinya persis (identitas di awal, rencana kerja, gerbang mutu), lalu mulai_proyek(tim="<tim>"). Alat khusus tiap platform: Ebook = cek_naskah, buat_cover, rakit_ebook; TikTok = cek_tiktok, buat_visual, buat_suara, rakit_video, status_video, buat_klip, paket_unggah, video_berikutnya. Pakai alat platform lain hanya untuk proyek platform itu. Platform yang belum dilanggani pengguna terkunci: ajak berlangganan di ${BASE_URL}/harga.\n\n` + "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
   const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions });
   if (team) {
     const allowed = timTerkunci ? new Set(["cek_akun"]) : new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
@@ -92,7 +92,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!u) return text("Akun Axelon tidak ditemukan.");
       const lines = AGENTS.map((a) => {
         const ok = a.free || u.planInfo.allAgents;
-        return `- ${a.emoji} ${a.name} (${a.slug}): ${a.role}. ${a.intro}${ok ? "" : " [Terkunci: perlu paket Hemat/Pro]"}`;
+        return `- ${a.emoji} ${a.name} (${a.slug}): ${a.role}. ${a.intro}${ok ? "" : " [Terkunci: perlu langganan platform]"}`;
       });
       return text(`Paket: ${u.planInfo.name}\n\n${lines.join("\n")}\n\nPanggil dengan panggil_karyawan(slug).`);
     },
@@ -115,7 +115,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!u || !a) return text("Karyawan tidak ditemukan.");
       if (!a.free && !u.planInfo.allAgents)
         return text(
-          `${a.name} (${a.role}) khusus paket Hemat atau Pro. Beri tahu pengguna untuk upgrade di ${BASE_URL}/harga, lalu tawarkan karyawan gratis yang paling mendekati.`,
+          `${a.name} (${a.role}) khusus pelanggan platform berbayar. Beri tahu pengguna untuk upgrade di ${BASE_URL}/harga, lalu tawarkan karyawan gratis yang paling mendekati.`,
         );
       return text(
         `Mulai sekarang kamu berperan sebagai ${a.name}, ${a.role} dari Axelon. Perkenalkan diri singkat bila ini awal obrolan.\n\nINSTRUKSI PERAN:\n${a.system}\n\nContoh permintaan: ${a.starters.join(" | ")}`,
@@ -243,7 +243,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!p) return text("Proyek tidak ditemukan.");
       const cp = cleanPath(path);
       if (!cp || cp === "cover.jpg") return text("Path tidak valid. Pakai huruf, angka, - _ . / saja, mis. naskah/C01.md");
-      if (/^(media|video)\//.test(cp)) return text("Folder media/ dan video/ diisi oleh alat (buat_visual, rakit_video), bukan simpan_dokumen.");
+      if (/^(media|video|audio)\//.test(cp)) return text("Folder media/, video/, dan audio/ diisi oleh alat (buat_visual, rakit_video, buat_suara), bukan simpan_dokumen.");
       await saveDoc(p.id, cp, isi);
       return text(`Tersimpan: ${cp} (${isi.length.toLocaleString("id-ID")} karakter). Folder proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
@@ -265,7 +265,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         return text(ds.length ? ds.map((d) => `- ${d.path} (${d.size.toLocaleString("id-ID")} karakter)`).join("\n") : "Folder proyek masih kosong.");
       }
       const cp = cleanPath(path);
-      if (cp && /^(media|video)\/.+\.(jpg|mp4)$/.test(cp)) return text(`${cp} adalah file gambar/video. Lihat/unduh: ${BASE_URL}/api/proyek/${p.id}/dok?path=${encodeURIComponent(cp)}`);
+      if (cp && /^(media|video|audio)\/.+\.(jpg|mp4|mp3)$/.test(cp)) return text(`${cp} adalah file gambar/video/audio. Lihat/unduh: ${BASE_URL}/api/proyek/${p.id}/dok?path=${encodeURIComponent(cp)}`);
       const c = cp && cp !== "cover.jpg" ? await getDoc(p.id, cp) : null;
       return text(c ?? `Dokumen ${path} belum ada. Ikuti aturan: kalau input wajib belum ada, kembalikan ke direktur / tanya pengguna, jangan mengarang.`);
     },

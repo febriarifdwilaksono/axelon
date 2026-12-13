@@ -16,5 +16,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const nama = `${p.title.replace(/[^\w-]+/g, "-").slice(0, 40)}-${path.split("/").pop()}`;
     return new Response(new Uint8Array(Buffer.from(c, "base64")), { headers: { "content-type": "video/mp4", "content-disposition": `${new URL(req.url).searchParams.get("lihat") ? "inline" : "attachment"}; filename="${nama}"`, "cache-control": "private, max-age=60", "x-content-type-options": "nosniff" } });
   }
+  if (/^audio\/[\w-]+\.mp3$/.test(path)) return new Response(new Uint8Array(Buffer.from(c, "base64")), { headers: { "content-type": "audio/mpeg", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff" } });
   return new Response(c, { headers: { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" } });
 }

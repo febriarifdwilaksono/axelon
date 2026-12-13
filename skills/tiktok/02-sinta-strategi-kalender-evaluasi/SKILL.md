@@ -1,7 +1,7 @@
 ---
 name: Sinta
-versi: 1.0.0
-diperbarui: 2026-12-12
+versi: 1.1.0
+diperbarui: 2026-12-13
 riwayat: skills/tiktok/CHANGELOG.md
 platform: tiktok
 tahap: strategi, kalender, paket
