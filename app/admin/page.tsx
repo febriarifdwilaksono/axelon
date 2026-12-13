@@ -7,6 +7,7 @@ import { AdminPlan } from "@/components/admin-plan";
 import { AdminKoin } from "@/components/admin-koin";
 import { AdminSaklar } from "@/components/admin-saklar";
 import { semuaSaklar } from "@/lib/saklar";
+import { infoKurs } from "@/lib/kurs";
 import { vastSiap } from "@/lib/vast";
 
 export const metadata = { title: "Admin" };
@@ -30,6 +31,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   );
   const s = stats.rows[0];
   const saklar = await semuaSaklar();
+  const kurs = await infoKurs();
   const siap: Record<string, boolean> = { "gpu:klip": vastSiap.klip(), "gpu:suara": vastSiap.suara() };
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -41,6 +43,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {saklar.map((x) => <AdminSaklar key={x.kunci} kunci={x.kunci} nama={x.nama} ket={x.ket} nyala={x.nyala} siap={siap[x.kunci]} />)}
         </div>
+      </section>
+      <section className="mt-6">
+        <h2 className="font-semibold">Kurs dolar (otomatis harian)</h2>
+        <p className="text-sm text-mute">
+          Pasar: Rp{kurs.pasar.toLocaleString("id-ID", { maximumFractionDigits: 0 })} per US$1 · Dipakai untuk modal: <b>Rp{kurs.dipakai.toLocaleString("id-ID")}</b> (pasar + cadangan {kurs.cadanganPersen}%{kurs.lantai ? `, minimal Rp${kurs.lantai.toLocaleString("id-ID")}` : ""})
+          <br />
+          Sumber: {kurs.sumber}{kurs.waktu ? ` · diambil ${new Date(kurs.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB` : ""}. Harga koin naik otomatis kalau modal x2 (x2,5 untuk GPU sendiri) melewati harga dasar.
+        </p>
       </section>
       <form className="mt-6 flex gap-2">
         <input name="q" defaultValue={q} placeholder="Cari email atau nama" className="input max-w-sm" />

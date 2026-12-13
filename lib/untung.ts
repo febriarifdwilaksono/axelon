@@ -3,11 +3,13 @@
 // Harga env tetap dipakai kalau lebih tinggi. Kalau biaya nyata dari penyedia naik, harga ikut naik otomatis (tidak pernah turun
 // di bawah harga env). Biaya nyata disimpan di memori (hilang saat restart; diisi lagi dari pekerjaan berikutnya).
 
+import { kursUsd } from "./kurs";
+
 export const KALI_MIN = 2; // untung 100%
 export const KALI_MIN_GPU = 2.5; // untung 150%
 
-/** Kurs USD→Rp yang sengaja dibuat sedikit di atas pasar (cadangan selisih kurs). */
-export const kurs = () => Number(process.env.KURS_USD) || 17000;
+/** Kurs USD→Rp harian (kurs pasar + cadangan selisih kurs), lihat lib/kurs.ts. */
+export const kurs = () => kursUsd();
 
 const biayaNyata = new Map<string, number>(); // kunci -> USD per satuan (nilai tertinggi yang pernah terlihat dalam 7 hari)
 const waktuCatat = new Map<string, number>();
