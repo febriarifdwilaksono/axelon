@@ -156,8 +156,12 @@ export function voDariNaskah(md: string): string[] {
 async function kie(model: string, input: unknown, biaya?: { kunci: string; huruf: number }): Promise<Buffer> {
   const headers = { authorization: `Bearer ${process.env.KIE_API_KEY}`, "content-type": "application/json" };
   const c = await fetch("https://api.kie.ai/api/v1/jobs/createTask", { method: "POST", headers, signal: AbortSignal.timeout(30_000), body: JSON.stringify({ model, input }) });
-  const taskId = ((await c.json().catch(() => null)) as { data?: { taskId?: string } } | null)?.data?.taskId;
-  if (!taskId) throw new Error("penyedia suara menolak permintaan");
+  const cj = (await c.json().catch(() => null)) as { code?: number; msg?: string; data?: { taskId?: string } } | null;
+  const taskId = cj?.data?.taskId;
+  if (!taskId) {
+    console.error(`[suara] createTask ditolak: http=${c.status} code=${cj?.code ?? "-"} msg=${cj?.msg ?? "-"} model=${model}`);
+    throw new Error("penyedia suara menolak permintaan");
+  }
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 2500));
@@ -241,19 +245,20 @@ export function potongCaption(teks: string, mulai: number, selesai: number, maks
   });
 }
 
-/** Buat voice over utuh dari daftar kalimat. Kalimat dibuat paralel (maks 4 sekaligus), lalu disambung dengan jeda per nada. */
+/** Buat voice over utuh dari daftar kalimat. Kalimat dibuat paralel (maks 2 sekaligus), lalu disambung dengan jeda per nada. */
 export async function buatVoiceOver(kalimat: string[], voice: string, kamus: Record<string, string> = {}, ttsFn: TtsFn): Promise<HasilSuara> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "axs-"));
   try {
     const ucapan = kalimat.map((k) => lafal(k, kamus));
     const pcm: Buffer[] = new Array(kalimat.length);
     let next = 0;
-    await Promise.all(Array.from({ length: Math.min(4, kalimat.length) }, async () => {
+    await Promise.all(Array.from({ length: Math.min(2, kalimat.length) }, async () => {
       while (next < kalimat.length) {
         const i = next++;
         let err: unknown;
-        for (let coba = 0; coba < 2; coba++) {
-          try { pcm[i] = await kePcm(dir, await ttsFn(ucapan[i], voice, nadaKalimat(kalimat[i], i, kalimat.length)), i); err = null; break; } catch (e) { err = e; }
+        for (let coba = 0; coba < 3; coba++) {
+          if (coba > 0) await new Promise((r) => setTimeout(r, 2000 * 2 ** (coba - 1))); // jeda 2, 4 dtk
+          try { pcm[i] = await kePcm(dir, await ttsFn(ucapan[i], voice, nadaKalimat(kalimat[i], i, kalimat.length)), i); err = null; break; } catch (e) { err = e; console.error(`[suara] kalimat ${i + 1} percobaan ${coba + 1}: ${(e as Error).message}`); }
         }
         if (err) throw new Error(`Kalimat ${i + 1}: ${(err as Error).message}`);
       }
