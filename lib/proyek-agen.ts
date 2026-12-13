@@ -3,7 +3,7 @@
 import { pool } from "./db";
 import { agentSlug } from "./skills";
 import { agenBySlug, agenTim, katalogAgen, type AgenKatalog } from "./agen-list";
-import type { Team } from "./teams";
+import { getTeam, type Team } from "./teams";
 
 /** Agen bawaan tim (direktur + semua agen tahap). */
 export const agenBawaan = (t: Team) => agenTim(t).map((a) => a.slug);
@@ -110,4 +110,30 @@ export function agenText(t: Team, agen: string[]) {
         tamu.map((a) => `- ${a.emoji} ${a.nama} (${a.peran}) · ambil_skill(platform="${a.tim.slug}", agen="${a.nama}")`).join("\n"),
     );
   return b.join("\n");
+}
+
+/** Proyek aktif pengguna + agen yang tertaut, untuk jendela "Rekrut ke proyek". */
+export async function proyekUntukRekrut(userId: string) {
+  const ps = await pool.query<{ id: string; title: string; team: string }>(
+    `select id, title, team from project where user_id=$1 and status<>'selesai' order by updated_at desc limit 50`,
+    [userId],
+  );
+  const ids = ps.rows.map((p) => Number(p.id));
+  const rows = ids.length
+    ? (await pool.query<{ project_id: string; agen: string }>(`select project_id, agen from project_agen where project_id = any($1::bigint[])`, [ids]).catch(() => ({ rows: [] as { project_id: string; agen: string }[] }))).rows
+    : [];
+  return ps.rows.flatMap((p) => {
+    const t = getTeam(p.team);
+    if (!t) return [];
+    const milik = rows.filter((r) => Number(r.project_id) === Number(p.id)).map((r) => r.agen);
+    return [{ id: Number(p.id), title: p.title, emoji: t.emoji, tim: t.slug, agen: milik.length ? bersihAgen(t, milik) : agenBawaan(t) }];
+  });
+}
+
+/** Jumlah kartu tugas yang dipegang agen ini di semua proyek pengguna. */
+export async function tugasAgen(userId: string, slug: string) {
+  const r = await pool
+    .query<{ n: string }>(`select count(*) n from project_task k join project p on p.id = k.project_id where p.user_id=$1 and k.agen=$2 and k.kolom <> 'selesai'`, [userId, slug])
+    .catch(() => ({ rows: [{ n: "0" }] }));
+  return Number(r.rows[0].n);
 }

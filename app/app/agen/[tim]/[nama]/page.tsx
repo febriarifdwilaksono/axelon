@@ -7,7 +7,8 @@ import { agentPhoto } from "@/lib/agent-photo";
 import { agenTim, cariAgen } from "@/lib/agen-list";
 import { PlatformCover } from "@/components/platform-cover";
 import { getTeam } from "@/lib/teams";
-import { agenProyek } from "@/lib/proyek-agen";
+import { agenProyek, proyekUntukRekrut, tugasAgen } from "@/lib/proyek-agen";
+import { RekrutAgen } from "@/components/rekrut-agen";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
   const semua = await listProjects(user.id, 50);
   const tertaut = await Promise.all(semua.map(async (p) => { const tp = getTeam(p.team); return tp ? (await agenProyek(Number(p.id), tp)).includes(a.slug) : false; }));
   const proyek = semua.filter((_, i) => tertaut[i]);
-  const bisaDitambah = a.direktur ? [] : semua.filter((p, i) => !tertaut[i] && p.status !== "selesai");
+  const [rekrutList, nTugas] = await Promise.all([proyekUntukRekrut(user.id), tugasAgen(user.id, a.slug)]);
   const foto = agentPhoto(t.slug, a.nama);
   const rekan = agenTim(t).filter((x) => x.nama !== a.nama);
   const bertugas = proyek.filter((p) => p.status !== "selesai" && getTeam(p.team)?.steps[p.step]?.agent === a.nama);
@@ -46,54 +47,27 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
               <h1 className="text-2xl font-extrabold">{a.nama} <span className="align-middle text-sm text-brand-2" title="Agen resmi Axelon">✔</span></h1>
               <div className="text-sm text-mute">{a.direktur ? `Direktur · ${a.peran}` : a.peran}</div>
             </div>
-            {locked ? (
-              <Link href="/harga" className="btn-primary">🔒 Buka {teamPrice(t.slug, t.free).teks}</Link>
-            ) : (
-              <Link href={`/app/agen/${t.slug}/${a.slug}?rekrut=1`} scroll={false} className="btn-primary">+ Rekrut ke proyek</Link>
-            )}
+            <RekrutAgen agen={{ slug: a.slug, nama: a.nama, direktur: a.direktur, tim: t.slug }} proyek={rekrutList} terkunci={locked} bukaAwal={!!rekrut && !locked} className="btn-primary" />
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <span className="rounded-full bg-lime/15 px-2.5 py-1 text-lime">● Selalu aktif</span>
             <span className="rounded-full border border-line px-2.5 py-1 text-mute">{t.emoji} Tim {t.name}</span>
             <span className="rounded-full border border-line px-2.5 py-1 text-mute">#{t.category.toLowerCase()}</span>
-            <span className="rounded-full border border-line px-2.5 py-1 text-mute">{proyek.length} proyek kamu</span>
+            <span className="rounded-full border border-line px-2.5 py-1 text-mute"><b className="text-white">{proyek.length}</b> proyek</span>
+            <span className="rounded-full border border-line px-2.5 py-1 text-mute"><b className="text-white">{nTugas}</b> tugas berjalan</span>
             {bertugas.length > 0 && <span className="rounded-full bg-brand/25 px-2.5 py-1 text-violet-200">Sedang bertugas di {bertugas.length} proyek</span>}
           </div>
         </div>
       </div>
 
-      {rekrut && !locked && (
-        <div className="card mt-4 border-brand p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="font-bold">Rekrut {a.nama} ke proyek</div>
-              <p className="text-xs text-mute">{a.nama} bisa ditautkan ke proyek platform mana pun. Agennya tetap satu (bukan salinan), jadi skill-nya tidak dobel.</p>
-            </div>
-            <Link href={`/app/agen/${t.slug}/${a.slug}`} scroll={false} className="text-sm text-mute hover:text-white" aria-label="Tutup">✕</Link>
-          </div>
-          <div className="mt-3 space-y-1.5">
-            {proyek.map((p) => (
-              <Link key={p.id} href={`/app/proyek/${p.id}?tab=agen`} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm hover:bg-white/10">
-                <span className="min-w-0 flex-1 truncate">{getTeam(p.team)?.emoji} {p.title}</span>
-                <span className="text-xs text-lime">✓ sudah di tim</span>
-              </Link>
-            ))}
-            {bisaDitambah.map((p) => (
-              <form key={p.id} action={`/api/proyek/${p.id}/agen`} method="post" className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
-                <input type="hidden" name="aksi" value="tambah" />
-                <input type="hidden" name="agen" value={a.slug} />
-                <input type="hidden" name="next" value={`/app/agen/${t.slug}/${a.slug}?rekrut=1`} />
-                <span className="min-w-0 flex-1 truncate">{getTeam(p.team)?.emoji} {p.title}</span>
-                <button className="rounded-lg border border-line px-2.5 py-1 text-xs hover:border-brand hover:text-white">+ Tautkan</button>
-              </form>
-            ))}
-            <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary mt-2 w-full">+ Proyek baru bersama {a.nama}</Link>
-          </div>
-        </div>
-      )}
-
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_16rem]">
         <section>
+          <div className="card mb-6 p-4 text-sm leading-relaxed text-mute">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-white">Tentang {a.nama}</div>
+            {a.direktur
+              ? `${a.nama} adalah ${a.peran} di Axelon. Kamu cukup kasih brief, ${a.nama} yang menyusun rencana, membagi tugas ke agen spesialis, dan memastikan hasilnya sesuai brand kamu.`
+              : `${a.nama} adalah spesialis ${a.peran.toLowerCase()} dari tim ${t.name}. Bisa direkrut ke proyek platform mana pun sesuai kebutuhan; agennya tetap satu, jadi keahliannya selalu versi terbaru dan tidak dobel.`}
+          </div>
           <h2 className="font-bold">Job desk</h2>
           {a.direktur ? (
             <ul className="mt-3 space-y-2 text-sm text-mute">
@@ -124,6 +98,14 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
               </div>
             </>
           )}
+          <div className="card mt-8 p-6 text-center">
+            <div className="font-bold">Tertarik merekrut {a.nama}?</div>
+            <p className="mt-1 text-xs text-mute">Tambahkan ke proyek yang sudah ada, atau mulai proyek baru bersama {a.nama}.</p>
+            <div className="mx-auto mt-3 flex max-w-xs gap-2">
+              <RekrutAgen agen={{ slug: a.slug, nama: a.nama, direktur: a.direktur, tim: t.slug }} proyek={rekrutList} terkunci={locked} className="btn-primary flex-1 py-2 text-sm" />
+              <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-ghost py-2 text-sm">Proyek baru</Link>
+            </div>
+          </div>
         </section>
         <aside>
           <h2 className="font-bold">Rekan satu tim</h2>

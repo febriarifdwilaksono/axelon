@@ -383,6 +383,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 <div className="text-sm text-mute">{t.director.role}. Membagi tugas, menjaga urutan, memeriksa mutu, dan melapor ke kamu.</div>
               </div>
               <span className="rounded-full border border-line px-3 py-1 text-xs text-mute">{agen.length + 1} agen di proyek ini</span>
+              <Link href="/app/karyawan" className="btn-primary px-3 py-1.5 text-xs">+ Rekrut agen</Link>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {agen.map((a) => {

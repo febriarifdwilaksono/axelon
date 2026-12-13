@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { getUser } from "@/lib/session";
+import { getUser, userPlan } from "@/lib/session";
+import { bolehTim } from "@/lib/plans";
+import { agenBySlug } from "@/lib/agen-list";
 import { getProject } from "@/lib/projects";
 import { BASE_URL } from "@/lib/auth";
 import { getTeam } from "@/lib/teams";
@@ -17,8 +19,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!p || !t) return NextResponse.redirect(`${BASE_URL}/app/proyek`, 303);
   const f = await req.formData();
   const aksi = String(f.get("aksi") ?? "atur");
-  if (aksi === "tambah") await tautkanAgen(Number(p.id), t, String(f.get("agen") ?? ""));
-  else await simpanAgen(Number(p.id), t, f.getAll("agen").map(String));
+  const json = !!f.get("json");
+  if (aksi === "tambah") {
+    const slug = String(f.get("agen") ?? "");
+    const a = agenBySlug(slug);
+    let pesan = "";
+    if (!a) pesan = "Agen tidak ditemukan.";
+    else if (!bolehTim(await userPlan(user), a.tim.slug, a.tim.free)) pesan = `${a.nama} agen platform ${a.tim.name}. Langganan platform itu dulu untuk merekrutnya.`;
+    else if (!(await tautkanAgen(Number(p.id), t, slug)).includes(slug)) pesan = `${a.nama} adalah direktur ${a.tim.name} dan hanya memimpin proyek platformnya sendiri.`;
+    if (json) return NextResponse.json(pesan ? { ok: false, pesan } : { ok: true, proyek: p.title });
+  } else await simpanAgen(Number(p.id), t, f.getAll("agen").map(String));
   const balik = safeNext(String(f.get("next") ?? ""), `/app/proyek/${p.id}?tab=agen&ok=agen`);
   return NextResponse.redirect(`${BASE_URL}${balik}`, 303);
 }

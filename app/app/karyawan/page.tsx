@@ -6,7 +6,9 @@ import { PlatformCover } from "@/components/platform-cover";
 import { CopyButton } from "@/components/copy-button";
 import { BASE_URL } from "@/lib/auth";
 import { katalogAgen } from "@/lib/agen-list";
-import { agentThumb } from "@/lib/agent-photo";
+import { agentPhoto, agentThumb } from "@/lib/agent-photo";
+import { RekrutAgen } from "@/components/rekrut-agen";
+import { proyekUntukRekrut } from "@/lib/proyek-agen";
 
 export const metadata = { title: "Platform AI" };
 export const dynamic = "force-dynamic";
@@ -15,6 +17,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
   const user = await requireUser();
   const plan = await userPlan(user);
   const { k, q = "" } = await searchParams;
+  const proyek = await proyekUntukRekrut(user.id);
   const cari = q.trim().toLowerCase();
   const cats = ["Semua", ...Array.from(new Set(TEAMS_AKTIF.map((t) => t.category)))];
   const aktif = cats.includes(k ?? "") ? k! : "Semua";
@@ -44,17 +47,34 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
       </form>
 
       <h2 className="mt-6 font-bold">Agen</h2>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {katalogAgen().filter((a) => list.some((t) => t.slug === a.tim.slug || a.juga.some((j) => j.slug === t.slug))).filter((a) => !cari || `${a.nama} ${a.peran} ${a.tim.name}`.toLowerCase().includes(cari)).map((a) => {
-          const foto = agentThumb(a.tim.slug, a.nama);
+          const foto = agentPhoto(a.tim.slug, a.nama);
+          const kecil = agentThumb(a.tim.slug, a.nama);
+          const n = proyek.filter((p) => p.agen.includes(a.slug)).length;
+          const desc = a.direktur ? `Memimpin tim ${a.tim.name}: menyusun rencana, membagi tugas ke agen spesialis, dan memeriksa mutu tiap tahap.` : `Spesialis ${a.peran.toLowerCase()} dari tim ${a.tim.name}. Rekrut ke proyek mana pun sesuai kebutuhan; agennya tetap satu, tidak dobel.`;
           return (
-            <Link key={`${a.tim.slug}/${a.slug}`} href={`/app/agen/${a.tim.slug}/${a.slug}`} className="card flex flex-col items-center p-4 text-center transition hover:-translate-y-0.5 hover:border-brand">
-              {foto ? <img src={foto} alt={a.nama} loading="lazy" className="h-16 w-16 rounded-full object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-full bg-white/5 text-3xl">{a.emoji}</span>}
-              <div className="mt-2 font-semibold">{a.nama}</div>
-              <div className="line-clamp-2 min-h-8 text-[11px] text-mute">{a.direktur ? `Direktur ${a.tim.name}` : a.peran}</div>
-              <span className="mt-2 rounded-full border border-line px-2 py-0.5 text-[10px] text-mute">{a.tim.emoji} {a.tim.name}</span>
-              <span className="mt-3 w-full rounded-lg bg-brand/20 py-1 text-xs font-semibold text-violet-200">Lihat profil</span>
-            </Link>
+            <div key={a.slug} className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-brand">
+              <Link href={`/app/agen/${a.tim.slug}/${a.slug}`} className="block">
+                <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand/30 to-brand-2/20">
+                  {foto ? <img src={foto} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <span className="grid h-full place-items-center text-6xl">{a.emoji}</span>}
+                  <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white backdrop-blur">{a.tim.emoji} {a.tim.name}</span>
+                  {n > 0 && <span className="absolute right-3 top-3 rounded-full bg-lime/90 px-2 py-0.5 text-[10px] font-semibold text-ink">Di {n} proyek</span>}
+                </div>
+                <div className="flex items-center gap-3 px-4 pt-3">
+                  {kecil ? <img src={kecil} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-white/5 text-xl">{a.emoji}</span>}
+                  <div className="min-w-0">
+                    <div className="font-bold">{a.nama} <span className="text-xs text-brand-2" title="Agen resmi Axelon">✔</span></div>
+                    <div className="truncate text-xs text-mute">{a.direktur ? `Direktur · ${a.peran}` : a.peran}</div>
+                  </div>
+                </div>
+                <p className="line-clamp-3 px-4 pt-2 text-xs text-mute">{desc}</p>
+              </Link>
+              <div className="mt-auto flex gap-2 p-4">
+                <RekrutAgen agen={{ slug: a.slug, nama: a.nama, direktur: a.direktur, tim: a.tim.slug }} proyek={proyek} terkunci={!bolehTim(plan, a.tim.slug, a.tim.free)} className="btn-primary flex-1 py-1.5 text-xs" />
+                <Link href={`/app/agen/${a.tim.slug}/${a.slug}`} className="btn-ghost px-3 py-1.5 text-xs">Profil</Link>
+              </div>
+            </div>
           );
         })}
       </div>
