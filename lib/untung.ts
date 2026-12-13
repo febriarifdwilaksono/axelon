@@ -2,12 +2,13 @@
 // dan minimal 150% (>= 2,5x modal) untuk mesin di GPU serverless sendiri.
 // Harga env tetap dipakai kalau lebih tinggi. Kalau biaya nyata dari penyedia naik, harga ikut naik otomatis (tidak pernah turun
 // di bawah harga env). Biaya nyata disimpan di memori (hilang saat restart; diisi lagi dari pekerjaan berikutnya).
+import { kursHitung } from "./kurs";
 
 export const KALI_MIN = 2; // untung 100%
 export const KALI_MIN_GPU = 2.5; // untung 150%
 
-/** Kurs USD→Rp yang sengaja dibuat sedikit di atas pasar (cadangan selisih kurs). */
-export const kurs = () => Number(process.env.KURS_USD) || 17000;
+/** Kurs USD→Rp untuk modal: kurs pasar harian + cadangan (lib/kurs.ts). */
+export const kurs = () => kursHitung();
 
 const biayaNyata = new Map<string, number>(); // kunci -> USD per satuan (nilai tertinggi yang pernah terlihat dalam 7 hari)
 const waktuCatat = new Map<string, number>();

@@ -8,6 +8,7 @@ import { AdminKoin } from "@/components/admin-koin";
 import { AdminSaklar } from "@/components/admin-saklar";
 import { semuaSaklar } from "@/lib/saklar";
 import { vastSiap } from "@/lib/vast";
+import { infoKurs } from "@/lib/kurs";
 
 export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
@@ -30,11 +31,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   );
   const s = stats.rows[0];
   const saklar = await semuaSaklar();
+  const k = await infoKurs();
   const siap: Record<string, boolean> = { "gpu:klip": vastSiap.klip(), "gpu:suara": vastSiap.suara() };
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Admin</h1><a href="/admin/studio" className="btn-ghost py-1.5">✨ Studio AI: penyedia & harga</a></div>
       <p className="text-sm text-mute">{s.total} pengguna · {s.paid} berbayar aktif</p>
+      <p className="mt-2 text-sm text-mute">
+        Kurs USD: pasar Rp{k.pasar ? Math.round(k.pasar).toLocaleString("id-ID") : "-"} · dipakai hitung modal Rp{k.hitung.toLocaleString("id-ID")} (+{k.cadanganPersen}% cadangan)
+        {k.waktu ? ` · diperbarui ${new Date(k.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB` : " · belum terambil"}. Harga koin naik otomatis kalau modal x 2 (GPU x 2,5) melewati harga yang diatur.
+      </p>
       <section className="mt-6">
         <h2 className="font-semibold">Mesin GPU sendiri</h2>
         <p className="text-sm text-mute">Matikan kalau tidak mau dipakai pelanggan. Saat mati, pilihan ini hilang dari daftar dan tidak ada biaya GPU.</p>
