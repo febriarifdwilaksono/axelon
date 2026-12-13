@@ -348,9 +348,9 @@ export function daftarkanToolTiktok(
   // Harga = max(env, HPP x 2) untuk agregator, max(env, HPP x 2,5) untuk GPU sendiri (aturan owner). 0 di env = matikan mesin itu.
   // HPP publik per Des 2026 (kie.ai, 1 kredit = $0,005): Seedance 1.0 Pro Fast 720p 5 dtk 16 kr ($0,08); Kling 2.5 Turbo 5 dtk 63 kr ($0,315);
   // Veo 3.1 Lite 720p 30 kr ($0,15). Wan di GPU: perkiraan terburuk 1 klip sendirian = muat model + buat + jeda mati ±450 dtk GPU.
-  const usdJamGpu = Number(process.env.VAST_USD_JAM ?? 0.4);
+  const usdJamGpu = Number(process.env.VAST_USD_JAM ?? 0.48);
   const KLIP = {
-    wan: { label: "Wan 2.2, 5 detik, paling murah (butuh 2-6 menit)", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_WAN ?? 2200), gpu: true,
+    wan: { label: "Wan 2.2, 5 detik, paling murah (butuh 2-6 menit)", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_WAN ?? 2600), gpu: true,
       hpp: (450 * usdJamGpu) / 3600, kali: KALI_MIN_GPU, model: "", input: (_p: string, _u: string) => ({}) },
     seedance: { label: "Seedance (ByteDance), 5 detik, hemat & cepat", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_SEEDANCE ?? process.env.KOIN_KLIP ?? 2900), gpu: false,
       hpp: 0.08, kali: KALI_MIN, model: process.env.KLIP_MODEL_SEEDANCE || "bytedance/v1-pro-fast-image-to-video",

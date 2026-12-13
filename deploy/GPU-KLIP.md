@@ -9,7 +9,7 @@ Pelanggan hanya melihat "Wan 2.2 (Alibaba)". Nama penyedia GPU tidak pernah tamp
 |---|---|---|
 | Waktu GPU per klip 5 dtk | ±80-150 dtk di RTX 4090 (template resmi Comfy: 640x640 ≈ 71-97 dtk, 4 langkah) | - |
 | Modal per klip (GPU $0,40/jam) | ±$0,01-0,02 ≈ Rp170-340 | ±Rp1.300 |
-| Harga jual bawaan | 2.200 koin (`KOIN_KLIP_WAN`) | 2.900 koin |
+| Harga jual bawaan | 2.600 koin (`KOIN_KLIP_WAN`) | 2.900 koin |
 | Aturan untung minimal (owner) | 150% (harga ≥ 2,5x modal) | 100% (harga ≥ 2x modal) |
 
 Biaya tetap yang harus diingat:
@@ -19,6 +19,13 @@ Biaya tetap yang harus diingat:
 - Jadi untuk awal: scale-to-zero. Pelanggan menunggu lebih lama (klip dibuat di latar, 2-6 menit, lebih kalau worker baru bangun), tapi tidak ada tagihan GPU saat sepi.
 
 Harga dijaga otomatis oleh `lib/untung.ts`: harga = max(env, modal × 2,5). Modal Wan dihitung dari kasus terburuk satu klip sendirian (muat model + buat + jeda mati ±450 detik GPU × `VAST_USD_JAM`), lalu dikoreksi dari waktu GPU nyata tiap klip.
+
+## Yang sudah dibuat di akun Vast owner (2026-12-13)
+
+- Template privat `axelon-klip-wan22-i2v` (image `vastai/comfy`, disk 100 GB). Model diunduh lewat env `PROVISIONING_DOWNLOADS` (tanpa skrip di server Axelon); on-start menulis workflow benchmark ke `/root/axelon-bench.json`.
+- Endpoint `axelon-klip` (ID 48792): min workers 1 (dingin), max 1, min load 0, inactivity timeout 120 dtk.
+- Workergroup 59401: GPU RTX 4090/4090D, harga GPU ≤ $0,40/jam (total dengan disk ±$0,38-0,49/jam), reliability ≥ 98%, unduh ≥ 500 Mbps.
+- Modal dihitung dengan `VAST_USD_JAM` = 0,48 (GPU + disk).
 
 ## Langkah setup (dikerjakan owner sendiri)
 
@@ -41,7 +48,7 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
    VAST_ENDPOINT_KLIP=axelon-klip
    # opsional
    VAST_KLIP_UKURAN=576p     # 480p (tercepat) | 576p (bawaan) | 720p (lebih tajam, lebih lama, bisa butuh GPU 32 GB)
-   KOIN_KLIP_WAN=2200
+   KOIN_KLIP_WAN=2600
    ```
    Lalu deploy ulang. Mesin `wan` otomatis muncul di pilihan `buat_klip`. Kosongkan `VAST_ENDPOINT_KLIP` untuk mematikannya.
 
