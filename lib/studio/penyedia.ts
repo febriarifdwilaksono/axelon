@@ -79,6 +79,47 @@ const kie: Adaptor = {
     { model: "grok-imagine", varian: "480p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(8) },
     { model: "grok-imagine", varian: "720p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(14) },
     { model: "gemini-tts", varian: "std", modelPenyedia: "google/gemini-3-1-flash-tts", biayaUsd: kr(3) },
+    // Gelombang kedua (murah / sedang / premium per kategori). Semua angka perkiraan awal, dikoreksi otomatis dari biaya nyata.
+    { model: "qwen-3", varian: "1K", modelPenyedia: "qwen3/text-to-image", biayaUsd: kr(1) },
+    { model: "qwen-3", varian: "2K", modelPenyedia: "qwen3/text-to-image", biayaUsd: kr(2) },
+    { model: "flux-3-klein", varian: "1K", modelPenyedia: "flux-3/klein-text-to-image", biayaUsd: kr(2) },
+    { model: "flux-3-klein", varian: "2K", modelPenyedia: "flux-3/klein-text-to-image", biayaUsd: kr(4) },
+    { model: "ideogram-v3", varian: "TURBO", modelPenyedia: "ideogram/v3-text-to-image", biayaUsd: kr(3.5) },
+    { model: "ideogram-v3", varian: "BALANCED", modelPenyedia: "ideogram/v3-text-to-image", biayaUsd: kr(7) },
+    { model: "ideogram-v3", varian: "QUALITY", modelPenyedia: "ideogram/v3-text-to-image", biayaUsd: kr(10) },
+    { model: "grok-image-2", varian: "std", modelPenyedia: "grok-imagine-image-2-0/text-to-image", biayaUsd: kr(4) },
+    { model: "imagen-4", varian: "std", modelPenyedia: "google/imagen4", biayaUsd: kr(8) },
+    { model: "imagen-4-ultra", varian: "std", modelPenyedia: "google/imagen4-ultra", biayaUsd: kr(12) },
+    { model: "flux-2-flex", varian: "1K", modelPenyedia: "flux-2/flex-text-to-image", biayaUsd: kr(14) },
+    { model: "flux-2-flex", varian: "2K", modelPenyedia: "flux-2/flex-text-to-image", biayaUsd: kr(24) },
+    { model: "wan-2-7-image-pro", varian: "1K", modelPenyedia: "wan/2-7-image-pro", biayaUsd: kr(12) },
+    { model: "wan-2-7-image-pro", varian: "2K", modelPenyedia: "wan/2-7-image-pro", biayaUsd: kr(12) },
+    { model: "wan-2-7-image-pro", varian: "4K", modelPenyedia: "wan/2-7-image-pro", biayaUsd: kr(18) },
+    { model: "seedream-5-pro", varian: "1K", modelPenyedia: "seedream/5-pro-text-to-image", biayaUsd: kr(8) },
+    { model: "seedream-5-pro", varian: "2K", modelPenyedia: "seedream/5-pro-text-to-image", biayaUsd: kr(14) },
+    { model: "seedance-2-mini", varian: "480p", modelPenyedia: "bytedance/seedance-2-mini", biayaUsd: kr(3) },
+    { model: "seedance-2-mini", varian: "720p", modelPenyedia: "bytedance/seedance-2-mini", biayaUsd: kr(6) },
+    { model: "pixverse-v6", varian: "540p-senyap", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(4) },
+    { model: "pixverse-v6", varian: "540p-suara", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(6) },
+    { model: "pixverse-v6", varian: "720p-senyap", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(6) },
+    { model: "pixverse-v6", varian: "720p-suara", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(9) },
+    { model: "pixverse-v6", varian: "1080p-senyap", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(10) },
+    { model: "pixverse-v6", varian: "1080p-suara", modelPenyedia: "pixverse-v6/text-to-video", biayaUsd: kr(15) },
+    { model: "wan-3-0", varian: "480P", modelPenyedia: "wan/3-0-video", biayaUsd: kr(8) },
+    { model: "wan-3-0", varian: "720P", modelPenyedia: "wan/3-0-video", biayaUsd: kr(12) },
+    { model: "wan-3-0", varian: "1080P", modelPenyedia: "wan/3-0-video", biayaUsd: kr(20) },
+    { model: "kling-3-turbo", varian: "720p", modelPenyedia: "kling/v3-turbo-text-to-video", biayaUsd: kr(22) },
+    { model: "kling-3-turbo", varian: "1080p", modelPenyedia: "kling/v3-turbo-text-to-video", biayaUsd: kr(30) },
+    { model: "happyhorse-1-1", varian: "720p", modelPenyedia: "happyhorse-1-1/text-to-video", biayaUsd: kr(23) },
+    { model: "happyhorse-1-1", varian: "1080p", modelPenyedia: "happyhorse-1-1/text-to-video", biayaUsd: kr(34) },
+    { model: "happyhorse-1-0", varian: "720p", modelPenyedia: "happyhorse/text-to-video", biayaUsd: kr(28) },
+    { model: "happyhorse-1-0", varian: "1080p", modelPenyedia: "happyhorse/text-to-video", biayaUsd: kr(40) },
+    { model: "elevenlabs-turbo-2-5", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-turbo-2-5", biayaUsd: kr(6) },
+    { model: "elevenlabs-v4-turbo", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-v4-turbo", biayaUsd: kr(6) },
+    { model: "elevenlabs-multilingual-v2", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-multilingual-v2", biayaUsd: kr(7) },
+    { model: "elevenlabs-v3", varian: "std", modelPenyedia: "elevenlabs/text-to-dialogue-v3", biayaUsd: kr(14) },
+    { model: "gemini-2-5-pro-tts", varian: "std", modelPenyedia: "google/gemini-2-5-pro-tts", biayaUsd: kr(3) },
+    { model: "seed-audio-1-5", varian: "std", modelPenyedia: "bytedance/seed-audio-1-5-text-to-audio", biayaUsd: kr(32) },
   ],
   siapkan(model, p, fileUrl) {
     const prompt = String(p.prompt ?? "");
@@ -155,6 +196,78 @@ const kie: Adaptor = {
             dialogue_turns: [{ speaker_id: "Speaker 1", text: p.teks }],
           },
         };
+      case "qwen-3":
+        return { modelPenyedia: "qwen3/text-to-image", input: { prompt, image_size: p.rasio, resolution: p.resolusi, output_format: "png", prompt_extend: true } };
+      case "flux-3-klein":
+        return { modelPenyedia: "flux-3/klein-text-to-image", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, output_format: "png", num_images: 1 } };
+      case "ideogram-v3": {
+        const ukuran: Record<string, string> = { "1:1": "square_hd", "3:4": "portrait_4_3", "9:16": "portrait_16_9", "4:3": "landscape_4_3", "16:9": "landscape_16_9" };
+        return { modelPenyedia: "ideogram/v3-text-to-image", input: { prompt, rendering_speed: p.kualitas, style: "AUTO", expand_prompt: true, image_size: ukuran[String(p.rasio)] ?? "square_hd" } };
+      }
+      case "grok-image-2":
+        return { modelPenyedia: "grok-imagine-image-2-0/text-to-image", input: { prompt, aspect_ratio: p.rasio } };
+      case "imagen-4":
+        return { modelPenyedia: "google/imagen4", input: { prompt, aspect_ratio: p.rasio } };
+      case "imagen-4-ultra":
+        return { modelPenyedia: "google/imagen4-ultra", input: { prompt, aspect_ratio: p.rasio } };
+      case "flux-2-flex":
+        return { modelPenyedia: "flux-2/flex-text-to-image", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, nsfw_checker: true } };
+      case "wan-2-7-image-pro":
+        return { modelPenyedia: "wan/2-7-image-pro", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, n: 1, enable_sequential: false, watermark: false } };
+      case "seedream-5-pro":
+        return { modelPenyedia: "seedream/5-pro-text-to-image", input: { prompt, aspect_ratio: p.rasio, quality: p.resolusi === "2K" ? "high" : "basic", output_format: "png" } };
+      case "seedance-2-mini":
+        return {
+          modelPenyedia: "bytedance/seedance-2-mini",
+          input: { prompt, ...(img ? { first_frame_url: img } : {}), resolution: p.resolusi, aspect_ratio: img ? "adaptive" : p.rasio, duration: Number(p.durasi), generate_audio: p.audio === true },
+        };
+      case "pixverse-v6":
+        return img
+          ? { modelPenyedia: "pixverse-v6/image-to-video", input: { prompt, image_urls: [img], quality: p.resolusi, duration: Number(p.durasi), generate_audio_switch: p.audio === true } }
+          : { modelPenyedia: "pixverse-v6/text-to-video", input: { prompt, aspect_ratio: p.rasio, quality: p.resolusi, duration: Number(p.durasi), generate_audio_switch: p.audio === true } };
+      case "wan-3-0":
+        return {
+          modelPenyedia: "wan/3-0-video",
+          input: { prompt, ...(img ? { first_frame_url: img } : {}), resolution: p.resolusi, aspect_ratio: img ? "adaptive" : p.rasio, duration: Number(p.durasi), audio: p.audio === true },
+        };
+      case "kling-3-turbo":
+        return img
+          ? { modelPenyedia: "kling/v3-turbo-image-to-video", input: { prompt, image_urls: [img], duration: String(p.durasi), resolution: p.resolusi } }
+          : { modelPenyedia: "kling/v3-turbo-text-to-video", input: { prompt, aspect_ratio: p.rasio, duration: String(p.durasi), resolution: p.resolusi } };
+      case "happyhorse-1-1":
+        return img
+          ? { modelPenyedia: "happyhorse-1-1/image-to-video", input: { prompt, image_urls: [img], resolution: p.resolusi, duration: Number(p.durasi) } }
+          : { modelPenyedia: "happyhorse-1-1/text-to-video", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, duration: Number(p.durasi) } };
+      case "happyhorse-1-0":
+        return img
+          ? { modelPenyedia: "happyhorse/image-to-video", input: { prompt, image_urls: [img], resolution: p.resolusi, duration: Number(p.durasi) } }
+          : { modelPenyedia: "happyhorse/text-to-video", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, duration: Number(p.durasi) } };
+      case "elevenlabs-turbo-2-5":
+        return { modelPenyedia: "elevenlabs/text-to-speech-turbo-2-5", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
+      case "elevenlabs-v4-turbo":
+        return { modelPenyedia: "elevenlabs/text-to-speech-v4-turbo", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
+      case "elevenlabs-multilingual-v2":
+        return { modelPenyedia: "elevenlabs/text-to-speech-multilingual-v2", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
+      case "elevenlabs-v3":
+        return { modelPenyedia: "elevenlabs/text-to-dialogue-v3", input: { dialogue: [{ text: p.teks, voice: p.suara }], stability: 0.5 } };
+      case "gemini-2-5-pro-tts":
+        return {
+          modelPenyedia: "google/gemini-2-5-pro-tts",
+          input: {
+            speakers: [{ speaker_id: "Speaker 1", voice_name: p.suara, accent: "Neutral", pace: "Natural", ...(p.gaya && p.gaya !== "none" ? { style: p.gaya } : {}) }],
+            dialogue_turns: [{ speaker_id: "Speaker 1", text: p.teks }],
+          },
+        };
+      case "seed-audio-1-5": {
+        const gaya: Record<string, string> = {
+          ramah_pria: "Seorang pria dewasa dengan suara hangat dan ramah",
+          ramah_wanita: "Seorang wanita dewasa dengan suara hangat dan ramah",
+          tegas_pria: "Seorang pria dengan suara berwibawa dan tenang",
+          lembut_wanita: "Seorang wanita dengan suara lembut dan pelan",
+        };
+        const kalimat = String(p.teks ?? "").replace(/"/g, "'");
+        return { modelPenyedia: "bytedance/seed-audio-1-5-text-to-audio", input: { prompt: `${gaya[String(p.suara)] ?? gaya.ramah_pria} berkata: "${kalimat}"`, output_format: "mp3" } };
+      }
       case "elevenlabs-v4":
         return { modelPenyedia: "elevenlabs/text-to-speech-v4", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
     }

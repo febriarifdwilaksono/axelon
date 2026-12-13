@@ -4,7 +4,7 @@
 // Hasil yang selesai otomatis disalin server ke Drive proyek, tab Hasil AI, dan papan tugas.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KATEGORI, MODELS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
+import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
 import { hargaDari, mulaiDari, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
@@ -122,7 +122,6 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
 
   const tampil = jobs.filter((j) => (filter === "semua" || j.kategori === filter) && (!hanyaBerhasil || j.status === "selesai"));
   const kurang = harga ? koin < total : false;
-  const grup = Array.from(new Set(MODELS.filter((x) => x.kategori === kat).map((x) => x.pembuat)));
 
   return (
     <div className="flex min-h-[70vh] flex-col">
@@ -211,14 +210,14 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
           <Chip label={m.nama} ikon="◆" lebar="w-80">
             {(tutup) => (
               <div>
-                {grup.map((g) => (
-                  <div key={g} className="mb-1">
-                    <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute">{g}</div>
-                    {MODELS.filter((x) => x.kategori === kat && x.pembuat === g).map((x) => {
+                {TIERS.map((g) => (
+                  <div key={g.key} className="mb-1">
+                    <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute" title={g.ket}>{g.ikon} {g.label}</div>
+                    {MODELS.filter((x) => x.kategori === kat && x.tier === g.key).map((x) => {
                       const mulai = mulaiDari(tabel, setelan, x.key);
                       return (
                         <button key={x.key} type="button" disabled={mulai == null} onClick={() => { pilihModel(x.key); tutup(); }} className="flex w-full items-start justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 disabled:opacity-40">
-                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"}</span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
+                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"} <span className="text-[10px] font-normal text-mute">· {x.pembuat}</span></span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
                           <span className="shrink-0 text-[11px] text-lime">{mulai == null ? "–" : `🪙 ${rp(mulai)}`}</span>
                         </button>
                       );

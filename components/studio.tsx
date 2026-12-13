@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KATEGORI, MODELS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
+import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
 import { hargaDari, mulaiDari, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
@@ -76,21 +76,30 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
             </button>
           ))}
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {MODELS.filter((x) => x.kategori === kat).map((x) => {
-            const mulai = mulaiDari(tabel, setelan, x.key);
-            return (
-              <button key={x.key} onClick={() => pilih(x.key)} disabled={mulai == null} className={`card p-4 text-left transition ${key === x.key ? "border-brand" : "hover:border-brand/50"} disabled:opacity-50`}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold">{x.nama}</span>
-                  <span className="text-[11px] text-mute">{x.pembuat}</span>
-                </div>
-                <p className="mt-1 text-xs text-mute">{x.ringkas}</p>
-                <div className="mt-2 text-xs font-semibold text-lime">{mulai == null ? "Belum tersedia" : `mulai ${rp(mulai)} koin`}</div>
-              </button>
-            );
-          })}
-        </div>
+        {TIERS.map((t) => {
+          const daftar = MODELS.filter((x) => x.kategori === kat && x.tier === t.key);
+          if (!daftar.length) return null;
+          return (
+            <div key={t.key} className="mt-4">
+              <div className="mb-1.5 flex items-baseline gap-2"><span className="text-sm font-bold">{t.ikon} {t.label}</span><span className="text-[11px] text-mute">{t.ket}</span></div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {daftar.map((x) => {
+                  const mulai = mulaiDari(tabel, setelan, x.key);
+                  return (
+                    <button key={x.key} onClick={() => pilih(x.key)} disabled={mulai == null} className={`card p-4 text-left transition ${key === x.key ? "border-brand" : "hover:border-brand/50"} disabled:opacity-50`}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold">{x.nama}</span>
+                        <span className="text-[11px] text-mute">{x.pembuat}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-mute">{x.ringkas}</p>
+                      <div className="mt-2 text-xs font-semibold text-lime">{mulai == null ? "Belum tersedia" : `mulai ${rp(mulai)} koin`}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
 
         <form onSubmit={go} className="card mt-4 space-y-4 p-5">
           <div className="font-semibold">{m.nama}</div>
