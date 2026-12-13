@@ -2,6 +2,7 @@ import { getUser } from "@/lib/session";
 import { pakai, saldo } from "@/lib/koin";
 import { batasCepat } from "@/lib/batas";
 import { getAgent } from "@/lib/agents";
+import { getProfil, profilText } from "@/lib/profil";
 import { KOIN_CHAT_MIN, chatLlm, deepinfraAktif, koinChat, type Pesan } from "@/lib/deepinfra";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,10 @@ export async function POST(req: Request) {
   const min = KOIN_CHAT_MIN();
   if ((await saldo(user.id)) < min) return Response.json({ error: `Koin kurang (minimal ${min} koin per balasan). Isi koin di menu Koin.` }, { status: 402 });
 
-  const r = await chatLlm([{ role: "system", content: agen.system }, ...riwayat]);
+  // Profil bisnis pengguna ikut dikirim supaya jawaban agen langsung sesuai usahanya.
+  const profil = profilText(await getProfil(user.id).catch(() => ({}))).slice(0, 2000);
+  const system = profil ? `${agen.system}\n\nProfil bisnis pengguna (pakai kalau relevan, jangan mengarang di luar ini):\n${profil}` : agen.system;
+  const r = await chatLlm([{ role: "system", content: system }, ...riwayat]);
   if ("error" in r) return Response.json({ error: r.error }, { status: r.status ?? 502 });
 
   let biaya = koinChat(r.masuk, r.keluar);

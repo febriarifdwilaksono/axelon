@@ -1,40 +1,80 @@
+import { createWriteStream } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { getUser } from "@/lib/session";
-import { pakai, saldo } from "@/lib/koin";
+import { pakai, saldo, tambah } from "@/lib/koin";
 import { batasCepat } from "@/lib/batas";
-import { TRANSKRIP_MAKS_MB, deepinfraAktif, koinTranskripMenit, transkrip } from "@/lib/deepinfra";
+import { TRANSKRIP_MAKS_MB, TRANSKRIP_MAKS_MENIT, deepinfraAktif, koinTranskripMenit, transkrip } from "@/lib/deepinfra";
+import { folderSementara, hapusFolder, keSrt, siapkanAudio } from "@/lib/audio";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+export const maxDuration = 900;
 
-const AUDIO_VIDEO = /^(audio|video)\//;
+const BAHASA = ["id", "en", "ms", "jv", "su", "auto"];
 
+// Badan permintaan = isi file mentah (bukan multipart) supaya bisa langsung dialirkan ke disk tanpa memenuhi RAM.
+// Alur: simpan -> ambil audio + ukur durasi -> potong koin sesuai durasi -> transkrip -> koin kembali kalau gagal.
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "Silakan masuk dulu." }, { status: 401 });
   if (!deepinfraAktif()) return Response.json({ error: "Transkrip belum diaktifkan oleh admin." }, { status: 503 });
   if (!batasCepat(`stt:${user.id}`, 6, 60)) return Response.json({ error: "Terlalu cepat, coba lagi sebentar." }, { status: 429 });
+  if (!req.body) return Response.json({ error: "Pilih file audio atau video dulu." }, { status: 400 });
 
-  const fd = await req.formData().catch(() => null);
-  const file = fd?.get("file");
-  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Pilih file audio atau video dulu." }, { status: 400 });
-  if (file.size > TRANSKRIP_MAKS_MB * 1024 * 1024) return Response.json({ error: `File terlalu besar (maks ${TRANSKRIP_MAKS_MB} MB). Ekstrak audionya atau potong videonya dulu.` }, { status: 413 });
-  if (file.type && !AUDIO_VIDEO.test(file.type)) return Response.json({ error: "Format harus audio atau video (mp3, m4a, wav, mp4, webm)." }, { status: 415 });
-  const bahasa = String(fd?.get("bahasa") ?? "id");
+  const q = new URL(req.url).searchParams.get("bahasa") ?? "id";
+  const bahasa = BAHASA.includes(q) ? q : "id";
+  const maks = TRANSKRIP_MAKS_MB * 1024 * 1024;
+  const terlaluBesar = () => Response.json({ error: `File terlalu besar (maks ${TRANSKRIP_MAKS_MB} MB). Potong videonya dulu.` }, { status: 413 });
+  if (Number(req.headers.get("content-length") ?? 0) > maks) return terlaluBesar();
 
-  // Harus punya saldo minimal 5 menit; biaya sebenarnya ditagih sesuai durasi setelah selesai.
   const perMenit = koinTranskripMenit();
-  const s = await saldo(user.id);
-  if (s < perMenit * 5) return Response.json({ error: `Koin kurang. Transkrip ${perMenit} koin per menit audio (minimal saldo ${perMenit * 5} koin). Isi koin di menu Koin.` }, { status: 402 });
+  if ((await saldo(user.id)) < perMenit) return Response.json({ error: `Koin kurang. Transkrip ${perMenit} koin per menit audio. Isi koin di menu Koin.` }, { status: 402 });
 
-  const r = await transkrip(file, bahasa === "auto" ? undefined : bahasa);
-  if ("error" in r) return Response.json({ error: r.error }, { status: r.status ?? 502 });
+  const dir = await folderSementara();
+  try {
+    // 1) simpan unggahan ke disk (dibatasi ukuran)
+    const masuk = path.join(dir, "masuk");
+    const tulis = createWriteStream(masuk);
+    let total = 0;
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maks) {
+        tulis.destroy();
+        await reader.cancel().catch(() => {});
+        return terlaluBesar();
+      }
+      if (!tulis.write(value)) await new Promise((r) => tulis.once("drain", r));
+    }
+    await new Promise<void>((r, j) => tulis.end((e?: Error | null) => (e ? j(e) : r())));
+    if (total < 1000) return Response.json({ error: "File kosong atau rusak." }, { status: 400 });
 
-  let biaya = r.menit * perMenit;
-  let sisa = await pakai(user.id, biaya, `Transkrip ${r.menit} menit`);
-  if (sisa == null) {
-    // Saldo turun saat proses berjalan: tagih sisa saldo supaya tidak rugi.
-    biaya = await saldo(user.id);
-    sisa = biaya > 0 ? await pakai(user.id, biaya, `Transkrip ${r.menit} menit`) : 0;
+    // 2) ambil audio + ukur durasi
+    let audio: { file: string; detik: number };
+    try {
+      audio = await siapkanAudio(dir, masuk);
+    } catch (e) {
+      console.error("transkrip audio", (e as Error).message);
+      return Response.json({ error: "Suara di file ini tidak bisa dibaca. Pastikan file audio/video tidak rusak dan ada suaranya." }, { status: 422 });
+    }
+    const menit = Math.max(1, Math.ceil(audio.detik / 60));
+    if (menit > TRANSKRIP_MAKS_MENIT)
+      return Response.json({ error: `Durasi maksimal ${TRANSKRIP_MAKS_MENIT} menit (file ini ${menit} menit). Potong dulu jadi beberapa bagian.` }, { status: 413 });
+
+    // 3) potong koin sesuai durasi nyata, lalu transkrip; koin kembali penuh kalau gagal
+    const biaya = menit * perMenit;
+    const sisa = await pakai(user.id, biaya, `Transkrip ${menit} menit`);
+    if (sisa == null) return Response.json({ error: `Koin kurang. File ini ${menit} menit = ${biaya} koin. Isi koin di menu Koin.` }, { status: 402 });
+
+    const r = await transkrip(new Blob([new Uint8Array(await readFile(audio.file))], { type: "audio/mpeg" }), bahasa === "auto" ? undefined : bahasa);
+    if ("error" in r) {
+      await tambah(user.id, biaya, `Kembali: transkrip gagal`);
+      return Response.json({ error: `${r.error} Koin sudah dikembalikan.` }, { status: r.status ?? 502 });
+    }
+    return Response.json({ teks: r.teks, srt: keSrt(r.segmen), menit, koin: biaya, saldo: sisa });
+  } finally {
+    await hapusFolder(dir);
   }
-  return Response.json({ teks: r.teks, menit: r.menit, koin: biaya, saldo: sisa ?? 0 });
 }
