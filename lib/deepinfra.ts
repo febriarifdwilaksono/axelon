@@ -2,6 +2,7 @@
 // cadangan gambar saat jatah gratis habis, transkrip audio/video, dan LLM untuk chat agen berbayar koin.
 // Aktif kalau env DEEPINFRA_API_KEY diisi admin di deploy/.env. Harga jual selalu >= 2x modal (lib/untung.ts).
 import { KALI_MIN, hargaAman, kurs } from "./untung";
+import type { Segmen } from "./audio";
 
 const BASE = process.env.DEEPINFRA_BASE || "https://api.deepinfra.com/v1/openai";
 export const deepinfraAktif = () => !!process.env.DEEPINFRA_API_KEY;
@@ -29,20 +30,26 @@ export async function gambarDeepinfra(prompt: string, ratio: string): Promise<{ 
 }
 
 // ---------- transkrip ----------
-export const TRANSKRIP_MAKS_MB = 20;
+// Unggahan dialirkan ke disk lalu audionya diambil ffmpeg (lib/audio.ts), jadi video besar tetap bisa.
+const angka = (v: string | undefined, d: number) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
+export const TRANSKRIP_MAKS_MB = angka(process.env.TRANSKRIP_MAKS_MB, 300);
+export const TRANSKRIP_MAKS_MENIT = angka(process.env.TRANSKRIP_MAKS_MENIT, 60);
 // Modal perkiraan per menit audio (Whisper turbo di agregator ~US$0,0006); diganti env kalau penyedia mengubah harga.
 const STT_USD_MENIT = () => Number(process.env.DEEPINFRA_STT_USD_MENIT ?? 0.0006);
 /** Koin per menit audio (dibulatkan ke atas per menit). Minimal 2x modal; env KOIN_TRANSKRIP_MENIT = harga dasar admin. */
 export const koinTranskripMenit = () => hargaAman("stt", Number(process.env.KOIN_TRANSKRIP_MENIT ?? 50), STT_USD_MENIT(), KALI_MIN, 10);
 
-export async function transkrip(file: File, bahasa?: string): Promise<{ teks: string; menit: number } | { error: string; status?: number }> {
+export async function transkrip(
+  file: Blob,
+  bahasa?: string,
+): Promise<{ teks: string; menit: number; segmen: Segmen[] } | { error: string; status?: number }> {
   const fd = new FormData();
-  fd.append("file", file, file.name || "audio");
+  fd.append("file", file, file instanceof File && file.name ? file.name : "audio.mp3");
   fd.append("model", process.env.DEEPINFRA_STT_MODEL || "openai/whisper-large-v3-turbo");
   fd.append("response_format", "verbose_json");
   if (bahasa && /^[a-z]{2}$/.test(bahasa)) fd.append("language", bahasa);
   const res = await fetch(`${BASE}/audio/transcriptions`, { method: "POST", headers: auth(), body: fd, signal: AbortSignal.timeout(280_000) }).catch(() => null);
-  const j = (await res?.json().catch(() => null)) as { text?: string; duration?: number; segments?: { end?: number }[] } | null;
+  const j = (await res?.json().catch(() => null)) as { text?: string; duration?: number; segments?: { start?: number; end?: number; text?: string }[] } | null;
   if (!res?.ok || typeof j?.text !== "string") {
     console.error("deepinfra stt error", res?.status, JSON.stringify(j).slice(0, 300));
     return { error: "Gagal membuat transkrip. Pastikan file audio/video jelas dan tidak rusak.", status: 502 };
@@ -50,7 +57,10 @@ export async function transkrip(file: File, bahasa?: string): Promise<{ teks: st
   const akhir = Number(j.duration) || Math.max(0, ...(j.segments ?? []).map((s) => Number(s.end) || 0));
   // Kalau penyedia tidak mengirim durasi, perkirakan dari ukuran (audio ~16 KB/dtk), lalu naik ke menit terdekat.
   const detik = akhir > 0 ? akhir : file.size / 16_000;
-  return { teks: j.text.trim(), menit: Math.max(1, Math.ceil(detik / 60)) };
+  const segmen = (j.segments ?? [])
+    .filter((s) => typeof s.text === "string" && s.text.trim())
+    .map((s) => ({ mulai: Number(s.start) || 0, selesai: Number(s.end) || 0, teks: String(s.text).trim() }));
+  return { teks: j.text.trim(), menit: Math.max(1, Math.ceil(detik / 60)), segmen };
 }
 
 // ---------- LLM (chat agen) ----------
