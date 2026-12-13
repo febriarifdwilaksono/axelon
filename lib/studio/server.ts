@@ -42,7 +42,7 @@ export async function simpanSetelanHarga(s: Partial<SetelanHarga>, kursManual: n
     if (Number.isFinite(v) && v >= min && v <= max) ok[k] = v;
   };
   set("cadangan", 0, 0.5);
-  set("marginDasar", 0.1, 3);
+  set("marginDasar", 1.0, 3); // minimal 100% (aturan owner)
   set("marginTambah", 0, 5);
   set("titik", 0, 1_000_000);
   set("minKoin", 0, 100_000);

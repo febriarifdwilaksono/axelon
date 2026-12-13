@@ -80,7 +80,7 @@ export function FormSetelan({ awal }: { awal: Record<string, string> }) {
       {f("kursManual", "Kurs manual (Rp/USD)", "Kosongkan = otomatis dari pasar")}
       {f("cadangan", "Cadangan kurs & fee (%)", "Bawaan 4")}
       {f("minKoin", "Harga minimum (koin)", "Bawaan 100")}
-      {f("marginDasar", "Margin dasar (%)", "Margin untuk item mahal. Bawaan 40")}
+      {f("marginDasar", "Margin dasar (%)", "Minimal 100 (untung ≥ 2x modal). Bawaan 100")}
       {f("marginTambah", "Margin tambahan (%)", "Tambahan untuk item murah. Bawaan 60")}
       {f("titik", "Titik tengah (Rp)", "Biaya di mana tambahan tinggal separuh. Bawaan 2000")}
       <div className="flex items-center gap-2 sm:col-span-3">

@@ -16,7 +16,10 @@ export type SetelanHarga = {
   minKoin: number; // 100
 };
 
-export const SETELAN_AWAL: SetelanHarga = { kurs: 17000, cadangan: 0.04, marginDasar: 0.4, marginTambah: 0.6, titik: 2000, minKoin: 100 };
+// Aturan owner (2026-12-13): untung minimal 100% dari HPP (harga jual >= 2x modal). GPU serverless sendiri minimal 150%.
+export const MARGIN_MINIMAL = 1.0;
+export const MARGIN_MINIMAL_GPU_SENDIRI = 1.5;
+export const SETELAN_AWAL: SetelanHarga = { kurs: 17000, cadangan: 0.04, marginDasar: 1.0, marginTambah: 0.6, titik: 2000, minKoin: 100 };
 
 export function bulatkanCantik(n: number) {
   const step = n < 1000 ? 10 : n < 10000 ? 50 : 100;
@@ -24,7 +27,7 @@ export function bulatkanCantik(n: number) {
 }
 
 export function marginUntuk(biayaRp: number, s: SetelanHarga) {
-  return s.marginDasar + (s.marginTambah * s.titik) / (Math.max(0, biayaRp) + s.titik);
+  return Math.max(MARGIN_MINIMAL, s.marginDasar) + (s.marginTambah * s.titik) / (Math.max(0, biayaRp) + s.titik);
 }
 
 export function biayaRp(acuanUsdPerSatuan: number, satuan: number, s: SetelanHarga) {
