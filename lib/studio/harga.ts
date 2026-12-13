@@ -16,9 +16,8 @@ export type SetelanHarga = {
   minKoin: number; // 100
 };
 
-// Aturan owner (2026-12-13): untung minimal 100% dari HPP (harga jual >= 2x modal). GPU serverless sendiri minimal 150%.
+// Aturan owner (2026-12-13): untung minimal 100% dari HPP (harga jual >= 2x modal).
 export const MARGIN_MINIMAL = 1.0;
-export const MARGIN_MINIMAL_GPU_SENDIRI = 1.5;
 export const SETELAN_AWAL: SetelanHarga = { kurs: 17000, cadangan: 0.04, marginDasar: 1.0, marginTambah: 0.6, titik: 2000, minKoin: 100 };
 
 export function bulatkanCantik(n: number) {

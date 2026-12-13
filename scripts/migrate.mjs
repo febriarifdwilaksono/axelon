@@ -295,6 +295,7 @@ create table if not exists setelan_app (
   oleh text,
   updated_at timestamptz not null default now()
 );
+delete from setelan_app where kunci like 'saklar:%'; -- sisa saklar GPU (fitur GPU dihapus 2026-12-13)
 `;
 
 const url = process.env.DATABASE_URL;
