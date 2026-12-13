@@ -18,6 +18,7 @@ import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/d
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
 import { KOLOM, listTugas, pindahTugas, tambahTugas } from "@/lib/workspace";
+import { ATURAN_TANYA } from "@/lib/standar";
 import { agenProyek, simpanAgen, tahapBerikut } from "@/lib/proyek-agen";
 import { agenBySlug } from "@/lib/agen-list";
 import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
@@ -45,7 +46,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     : team
     ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
     : `Ini konektor Axelon untuk SEMUA platform. Platform aktif: ${TEAMS_AKTIF.map((t) => `${t.name} (tim="${t.slug}", direktur ${t.director.name})`).join("; ")}. Tentukan platform dari permintaan pengguna (tanya kalau ragu), lalu berperan sebagai direktur platform itu: WAJIB panggil ambil_skill(platform="<tim>", agen="direktur") dulu dan ikuti instruksinya persis (identitas di awal, rencana kerja, gerbang mutu), lalu mulai_proyek(tim="<tim>"). Alat khusus tiap platform: Ebook = cek_naskah, buat_cover, rakit_ebook; TikTok = cek_tiktok, buat_visual, buat_suara, rakit_video, status_video, buat_klip, paket_unggah, video_berikutnya. Pakai alat platform lain hanya untuk proyek platform itu. Platform yang belum dilanggani pengguna terkunci: ajak berlangganan di ${BASE_URL}/harga.\n\n` + "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
-  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions });
+  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions: timTerkunci ? instructions : `${instructions}\n\n${ATURAN_TANYA}` });
   if (team) {
     const allowed = timTerkunci ? new Set(["cek_akun"]) : new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
     const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
@@ -444,7 +445,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (await otomatis(p.id))
         return text(`Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). MODE OTOMATIS: ${last ? "panggil lanjut_tahap untuk menyelesaikan proyek, lalu beri ringkasan akhir + link file." : `langsung panggil lanjut_tahap sekarang dan kerjakan tahap "${t.steps[nx].title}" di jawaban ini juga, tanpa bertanya.`}`);
       return text(
-        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[nx].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju. WAJIB akhiri jawabanmu dengan pertanyaan itu secara jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya lagi." Begitu pengguna jawab lanjut, langsung panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang sama.`,
+        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[nx].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju. WAJIB akhiri jawabanmu dengan pertanyaan itu dalam bentuk PILIHAN (pakai alat tanya pilihan kalau aplikasi punya): A. Lanjut ke tahap berikutnya (disarankan), B. Revisi (sebutkan yang diubah), C. Kerjakan sampai selesai tanpa bertanya. Begitu pengguna jawab lanjut, langsung panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang sama.`,
       );
     },
   );

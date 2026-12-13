@@ -1,4 +1,4 @@
-import { identitasText } from "@/lib/standar";
+import { ATURAN_TANYA, identitasText } from "@/lib/standar";
 import { pool } from "./db";
 import { getTeam, type Team } from "./teams";
 import { profilText, type Profil } from "./profil";
@@ -98,12 +98,13 @@ ${agenInfo ? `AGEN PROYEK INI (dipilih pengguna):\n${agenInfo}\n\n` : ""}${setel
 ${p.brief}
 ${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:
-${p.step === Math.max(0, on.indexOf(true)) && !p.outputs[s.key] ? `0a. ${identitasText(team.slug)}\n0. GERBANG RENCANA: sebelum mengerjakan apa pun, ${team.director.name} menampilkan RENCANA KERJA: bagan tahap (agen, hasil tiap tahap), titik persetujuan, dan perkiraan pemakaian gambar AI/koin. Tutup jawaban dengan pertanyaan jelas dari ${team.director.name}, mis. "Rencananya oke? Balas *setuju*, sebutkan yang mau diubah, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya." Tunggu jawabannya. Baru setelah disetujui lanjut ke aturan 1.\n` : ""}1. Buka dengan satu kalimat dari ${team.director.name} yang menugaskan ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
-2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan ringkasan hasilnya. KAMU yang bertanya: tutup jawaban dengan pertanyaan jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai*." Jangan pernah berhenti diam-diam tanpa pertanyaan. Kalau mode otomatis aktif (pengguna sendiri yang minta), lewati pertanyaan ini kecuali soal koin.
+${p.step === Math.max(0, on.indexOf(true)) && !p.outputs[s.key] ? `0a. ${identitasText(team.slug, false)}\n0. GERBANG RENCANA: sebelum mengerjakan apa pun, ${team.director.name} menampilkan RENCANA KERJA: bagan tahap (agen, hasil tiap tahap), titik persetujuan, dan perkiraan pemakaian gambar AI/koin. Tutup jawaban dengan pertanyaan pilihan dari ${team.director.name}: "Rencananya oke?" A. Setuju, mulai (disarankan) B. Ada yang mau diubah (sebutkan) C. Kerjakan sampai selesai tanpa bertanya. Tunggu jawabannya. Baru setelah disetujui lanjut ke aturan 1.\n` : ""}1. Buka dengan satu kalimat dari ${team.director.name} yang menugaskan ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
+2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan ringkasan hasilnya. KAMU yang bertanya: tutup jawaban dengan pertanyaan pilihan "Lanjut ke tahap berikutnya?" A. Lanjut (disarankan) B. Revisi (sebutkan yang diubah) C. Kerjakan sampai selesai tanpa bertanya. Jangan pernah berhenti diam-diam tanpa pertanyaan. Kalau mode otomatis aktif (pengguna sendiri yang minta), lewati pertanyaan ini kecuali soal koin.
 3. JANGAN mengarang angka penjualan, testimoni, rating, sertifikat, atau klaim lain yang tidak ada di profil, brief, atau riset. Tulis placeholder [ISI: ...] untuk data yang belum ada, dan tandai asumsi dengan jelas.
 4. Sebelum membuat banyak gambar/video sekaligus, sebutkan jumlah dan perkiraan koinnya, lalu tunggu persetujuan.
 5. Dokumen kerja (riset, outline, naskah, dsb.) simpan dengan simpan_dokumen dan baca dengan baca_dokumen; simpan_hasil cukup berisi ringkasan tahap + daftar file.
-6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju/lanjut, panggil lanjut_tahap(proyek_id=${p.id}) lalu langsung kerjakan tahap berikutnya di jawaban yang sama. Kalau pengguna bilang kerjain sampai selesai tanpa nanya, panggil atur_mode(proyek_id=${p.id}, mode="otomatis").`;
+6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju/lanjut, panggil lanjut_tahap(proyek_id=${p.id}) lalu langsung kerjakan tahap berikutnya di jawaban yang sama. Kalau pengguna bilang kerjain sampai selesai tanpa nanya, panggil atur_mode(proyek_id=${p.id}, mode="otomatis").
+7. ${ATURAN_TANYA}`;
 }
 
 /** Kembalikan proyek ke tahap tertentu (mis. video berikutnya di platform TikTok). Hasil tahap itu dan sesudahnya dikosongkan. */

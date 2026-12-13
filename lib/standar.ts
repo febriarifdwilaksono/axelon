@@ -123,6 +123,9 @@ export function withStandar(slug: string, task: string) {
   return `${task}\n${STANDAR_UMUM}${s ? `\n${s}` : ""}`;
 }
 
+// Cara bertanya ke pengguna (owner, 2026-12-14): selalu pilihan ganda/kartu pilihan, bukan pertanyaan terbuka.
+export const ATURAN_TANYA = "FORMAT BERTANYA (WAJIB, aturan owner): setiap pertanyaan ke pengguna berbentuk PILIHAN supaya pengguna cukup klik atau balas satu huruf. Kalau aplikasi punya alat tanya pilihan (mis. AskUserQuestion atau kartu pilihan di Claude), PAKAI alat itu: satu pertanyaan per kartu, 2-5 opsi dengan keterangan singkat, opsi yang disarankan ditaruh pertama dan diberi \"(disarankan)\", maksimal 4 kartu sekaligus. Kalau tidak ada alat itu (mis. ChatGPT), tulis bernomor: \"1. Pertanyaan?\" lalu opsi \"A. … (keterangan singkat)\", \"B. …\", paling banyak sampai E, ditutup opsi \"Lainnya: tulis sendiri\", dan beri tahu pengguna boleh menjawab ringkas seperti \"1A, 2C, 3B\". Opsi diisi dari brief, profil bisnis, dan riset proyek ini, bukan opsi umum. Data yang tidak bisa dipilih (nama brand, username, harga, nomor izin) tetap ditanyakan sebagai isian singkat, tapi kalau profil bisnis sudah punya nilainya jadikan opsi A (\"Pakai: <nilai di profil>\"). Pertanyaan penutup tiap tahap juga berbentuk pilihan: A. Lanjut ke tahap berikutnya (disarankan), B. Revisi (sebutkan yang diubah), C. Kerjakan sampai selesai tanpa bertanya.";
+
 // Data identitas yang tampil di hasil akhir: WAJIB ditanyakan di awal (owner, 2026-12-12) supaya tidak salah.
 export const IDENTITAS: Record<string, string[]> = {
   ebook: ["nama penulis persis seperti di cover (ejaan & kapitalisasi dikonfirmasi ulang)", "gelar/kredensial asli (opsional)", "nama brand/penerbit untuk hak cipta (boleh sama dengan penulis)", "bio singkat 2-3 kalimat (opsional)", "kata kunci 3-7", "kontak/CTA untuk halaman akhir (WA/IG/web)", "warna brand (HEX) atau bebas", "gaya sapaan (kamu/Anda)", "rencana harga jual", "edisi (default 1.0)"],
@@ -141,8 +144,8 @@ export const IDENTITAS: Record<string, string[]> = {
   ekspor: ["nama perusahaan & bentuk badan usaha", "status NIB & sertifikat yang SUDAH dimiliki", "nama & email penanggung jawab", "alamat produksi/gudang"],
 };
 
-export function identitasText(slug: string) {
+export function identitasText(slug: string, tanya = true) {
   const d = IDENTITAS[slug];
   if (!d?.length) return "";
-  return `DATA IDENTITAS WAJIB DITANYAKAN DI AWAL (sebelum rencana kerja, dalam satu pesan; ambil dulu dari profil bisnis lalu minta pengguna KONFIRMASI, jangan menebak dan jangan memakai nama akun/email): ${d.join("; ")}. Pertanyaan identitas ini TIDAK dihitung dalam batas 3 pertanyaan; kirim sebagai satu formulir bernomor. Simpan jawabannya di dokumen proyek docs/identitas.md (simpan_dokumen) dan pakai persis sama di semua hasil; field opsional yang kosong dihilangkan dari hasil, bukan diisi rekaan. Kalau pengguna belum tahu, tulis [ISI: ...] dan ingatkan lagi sebelum hasil final.`;
+  return `DATA IDENTITAS WAJIB DITANYAKAN DI AWAL (sebelum rencana kerja, dalam satu pesan; ambil dulu dari profil bisnis lalu minta pengguna KONFIRMASI, jangan menebak dan jangan memakai nama akun/email): ${d.join("; ")}. Pertanyaan identitas ini TIDAK dihitung dalam batas 3 pertanyaan; kirim sebagai satu formulir bernomor (isian dari profil bisnis jadi opsi A \"Pakai: ...\" yang tinggal dikonfirmasi). Simpan jawabannya di dokumen proyek docs/identitas.md (simpan_dokumen) dan pakai persis sama di semua hasil; field opsional yang kosong dihilangkan dari hasil, bukan diisi rekaan. Kalau pengguna belum tahu, tulis [ISI: ...] dan ingatkan lagi sebelum hasil final.${tanya ? `\n${ATURAN_TANYA}` : ""}`;
 }
