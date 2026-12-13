@@ -288,7 +288,7 @@ insert into user_plan (user_id, plan, until)
 on conflict (user_id, plan) do update set until = greatest(user_plan.until, excluded.until), updated_at = now();
 delete from user_plan where plan in ('pro','hemat');
 update "user" set plan = 'gratis', "planUntil" = null where plan in ('pro','hemat');
--- Saklar on/off fitur dari admin (2026-12-13), mis. mesin GPU sendiri (Wan 2.2, suara VoxCPM 2).
+-- Setelan aplikasi (kunci/nilai), mis. kurs USD harian.
 create table if not exists setelan_app (
   kunci text primary key,
   nilai jsonb not null,
