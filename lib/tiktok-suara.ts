@@ -4,9 +4,7 @@
 // - rantai vokal: highpass 80 Hz, de-esser, kompresor -20 dB 2,5:1, loudnorm I=-16 TP=-1,5, 48 kHz
 // - waktu tiap potongan caption (maks 5 kata, berhenti di tanda baca) dibagi menurut suku kata
 // Mesin suara lewat agregator (KIE_API_KEY): premium = elevenlabs/text-to-speech-v4, standar = google/gemini-3-8-flash-lite-tts.
-// Mesin "gpu" = VoxCPM 2 di GPU serverless sendiri (lib/vast.ts, VAST_ENDPOINT_SUARA); untung minimal 150%.
-import { KALI_MIN, KALI_MIN_GPU, catatBiaya, hargaAman } from "./untung";
-import { suaraVox, vastSuaraAktif } from "./vast";
+import { KALI_MIN, catatBiaya, hargaAman } from "./untung";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -15,11 +13,9 @@ import path from "node:path";
 // Dua kelas, pelanggan yang memilih: "premium" (ElevenLabs v4, paling natural) dan "standar" (Google Gemini Flash-Lite TTS, lebih murah).
 // Keduanya lewat API agregator (KIE_API_KEY) supaya lebih murah; owner 2026-12-13.
 // Nama penyedia tidak ditampilkan ke pelanggan; yang tampil hanya nama suara + kelas.
-export type Mesin = "premium" | "standar" | "gpu";
+export type Mesin = "premium" | "standar";
 type InfoSuara = { mesin: Mesin; id: string; label: string };
 const g = (nama: string, label: string): InfoSuara => ({ mesin: "standar", id: nama, label });
-// VoxCPM 2: id = deskripsi suara (bahasa Inggris paling stabil untuk model ini); ucapan tetap bahasa Indonesia.
-const v = (deskripsi: string, label: string): InfoSuara => ({ mesin: "gpu", id: deskripsi, label: `${label} [VoxCPM 2]` });
 export const SUARA = {
   liam: { mesin: "premium", id: "TX3LPaxmHKxFdv7VOQHJ", label: "Liam (pria, energik, gaya kreator) [premium]" },
   brian: { mesin: "premium", id: "nPczCjzI2devNBz1zQrb", label: "Brian (pria, dalam, tenang) [premium]" },
@@ -35,24 +31,17 @@ export const SUARA = {
   nadia: g("Aoede", "Nadia (wanita, santai) [standar]"),
   laras: g("Leda", "Laras (wanita, muda) [standar]"),
   tiara: g("Zephyr", "Tiara (wanita, cerah) [standar]"),
-  fajar: v("A young Indonesian man in his late twenties, warm and friendly voice, relaxed conversational tone, clear articulation", "Fajar (pria, hangat, santai)"),
-  yoga: v("An energetic young Indonesian male content creator, upbeat and lively voice, slightly fast pace", "Yoga (pria, energik)"),
-  dewi: v("A young Indonesian woman, soft and gentle voice, calm and reassuring tone", "Dewi (wanita, lembut)"),
-  rani: v("A cheerful young Indonesian woman, bright and expressive voice, friendly and lively", "Rani (wanita, ceria)"),
 } satisfies Record<string, InfoSuara>;
 export type NamaSuara = keyof typeof SUARA;
 
 // Untung minimal 100% (aturan owner): harga = max(env, HPP x 2), naik otomatis kalau biaya nyata (creditsConsumed) lebih tinggi.
 // HPP per 100 huruf: ElevenLabs v4 di kie $0,028/1.000 huruf -> $0,0028; standar (Gemini Flash-Lite TTS) perkiraan $0,0015, dikoreksi dari biaya nyata.
-// GPU (VoxCPM 2): RTF ±0,12 di RTX 4090; modal dihitung per voice over termasuk ±60 detik worker bangun/menunggu,
-// dibagi per 100 huruf (voice over 30 detik ±450 huruf). Perkiraan awal $0,0013/100 huruf, dikoreksi dari biaya nyata.
-const HPP_100: Record<Mesin, number> = { premium: 0.0028, standar: 0.0015, gpu: 0.0013 };
+const HPP_100: Record<Mesin, number> = { premium: 0.0028, standar: 0.0015 };
 const HARGA_100: Record<Mesin, () => number> = {
   premium: () => hargaAman("suara:premium", Number(process.env.KOIN_SUARA_100 ?? 100), HPP_100.premium, KALI_MIN, 10),
   standar: () => hargaAman("suara:standar", Number(process.env.KOIN_SUARA_STD_100 ?? 60), HPP_100.standar, KALI_MIN, 10),
-  gpu: () => hargaAman("suara:gpu", Number(process.env.KOIN_SUARA_GPU_100 ?? 60), HPP_100.gpu, KALI_MIN_GPU, 10),
 };
-export const mesinAktif = (m: Mesin) => HARGA_100[m]() > 0 && (m === "gpu" ? vastSuaraAktif() : !!process.env.KIE_API_KEY);
+export const mesinAktif = (m: Mesin) => HARGA_100[m]() > 0 && !!process.env.KIE_API_KEY;
 export const suaraTersedia = () => (Object.keys(SUARA) as NamaSuara[]).filter((k) => mesinAktif(SUARA[k].mesin));
 /** Harga koin per 100 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_100 / KOIN_SUARA_STD_100. */
 export const koinSuara = (huruf: number, m: Mesin) => Math.max(1, Math.ceil(huruf / 100)) * HARGA_100[m]();
@@ -192,14 +181,7 @@ const GAYA: Record<Nada, string> = {
 const ttsStandar = (teks: string, voice: string, nada: Nada) =>
   kie(process.env.SUARA_MODEL_STD || "google/gemini-3-8-flash-lite-tts", { temperature: 0.8, speakers: [{ speaker_id: "Speaker 1", voice_name: voice }], dialogue_turns: [{ speaker_id: "Speaker 1", style: GAYA[nada], text: teks }] }, { kunci: "suara:standar", huruf: teks.length });
 export type TtsFn = (teks: string, voice: string, nada: Nada) => Promise<Buffer>;
-const ttsGpu: TtsFn = async (teks, deskripsi) => {
-  const r = await suaraVox(teks, deskripsi);
-  // Modal per 100 huruf: waktu GPU kalimat ini + 60 detik (bangun/tunggu worker) dibagi rata ke ±450 huruf satu voice over.
-  const usdJam = Number(process.env.VAST_SUARA_USD_JAM) || 0.45;
-  catatBiaya("suara:gpu", ((r.detikGpu + (60 * teks.length) / 450) * usdJam / 3600) / Math.max(1, teks.length / 100));
-  return r.audio;
-};
-export const mesinTts = (m: Mesin): TtsFn => (m === "premium" ? (t, v) => ttsPremium(t, v) : m === "gpu" ? ttsGpu : ttsStandar);
+export const mesinTts = (m: Mesin): TtsFn => (m === "premium" ? (t, v) => ttsPremium(t, v) : ttsStandar);
 
 function ff(args: string[], ms = 120_000): Promise<void> {
   return new Promise((resolve, reject) => {

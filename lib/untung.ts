@@ -1,11 +1,9 @@
-// KHUSUS SERVER. Aturan owner (2026-12-13): untung MINIMAL 100% dari HPP (harga jual >= 2x modal) untuk semua alat,
-// dan minimal 150% (>= 2,5x modal) untuk mesin di GPU serverless sendiri.
+// KHUSUS SERVER. Aturan owner (2026-12-13): untung MINIMAL 100% dari HPP (harga jual >= 2x modal) untuk semua alat.
 // Harga env tetap dipakai kalau lebih tinggi. Kalau biaya nyata dari penyedia naik, harga ikut naik otomatis (tidak pernah turun
 // di bawah harga env). Biaya nyata disimpan di memori (hilang saat restart; diisi lagi dari pekerjaan berikutnya).
 import { kursHitung } from "./kurs";
 
 export const KALI_MIN = 2; // untung 100%
-export const KALI_MIN_GPU = 2.5; // untung 150%
 
 /** Kurs USD→Rp untuk modal: kurs pasar harian + cadangan (lib/kurs.ts). */
 export const kurs = () => kursHitung();

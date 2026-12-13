@@ -18,7 +18,7 @@ Skill semua agen platform **Konten TikTok** Axelon (konektor `https://axelon.onl
 - `cek_tiktok` — cek otomatis kalender, naskah, caption/bio, cover terhadap angka TikTok dan `docs/klaim.md` (bagian DILARANG).
 - `buat_visual` — gambar 9:16 dari prompt AI / foto pengguna; teks ditempel otomatis di dalam zona aman (model gambar tidak menulis teks).
 - `rakit_video` + `status_video` — rakit adegan (gambar bergerak / klip / footage pengguna) + teks terbakar jadi MP4 9:16 (4:5, 1:1 opsional). Tanpa musik: suara dipilih pengguna dari Commercial Music Library.
-- `buat_klip` — klip video AI dari gambar: seedance/kling/google (aktif kalau ada `KIE_API_KEY`), wan (GPU sendiri, aktif kalau ada `VAST_API_KEY` + `VAST_ENDPOINT_KLIP`; dikerjakan di latar, hasil muncul sebagai media/<nama>.mp4).
+- `buat_klip` — klip video AI dari gambar: seedance/kling/google (aktif kalau ada `KIE_API_KEY`).
 - `paket_unggah` — tautan ZIP: video, cover, caption siap tempel, komentar pin, checklist & jadwal.
 - `video_berikutnya` — pindah ke video berikutnya di kalender (TT02 dst.) dengan alur yang sama.
 
