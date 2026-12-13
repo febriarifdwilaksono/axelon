@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KATEGORI, MODELS, MODUS, TIERS, bawaan, modelOf, modusOf, type Kategori, type Modus, type Param } from "@/lib/studio/katalog";
 import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
+import { PilihSuara } from "@/components/pilih-suara";
 
 type JobPub = { id: number; model: string; nama: string; kategori: Kategori; prompt: string; koin: number; status: string; error: string | null; hasil: string[]; dibuat: string };
 
@@ -72,7 +73,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
       <div>
         <div className="flex gap-2">
           {KATEGORI.map((k) => (
-            <button key={k.key} onClick={() => setKat(k.key)} className={`rounded-full border px-4 py-1.5 text-sm ${kat === k.key ? "border-brand bg-brand/20 font-semibold" : "border-line text-mute"}`}>
+            <button key={k.key} onClick={() => { setKat(k.key); if (modelOf(key)?.kategori !== k.key) { const mm = MODELS.find((y) => y.kategori === k.key && mulaiDari(tabel, setelan, y.key) != null) ?? MODELS.find((y) => y.kategori === k.key); if (mm) pilih(mm.key); } }} className={`rounded-full border px-4 py-1.5 text-sm ${kat === k.key ? "border-brand bg-brand/20 font-semibold" : "border-line text-mute"}`}>
               {k.icon} {k.label}
             </button>
           ))}
@@ -101,7 +102,14 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
             ))}
           </div>
         )}
-        {TIERS.map((t) => {
+        {kat === "suara" && (
+          <div className="card mt-4 p-4 text-sm">
+            <div className="font-semibold">🎙️ Teks jadi suara, 20 bahasa</div>
+            <p className="mt-1 text-xs text-mute">Pilih bahasa, dengarkan contoh tiap karakter, lalu tulis naskahnya. Bisa juga pakai suaramu sendiri lewat <b>Suara saya → Kloning suara</b>.</p>
+            {(() => { const lb = labelHarga(tabel, setelan, "suara-ai"); return <div className="mt-2 text-xs font-semibold text-lime">{lb ? <>🪙 {lb.utama} <span className="font-normal text-lime/70">{lb.sub}</span></> : "Belum tersedia"}</div>; })()}
+          </div>
+        )}
+        {kat !== "suara" && TIERS.map((t) => {
           const daftar = MODELS.filter((x) => x.kategori === kat && x.tier === t.key && (kat !== "video" || modusOf(x).includes(modus)));
           if (!daftar.length) return null;
           return (
@@ -167,6 +175,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
 
 function Field({ p, v, set }: { p: Param; v: unknown; set: (v: unknown) => void }) {
   const [up, setUp] = useState<{ busy?: boolean; err?: string; preview?: string }>({});
+  if (p.type === "suara") return <PilihSuara value={String(v ?? "")} onChange={(id) => set(id)} />;
   if (p.type === "teks")
     return (
       <label className="block text-sm">

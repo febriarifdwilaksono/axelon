@@ -3,49 +3,37 @@
 // - satu kalimat = satu potongan suara, jeda antarkalimat menurut "nada" (hook, tanya, seru, penutup, biasa)
 // - rantai vokal: highpass 80 Hz, de-esser, kompresor -20 dB 2,5:1, loudnorm I=-16 TP=-1,5, 48 kHz
 // - waktu tiap potongan caption (maks 5 kata, berhenti di tanda baca) dibagi menurut suku kata
-// Mesin suara lewat agregator (KIE_API_KEY): premium = elevenlabs/text-to-speech-v4, standar = google/gemini-3-8-flash-lite-tts.
+// Mesin suara: satu penyedia suara Axelon (lib/suara/server.ts, owner 2026-12-14). Karakter = shortlist bahasa Indonesia
+// (lib/suara/daftar.ts) + suara kloningan milik pengguna sendiri. Nama penyedia tidak ditampilkan ke pelanggan.
 import { KALI_MIN, catatBiaya, hargaAman } from "./untung";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { SHORTLIST, ketSuara } from "./suara/daftar";
+import { bacakan, kunciSuara } from "./suara/server";
 
-// Dua kelas, pelanggan yang memilih: "premium" (ElevenLabs v4, paling natural) dan "standar" (Google Gemini Flash-Lite TTS, lebih murah).
-// Keduanya lewat API agregator (KIE_API_KEY) supaya lebih murah; owner 2026-12-13.
-// Nama penyedia tidak ditampilkan ke pelanggan; yang tampil hanya nama suara + kelas.
-export type Mesin = "premium" | "standar";
-type InfoSuara = { mesin: Mesin; id: string; label: string };
-const g = (nama: string, label: string): InfoSuara => ({ mesin: "standar", id: nama, label });
-export const SUARA = {
-  liam: { mesin: "premium", id: "TX3LPaxmHKxFdv7VOQHJ", label: "Liam (pria, energik, gaya kreator) [premium]" },
-  brian: { mesin: "premium", id: "nPczCjzI2devNBz1zQrb", label: "Brian (pria, dalam, tenang) [premium]" },
-  adam: { mesin: "premium", id: "pNInz6obpgDQGcFmaJgB", label: "Adam (pria, tegas) [premium]" },
-  sarah: { mesin: "premium", id: "EXAVITQu4vr4xnSDxMaL", label: "Sarah (wanita, lembut, meyakinkan) [premium]" },
-  jessica: { mesin: "premium", id: "cgSgspJ2msm6clMCkdW9", label: "Jessica (wanita, ceria) [premium]" },
-  aria: { mesin: "premium", id: "9BWtsMINqrJLrRacOk9x", label: "Aria (wanita, hangat) [premium]" },
-  bima: g("Charon", "Bima (pria, informatif) [standar]"),
-  raka: g("Puck", "Raka (pria, ceria) [standar]"),
-  dimas: g("Fenrir", "Dimas (pria, semangat) [standar]"),
-  arif: g("Orus", "Arif (pria, mantap) [standar]"),
-  sekar: g("Kore", "Sekar (wanita, tegas) [standar]"),
-  nadia: g("Aoede", "Nadia (wanita, santai) [standar]"),
-  laras: g("Leda", "Laras (wanita, muda) [standar]"),
-  tiara: g("Zephyr", "Tiara (wanita, cerah) [standar]"),
-} satisfies Record<string, InfoSuara>;
-export type NamaSuara = keyof typeof SUARA;
+type InfoSuara = { id: string; label: string };
+// Kunci = nama depan huruf kecil (unik), mis. "sugeng", "melati".
+export const SUARA: Record<string, InfoSuara> = (() => {
+  const o: Record<string, InfoSuara> = {};
+  for (const s of SHORTLIST.id ?? []) {
+    let k = s.nama.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "");
+    let i = 2;
+    while (o[k]) k = `${s.nama.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "")}${i++}`;
+    o[k] = { id: s.id, label: `${s.nama} (${ketSuara(s)})` };
+  }
+  return o;
+})();
+export type NamaSuara = string;
 
-// Untung minimal 100% (aturan owner): harga = max(env, HPP x 2), naik otomatis kalau biaya nyata (creditsConsumed) lebih tinggi.
-// HPP per 100 huruf: ElevenLabs v4 di kie $0,028/1.000 huruf -> $0,0028; standar (Gemini Flash-Lite TTS) perkiraan $0,0015, dikoreksi dari biaya nyata.
-const HPP_100: Record<Mesin, number> = { premium: 0.0028, standar: 0.0015 };
-const HARGA_100: Record<Mesin, () => number> = {
-  premium: () => hargaAman("suara:premium", Number(process.env.KOIN_SUARA_100 ?? 100), HPP_100.premium, KALI_MIN, 10),
-  standar: () => hargaAman("suara:standar", Number(process.env.KOIN_SUARA_STD_100 ?? 60), HPP_100.standar, KALI_MIN, 10),
-};
-export const mesinAktif = (m: Mesin) => HARGA_100[m]() > 0 && !!process.env.KIE_API_KEY;
-export const suaraTersedia = () => (Object.keys(SUARA) as NamaSuara[]).filter((k) => mesinAktif(SUARA[k].mesin));
-/** Harga koin per 100 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_100 / KOIN_SUARA_STD_100. */
-export const koinSuara = (huruf: number, m: Mesin) => Math.max(1, Math.ceil(huruf / 100)) * HARGA_100[m]();
-export const hargaPer100 = (m: Mesin) => HARGA_100[m]();
+// Untung minimal 100% (aturan owner): harga = max(env, HPP x 2). HPP per 100 huruf: $0,80 / 1 juta karakter,
+// plus minimal 10 kredit per kalimat → dibulatkan aman $0,0002 per 100 huruf; dikoreksi dari biaya nyata.
+const HPP_100 = 0.0002;
+export const hargaPer100 = () => hargaAman("suara", Number(process.env.KOIN_SUARA_100 ?? 10), HPP_100, KALI_MIN, 1);
+export const mesinAktif = async () => hargaPer100() > 0 && !!(await kunciSuara());
+/** Harga koin per 100 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_100. */
+export const koinSuara = (huruf: number) => Math.max(1, Math.ceil(huruf / 100)) * hargaPer100();
 
 // ---------- kamus lafal ----------
 const SATUAN = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
@@ -142,46 +130,12 @@ export function voDariNaskah(md: string): string[] {
 }
 
 // ---------- mesin suara ----------
-async function kie(model: string, input: unknown, biaya?: { kunci: string; huruf: number }): Promise<Buffer> {
-  const headers = { authorization: `Bearer ${process.env.KIE_API_KEY}`, "content-type": "application/json" };
-  const c = await fetch("https://api.kie.ai/api/v1/jobs/createTask", { method: "POST", headers, signal: AbortSignal.timeout(30_000), body: JSON.stringify({ model, input }) });
-  const cj = (await c.json().catch(() => null)) as { code?: number; msg?: string; data?: { taskId?: string } } | null;
-  const taskId = cj?.data?.taskId;
-  if (!taskId) {
-    console.error(`[suara] createTask ditolak: http=${c.status} code=${cj?.code ?? "-"} msg=${cj?.msg ?? "-"} model=${model}`);
-    throw new Error("penyedia suara menolak permintaan");
-  }
-  const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 2500));
-    const r = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`, { headers, signal: AbortSignal.timeout(15_000) }).catch(() => null);
-    const d = ((await r?.json().catch(() => null)) as { data?: { state?: string; resultJson?: string; creditsConsumed?: number } } | null)?.data;
-    if (biaya && typeof d?.creditsConsumed === "number") catatBiaya(biaya.kunci, (d.creditsConsumed * 0.005) / Math.max(1, Math.ceil(biaya.huruf / 100)));
-    if (d?.state === "fail") throw new Error("suara gagal dibuat untuk kalimat ini");
-    if (d?.state === "success") {
-      const url = (d.resultJson ?? "").match(/https:\/\/[^"\\\s]+/)?.[0];
-      const a = url ? await fetch(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null) : null;
-      if (!a?.ok) throw new Error("hasil suara tidak bisa diunduh");
-      return Buffer.from(await a.arrayBuffer());
-    }
-  }
-  throw new Error("penyedia suara terlalu lama");
-}
-const ttsPremium = (teks: string, voice: string) =>
-  kie(process.env.SUARA_MODEL || "elevenlabs/text-to-speech-v4", { text: teks, voice, stability: 0.45, similarity_boost: 0.75, language_code: "id" }, { kunci: "suara:premium", huruf: teks.length });
-
-// Arahan gaya per nada (tabel prosodi YT-Motion) untuk mesin standar yang menerima arahan gaya.
-const GAYA: Record<Nada, string> = {
-  hook: "Narator konten TikTok berbahasa Indonesia, santai seperti ngobrol, sedikit lebih cepat dan bertenaga untuk membuka video.",
-  tanya: "Narator berbahasa Indonesia, santai, nada naik di akhir pertanyaan.",
-  seru: "Narator berbahasa Indonesia, antusias dan sedikit lebih cepat.",
-  penutup: "Narator berbahasa Indonesia, hangat, sedikit lebih pelan, nada turun di akhir.",
-  biasa: "Narator berbahasa Indonesia, santai, jelas, seperti ngobrol dengan teman.",
-};
-const ttsStandar = (teks: string, voice: string, nada: Nada) =>
-  kie(process.env.SUARA_MODEL_STD || "google/gemini-3-8-flash-lite-tts", { temperature: 0.8, speakers: [{ speaker_id: "Speaker 1", voice_name: voice }], dialogue_turns: [{ speaker_id: "Speaker 1", style: GAYA[nada], text: teks }] }, { kunci: "suara:standar", huruf: teks.length });
 export type TtsFn = (teks: string, voice: string, nada: Nada) => Promise<Buffer>;
-export const mesinTts = (m: Mesin): TtsFn => (m === "premium" ? (t, v) => ttsPremium(t, v) : ttsStandar);
+export const mesinTts: TtsFn = async (teks, voice) => {
+  const h = await bacakan(teks, voice);
+  catatBiaya("suara", h.biayaUsd / Math.max(1, Math.ceil(teks.length / 100)));
+  return h.mp3;
+};
 
 function ff(args: string[], ms = 120_000): Promise<void> {
   return new Promise((resolve, reject) => {

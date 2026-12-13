@@ -1,4 +1,7 @@
 // KHUSUS SERVER. Adaptor agregator AI di belakang Studio. Nama & alamat penyedia tidak boleh sampai ke pelanggan.
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 // Menambah agregator baru = tambah satu adaptor di ADAPTOR + daftar penawaran (model yang dijual + perkiraan biaya).
 
 export type Kirim = { modelPenyedia: string; input: Record<string, unknown> };
@@ -57,7 +60,6 @@ const kie: Adaptor = {
     { model: "kling-3", varian: "std-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(30) },
     { model: "kling-3", varian: "pro-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(27) },
     { model: "kling-3", varian: "pro-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(40) },
-    { model: "elevenlabs-v4", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-v4", biayaUsd: kr(6) },
     // Model tambahan (Des 2026). Angka di bawah perkiraan awal; biaya nyata (creditsConsumed) menggantikannya setelah job pertama.
     { model: "nano-banana-pro", varian: "1K", modelPenyedia: "nano-banana-pro", biayaUsd: kr(18) },
     { model: "nano-banana-pro", varian: "2K", modelPenyedia: "nano-banana-pro", biayaUsd: kr(18) },
@@ -78,7 +80,6 @@ const kie: Adaptor = {
     { model: "seedance-2-5", varian: "1080p", modelPenyedia: "bytedance/seedance-2-5", biayaUsd: kr(90) },
     { model: "grok-imagine", varian: "480p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(8) },
     { model: "grok-imagine", varian: "720p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(14) },
-    { model: "gemini-tts", varian: "std", modelPenyedia: "google/gemini-3-1-flash-tts", biayaUsd: kr(3) },
     // Gelombang kedua (murah / sedang / premium per kategori). Semua angka perkiraan awal, dikoreksi otomatis dari biaya nyata.
     { model: "qwen-3", varian: "1K", modelPenyedia: "qwen3/text-to-image", biayaUsd: kr(1) },
     { model: "qwen-3", varian: "2K", modelPenyedia: "qwen3/text-to-image", biayaUsd: kr(2) },
@@ -114,12 +115,6 @@ const kie: Adaptor = {
     { model: "happyhorse-1-1", varian: "1080p", modelPenyedia: "happyhorse-1-1/text-to-video", biayaUsd: kr(34) },
     { model: "happyhorse-1-0", varian: "720p", modelPenyedia: "happyhorse/text-to-video", biayaUsd: kr(28) },
     { model: "happyhorse-1-0", varian: "1080p", modelPenyedia: "happyhorse/text-to-video", biayaUsd: kr(40) },
-    { model: "elevenlabs-turbo-2-5", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-turbo-2-5", biayaUsd: kr(6) },
-    { model: "elevenlabs-v4-turbo", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-v4-turbo", biayaUsd: kr(6) },
-    { model: "elevenlabs-multilingual-v2", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-multilingual-v2", biayaUsd: kr(7) },
-    { model: "elevenlabs-v3", varian: "std", modelPenyedia: "elevenlabs/text-to-dialogue-v3", biayaUsd: kr(14) },
-    { model: "gemini-2-5-pro-tts", varian: "std", modelPenyedia: "google/gemini-2-5-pro-tts", biayaUsd: kr(3) },
-    { model: "seed-audio-1-5", varian: "std", modelPenyedia: "bytedance/seed-audio-1-5-text-to-audio", biayaUsd: kr(32) },
   ],
   siapkan(model, p, fileUrl) {
     const prompt = String(p.prompt ?? "");
@@ -190,14 +185,6 @@ const kie: Adaptor = {
         return img
           ? { modelPenyedia: "grok-imagine/image-to-video", input: { prompt, image_urls: [img], mode: "normal", duration: String(p.durasi), resolution: p.resolusi } }
           : { modelPenyedia: "grok-imagine/text-to-video", input: { prompt, aspect_ratio: p.rasio, mode: "normal", duration: Number(p.durasi), resolution: p.resolusi } };
-      case "gemini-tts":
-        return {
-          modelPenyedia: "google/gemini-3-1-flash-tts",
-          input: {
-            speakers: [{ speaker_id: "Speaker 1", voice_name: p.suara, accent: "Neutral", pace: "Natural", ...(p.gaya && p.gaya !== "none" ? { style: p.gaya } : {}) }],
-            dialogue_turns: [{ speaker_id: "Speaker 1", text: p.teks }],
-          },
-        };
       case "qwen-3":
         return { modelPenyedia: "qwen3/text-to-image", input: { prompt, image_size: p.rasio, resolution: p.resolusi, output_format: "png", prompt_extend: true } };
       case "flux-3-klein":
@@ -244,34 +231,6 @@ const kie: Adaptor = {
         return img
           ? { modelPenyedia: "happyhorse/image-to-video", input: { prompt, image_urls: [img], resolution: p.resolusi, duration: Number(p.durasi) } }
           : { modelPenyedia: "happyhorse/text-to-video", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, duration: Number(p.durasi) } };
-      case "elevenlabs-turbo-2-5":
-        return { modelPenyedia: "elevenlabs/text-to-speech-turbo-2-5", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
-      case "elevenlabs-v4-turbo":
-        return { modelPenyedia: "elevenlabs/text-to-speech-v4-turbo", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
-      case "elevenlabs-multilingual-v2":
-        return { modelPenyedia: "elevenlabs/text-to-speech-multilingual-v2", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
-      case "elevenlabs-v3":
-        return { modelPenyedia: "elevenlabs/text-to-dialogue-v3", input: { dialogue: [{ text: p.teks, voice: p.suara }], stability: 0.5 } };
-      case "gemini-2-5-pro-tts":
-        return {
-          modelPenyedia: "google/gemini-2-5-pro-tts",
-          input: {
-            speakers: [{ speaker_id: "Speaker 1", voice_name: p.suara, accent: "Neutral", pace: "Natural", ...(p.gaya && p.gaya !== "none" ? { style: p.gaya } : {}) }],
-            dialogue_turns: [{ speaker_id: "Speaker 1", text: p.teks }],
-          },
-        };
-      case "seed-audio-1-5": {
-        const gaya: Record<string, string> = {
-          ramah_pria: "Seorang pria dewasa dengan suara hangat dan ramah",
-          ramah_wanita: "Seorang wanita dewasa dengan suara hangat dan ramah",
-          tegas_pria: "Seorang pria dengan suara berwibawa dan tenang",
-          lembut_wanita: "Seorang wanita dengan suara lembut dan pelan",
-        };
-        const kalimat = String(p.teks ?? "").replace(/"/g, "'");
-        return { modelPenyedia: "bytedance/seed-audio-1-5-text-to-audio", input: { prompt: `${gaya[String(p.suara)] ?? gaya.ramah_pria} berkata: "${kalimat}"`, output_format: "mp3" } };
-      }
-      case "elevenlabs-v4":
-        return { modelPenyedia: "elevenlabs/text-to-speech-v4", input: { text: p.teks, voice: p.suara, stability: 0.5, similarity_boost: 0.75 } };
     }
     return null;
   },
@@ -443,5 +402,43 @@ const piapi: Adaptor = {
   },
 };
 
-export const ADAPTOR: Record<string, Adaptor> = { kie, byteplus, piapi };
+// ---------- Mesin suara (satu-satunya penyedia teks-ke-suara, owner 2026-12-14) ----------
+// Penyedia ini langsung mengembalikan audio (bukan antrean), jadi file disimpan sementara di server dan
+// "taskId" berisi nama file lokal + biaya. cek() lalu menandai selesai dengan alamat lokal:<nama>.
+const DIR_SEMENTARA = path.join(process.env.DATA_DIR || "/app/data", "studio");
+const giggy: Adaptor = {
+  kind: "giggy",
+  label: "Giggy (suara)",
+  usdPerKredit: 0.00001, // 100.000 kredit = $1
+  // per 1.000 karakter, mode Fast $0,80 / 1 juta karakter
+  penawaran: [{ model: "suara-ai", varian: "std", modelPenyedia: "giggyspeech", biayaUsd: 0.0008 }],
+  siapkan(model, p) {
+    if (model !== "suara-ai") return null;
+    return { modelPenyedia: "giggyspeech", input: { teks: String(p.teks ?? ""), suara: String(p.suara ?? ""), kecepatan: Number(p.kecepatan) || 1 } };
+  },
+  async buat(key, k) {
+    try {
+      const { bacakan } = await import("../suara/server");
+      const h = await bacakan(String(k.input.teks), String(k.input.suara), { kecepatan: Number(k.input.kecepatan), key });
+      await mkdir(DIR_SEMENTARA, { recursive: true });
+      const nama = `sementara-${randomUUID()}.mp3`;
+      await writeFile(path.join(DIR_SEMENTARA, nama), h.mp3);
+      return { taskId: `lokal:${nama}|${h.biayaUsd}` };
+    } catch (e) {
+      const g = e as { message?: string; saldoHabis?: boolean; kodeKlien?: boolean };
+      return { error: String(g.message ?? "gagal"), saldoHabis: !!g.saldoHabis, kodeKlien: !!g.kodeKlien };
+    }
+  },
+  async cek(_key, taskId) {
+    const m = /^lokal:(sementara-[\w-]+\.mp3)\|([\d.e-]+)$/.exec(taskId);
+    if (!m) return { state: "gagal", pesan: "hasil suara hilang", biayaUsd: null };
+    return { state: "selesai", urls: [`lokal:${m[1]}`], biayaUsd: Number(m[2]) || null };
+  },
+  async saldo(key) {
+    const { saldoSuara } = await import("../suara/server");
+    return saldoSuara(key);
+  },
+};
+
+export const ADAPTOR: Record<string, Adaptor> = { kie, byteplus, piapi, giggy };
 export const JENIS_PENYEDIA = Object.values(ADAPTOR).map((a) => ({ kind: a.kind, label: a.label }));

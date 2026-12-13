@@ -15,7 +15,11 @@ export type Param =
   | { key: string; label: string; type: "teks"; max: number; rows?: number; placeholder?: string; min?: number }
   | { key: string; label: string; type: "pilih"; options: { v: string; l: string }[]; default: string }
   | { key: string; label: string; type: "saklar"; default: boolean; hint?: string }
-  | { key: string; label: string; type: "gambar"; hint?: string; wajib?: boolean };
+  | { key: string; label: string; type: "gambar"; hint?: string; wajib?: boolean }
+  | { key: string; label: string; type: "suara" }; // id karakter suara (dipilih lewat pemilih suara)
+
+const KECEPATAN = [{ v: "0.85", l: "Pelan" }, { v: "1", l: "Normal" }, { v: "1.15", l: "Agak cepat" }, { v: "1.3", l: "Cepat" }];
+export const SUARA_AWAL = "118021c4-21be-44c3-b3f9-38c356b81b3f"; // Sugeng Pratama (Indonesia)
 
 export type Model = {
   key: string;
@@ -54,34 +58,7 @@ const RASIO_GAMBAR_LUAS = [...RASIO_GAMBAR, { v: "4:3", l: "4:3" }, { v: "3:2", 
 const DURASI_5_10_15: Param = { key: "durasi", label: "Durasi", type: "pilih", options: [{ v: "5", l: "5 detik" }, { v: "10", l: "10 detik" }, { v: "15", l: "15 detik" }], default: "5" };
 const FOTO_AWAL: Param = { key: "gambar", label: "Foto awal (opsional)", type: "gambar", hint: "Kalau diisi, video dimulai dari foto ini." };
 const RASIO_WAN = [...RASIO_VIDEO, { v: "4:3", l: "4:3" }, { v: "3:4", l: "3:4" }];
-const GAYA_GEMINI = [{ v: "none", l: "Natural" }, { v: "Promo/Hype", l: "Promo / iklan" }, { v: "Newscaster", l: "Pembawa berita" }, { v: "Empathetic", l: "Empatik" }, { v: "Vocal Smile", l: "Ramah tersenyum" }, { v: "Whisper", l: "Berbisik" }];
-export const SUARA_SEED = [
-  { v: "ramah_pria", l: "Pria ramah" },
-  { v: "ramah_wanita", l: "Wanita ramah" },
-  { v: "tegas_pria", l: "Pria berwibawa" },
-  { v: "lembut_wanita", l: "Wanita lembut" },
-];
-const SUARA_GEMINI = [
-  { v: "Kore", l: "Kore (tegas)" },
-  { v: "Puck", l: "Puck (ceria)" },
-  { v: "Charon", l: "Charon (informatif)" },
-  { v: "Fenrir", l: "Fenrir (semangat)" },
-  { v: "Leda", l: "Leda (muda)" },
-  { v: "Aoede", l: "Aoede (santai)" },
-  { v: "Zephyr", l: "Zephyr (cerah)" },
-  { v: "Orus", l: "Orus (mantap)" },
-];
 
-export const SUARA_TTS = [
-  { v: "TX3LPaxmHKxFdv7VOQHJ", l: "Liam (pria muda)" },
-  { v: "nPczCjzI2devNBz1zQrb", l: "Brian (pria dalam)" },
-  { v: "onwK4e9ZLuTAKqWW03F9", l: "Daniel (pria tegas)" },
-  { v: "pNInz6obpgDQGcFmaJgB", l: "Adam (pria)" },
-  { v: "EXAVITQu4vr4xnSDxMaL", l: "Sarah (wanita lembut)" },
-  { v: "cgSgspJ2msm6clMCkdW9", l: "Jessica (wanita ceria)" },
-  { v: "Xb7hH8MSUJpSbSDYk0k2", l: "Alice (wanita)" },
-  { v: "pFZP5JQG7iQjIQuC4Bku", l: "Lily (wanita hangat)" },
-];
 
 export const MODELS: Model[] = [
   {
@@ -208,23 +185,6 @@ export const MODELS: Model[] = [
     varian: (p) => `${str(p.mode) === "pro" ? "pro" : "std"}-${p.suara === true ? "suara" : "senyap"}`,
     satuanDipakai: (p) => durasi(p.durasi, [5, 10, 15]),
     contoh: { mode: "std", durasi: "5", suara: false },
-  },
-  {
-    key: "elevenlabs-v4",
-    nama: "ElevenLabs v4",
-    pembuat: "ElevenLabs",
-    kategori: "suara",
-    tier: "sedang",
-    ringkas: "Suara manusia paling natural untuk voice over iklan dan video.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini. Tag seperti [tertawa] atau [berbisik] boleh dipakai." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_TTS, default: SUARA_TTS[0].v },
-    ],
-    varian: () => "std",
-    // dibulatkan ke atas per 100 karakter, minimal 100 karakter
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
   },
   {
     key: "nano-banana-pro",
@@ -376,23 +336,6 @@ export const MODELS: Model[] = [
     varian: (p) => (str(p.resolusi) === "720p" ? "720p" : "480p"),
     satuanDipakai: (p) => durasi(p.durasi, [6, 10, 15]),
     contoh: { resolusi: "480p", durasi: "6" },
-  },
-  {
-    key: "gemini-tts",
-    nama: "Gemini TTS",
-    pembuat: "Google",
-    kategori: "suara",
-    tier: "murah",
-    ringkas: "Suara AI serbaguna dengan banyak gaya bicara (iklan, berita, berbisik), harga paling hemat.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini. Tag seperti [berbisik] boleh dipakai." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_GEMINI, default: "Kore" },
-      { key: "gaya", label: "Gaya bicara", type: "pilih", options: GAYA_GEMINI, default: "none" },
-    ],
-    varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
   },
   {
     key: "qwen-3",
@@ -637,99 +580,20 @@ export const MODELS: Model[] = [
     contoh: { resolusi: "720p", durasi: "5" },
   },
   {
-    key: "elevenlabs-turbo-2-5",
-    nama: "ElevenLabs Turbo 2.5",
-    pembuat: "ElevenLabs",
-    kategori: "suara",
-    tier: "sedang",
-    ringkas: "Suara natural yang cepat dan lebih murah dari ElevenLabs, banyak bahasa.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_TTS, default: SUARA_TTS[0].v },
-    ],
-    varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
-  },
-  {
-    key: "elevenlabs-v4-turbo",
-    nama: "ElevenLabs v4 Turbo",
-    pembuat: "ElevenLabs",
-    kategori: "suara",
-    tier: "sedang",
-    ringkas: "Kualitas v4 versi cepat, mendukung tag ekspresi seperti [tertawa], hemat waktu.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 10000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_TTS, default: SUARA_TTS[0].v },
-    ],
-    varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
-  },
-  {
-    key: "elevenlabs-multilingual-v2",
-    nama: "ElevenLabs Multilingual v2",
-    pembuat: "ElevenLabs",
-    kategori: "suara",
-    tier: "sedang",
-    ringkas: "Andal untuk banyak bahasa termasuk Indonesia, intonasi stabil untuk narasi panjang.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_TTS, default: SUARA_TTS[0].v },
-    ],
-    varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
-  },
-  {
-    key: "elevenlabs-v3",
-    nama: "ElevenLabs v3",
-    pembuat: "ElevenLabs",
-    kategori: "suara",
-    tier: "mahal",
-    ringkas: "Paling ekspresif: emosi dan nada paling hidup untuk iklan dan cerita.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_TTS, default: SUARA_TTS[0].v },
-    ],
-    varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
-  },
-  {
-    key: "gemini-2-5-pro-tts",
-    nama: "Gemini 2.5 Pro TTS",
-    pembuat: "Google",
+    key: "suara-ai",
+    nama: "Suara AI",
+    pembuat: "Axelon",
     kategori: "suara",
     tier: "murah",
-    ringkas: "Suara Google kualitas pro dengan banyak gaya bicara, sangat hemat.",
+    ringkas: "Teks jadi suara natural: 20 bahasa, ratusan karakter suara, bisa pakai suara kloningan sendiri.",
     satuan: "1.000 karakter",
     params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 5000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Suara", type: "pilih", options: SUARA_GEMINI, default: "Kore" },
-      { key: "gaya", label: "Gaya bicara", type: "pilih", options: GAYA_GEMINI, default: "none" },
+      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 20000, rows: 7, min: 2, placeholder: "Tulis naskah voice over di sini. Tanda baca (koma, titik, tanda tanya) membuat jeda dan intonasi lebih natural." },
+      { key: "suara", label: "Karakter suara", type: "suara" },
+      { key: "kecepatan", label: "Kecepatan bicara", type: "pilih", options: KECEPATAN, default: "1" },
     ],
     varian: () => "std",
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
-    contoh: { teks: "x".repeat(1000) },
-  },
-  {
-    key: "seed-audio-1-5",
-    nama: "Seed Audio 1.5",
-    pembuat: "ByteDance",
-    kategori: "suara",
-    tier: "mahal",
-    ringkas: "Suara yang meniru gaya bicara manusia nyata, lengkap dengan jeda dan emosi.",
-    satuan: "1.000 karakter",
-    params: [
-      { key: "teks", label: "Teks yang dibacakan", type: "teks", max: 3000, rows: 6, min: 2, placeholder: "Tulis naskah voice over di sini." },
-      { key: "suara", label: "Karakter suara", type: "pilih", options: SUARA_SEED, default: "ramah_pria" },
-    ],
-    varian: () => "std",
+    // dibulatkan ke atas per 100 karakter
     satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
     contoh: { teks: "x".repeat(1000) },
   },
@@ -781,6 +645,10 @@ export function bersihkan(m: Model, raw: Record<string, unknown>): { ok: Record<
       if (!s && p.wajib) return { error: "Model ini butuh foto awal. Unggah fotonya dulu." };
       if (s && !/^[a-f0-9]{32}$/.test(s)) return { error: "Foto tidak valid, unggah ulang." };
       if (s) out[p.key] = s;
+    } else if (p.type === "suara") {
+      const s = str(v);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s)) return { error: "Pilih karakter suara dulu." };
+      out[p.key] = s;
     }
   }
   return { ok: out };
@@ -789,5 +657,6 @@ export function bersihkan(m: Model, raw: Record<string, unknown>): { ok: Record<
 export function bawaan(m: Model): Record<string, unknown> {
   const o: Record<string, unknown> = {};
   for (const p of m.params) if (p.type === "pilih" || p.type === "saklar") o[p.key] = p.default;
+    else if (p.type === "suara") o[p.key] = SUARA_AWAL;
   return o;
 }
