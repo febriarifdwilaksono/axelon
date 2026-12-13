@@ -338,8 +338,9 @@ export function daftarkanToolTiktok(
     },
   );
 
-  // Klip video AI dari gambar (image-to-video). Aktif hanya kalau admin mengisi KIE_API_KEY dan KOIN_KLIP (harga koin per klip).
-  const koinKlip = Number(process.env.KOIN_KLIP ?? 0);
+  // Klip video AI dari gambar (image-to-video, 5 detik 720p). Aktif kalau KIE_API_KEY ada. Harga default 4.000 koin/klip
+  // (biaya penyedia ± Rp1.300-2.500); admin bisa ubah lewat env KOIN_KLIP, isi 0 untuk mematikan.
+  const koinKlip = Number(process.env.KOIN_KLIP ?? 4000);
   server.registerTool(
     "buat_klip",
     {
