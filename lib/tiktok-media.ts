@@ -116,10 +116,6 @@ function ffmpeg(args: string[], batasMs = 240_000): Promise<void> {
   });
 }
 
-export async function ffmpegAda() {
-  try { await ffmpeg(["-version"], 10_000); return true; } catch { return false; }
-}
-
 /** Bungkus teks jadi baris (maks `per` karakter), tanpa emoji (font tidak punya). */
 export function bungkus(teks: string, per: number, maksBaris = 4) {
   const bersih = teks.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim();

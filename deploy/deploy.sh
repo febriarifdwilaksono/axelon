@@ -32,7 +32,9 @@ grep -q '^GOOGLE_CLIENT_ID=' .env || printf '\n# Login Google (redirect: <BETTER
 git -C .. pull --ff-only || true
 set -a; . ./.env; set +a
 docker compose -f compose.prod.yml up -d --build
+# Buang image lama yang tak terpakai & cache build lebih dari 3 hari (data/volume tidak disentuh).
 docker image prune -f >/dev/null
+docker builder prune -f --filter until=72h >/dev/null || true
 sleep 8
 docker compose -f compose.prod.yml ps
 docker compose -f compose.prod.yml exec -T app wget -qO- http://127.0.0.1:3000/api/health && echo

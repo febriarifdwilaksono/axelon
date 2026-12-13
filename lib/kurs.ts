@@ -1,4 +1,4 @@
-// KHUSUS SERVER. Satu sumber kurs USD -> Rp untuk semua hitungan modal (GPU, klip, suara) DAN Studio AI.
+// KHUSUS SERVER. Satu sumber kurs USD -> Rp untuk semua hitungan modal (klip, suara) DAN Studio AI.
 // Datanya sama dengan Studio: app_setting 'kurs_usd' (diperbarui otomatis oleh segarkanKurs dari kurs pasar;
 // admin bisa mengisi kurs manual di /admin/studio). Kurs hitung alat = (manual || pasar) + cadangan (default 2%),
 // tidak pernah di bawah KURS_USD (env). Studio menambahkan cadangannya sendiri (4%) di lib/studio/harga.ts.

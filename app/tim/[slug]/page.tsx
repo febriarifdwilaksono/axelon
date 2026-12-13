@@ -6,10 +6,12 @@ import { PLANS, rupiah, minMonths, type PlanId } from "@/lib/plans";
 import { getUser } from "@/lib/session";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { PlatformCover } from "@/components/platform-cover";
-import { YT_ID } from "@/components/tutorial-video";
 import { VideoPopupButton } from "@/components/video-popup";
 import { StickyBuyBar } from "@/components/sticky-buy-bar";
 import { agentPhoto } from "@/lib/agent-photo";
+
+// Video tutorial Ebook di YouTube (youtube-nocookie).
+const YT_ID = "ZOaE7lYTr20";
 
 export function generateStaticParams() {
   return TEAMS_AKTIF.map((t) => ({ slug: t.slug }));
