@@ -197,7 +197,7 @@ const ttsGpu: TtsFn = async (teks, deskripsi) => {
   // Modal per 100 huruf: waktu GPU kalimat ini + 60 detik (bangun/tunggu worker) dibagi rata ke ±450 huruf satu voice over.
   const usdJam = Number(process.env.VAST_SUARA_USD_JAM) || 0.45;
   catatBiaya("suara:gpu", ((r.detikGpu + (60 * teks.length) / 450) * usdJam / 3600) / Math.max(1, teks.length / 100));
-  return r.wav;
+  return r.audio;
 };
 export const mesinTts = (m: Mesin): TtsFn => (m === "premium" ? (t, v) => ttsPremium(t, v) : m === "gpu" ? ttsGpu : ttsStandar);
 
