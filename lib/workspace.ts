@@ -13,22 +13,22 @@ export const KOLOM = [
 export type KolomKey = (typeof KOLOM)[number]["key"];
 const isKolom = (k: string): k is KolomKey => KOLOM.some((x) => x.key === k);
 
-export type Tugas = { id: number; title: string; done: boolean; kolom: KolomKey; catatan: string | null; hasil: string | null; jenis: string; biaya: number | null; created_at: Date; updated_at: Date };
+export type Tugas = { id: number; title: string; done: boolean; kolom: KolomKey; catatan: string | null; hasil: string | null; jenis: string; biaya: number | null; agen: string | null; created_at: Date; updated_at: Date };
 
 export async function listTugas(projectId: number) {
   const r = await pool
-    .query<Tugas>(`select id, title, done, kolom, catatan, hasil, jenis, biaya, created_at, updated_at from project_task where project_id=$1 order by created_at`, [projectId])
+    .query<Tugas>(`select id, title, done, kolom, catatan, hasil, jenis, biaya, agen, created_at, updated_at from project_task where project_id=$1 order by created_at`, [projectId])
     .catch(() => ({ rows: [] as Tugas[] }));
   return r.rows.map((x) => ({ ...x, id: Number(x.id), kolom: isKolom(x.kolom) ? x.kolom : "todo" }));
 }
 
-export async function tambahTugas(projectId: number, title: string, kolom = "todo", catatan = "") {
+export async function tambahTugas(projectId: number, title: string, kolom = "todo", catatan = "", agen: string | null = null) {
   const t = title.trim().slice(0, 200);
   if (!t) return null;
   const n = await pool.query<{ n: string }>(`select count(*) n from project_task where project_id=$1`, [projectId]);
   if (Number(n.rows[0].n) >= 300) return null; // batas wajar per proyek
   const k = isKolom(kolom) ? kolom : "todo";
-  const r = await pool.query<{ id: string }>(`insert into project_task (project_id, title, kolom, done, catatan) values ($1,$2,$3,$4,$5) returning id`, [projectId, t, k, k === "selesai", catatan.trim().slice(0, 2000) || null]);
+  const r = await pool.query<{ id: string }>(`insert into project_task (project_id, title, kolom, done, catatan, agen) values ($1,$2,$3,$4,$5,$6) returning id`, [projectId, t, k, k === "selesai", catatan.trim().slice(0, 2000) || null, agen]);
   return Number(r.rows[0].id);
 }
 
@@ -38,8 +38,11 @@ export async function pindahTugas(projectId: number, id: number, kolom: string) 
   return !!r.rowCount;
 }
 
-export async function ubahTugas(projectId: number, id: number, title: string, catatan: string) {
-  await pool.query(`update project_task set title = coalesce(nullif($3,''), title), catatan=$4, updated_at=now() where project_id=$1 and id=$2`, [projectId, id, title.trim().slice(0, 200), catatan.trim().slice(0, 2000) || null]);
+export async function ubahTugas(projectId: number, id: number, title: string, catatan: string, agen?: string | null) {
+  await pool.query(
+    `update project_task set title = coalesce(nullif($3,''), title), catatan=$4, agen = case when $5::boolean then $6 else agen end, updated_at=now() where project_id=$1 and id=$2`,
+    [projectId, id, title.trim().slice(0, 200), catatan.trim().slice(0, 2000) || null, agen !== undefined, agen ?? null],
+  );
 }
 
 export async function centangTugas(projectId: number, id: number) {
@@ -52,9 +55,9 @@ export async function hapusTugas(projectId: number, id: number) {
 
 /** Hasil AI (gambar, video, suara) otomatis jadi kartu di kolom "Perlu dicek". Dipanggil dari saveDoc. */
 export function jenisHasil(path: string): "gambar" | "video" | "suara" | null {
-  if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.jpg$/.test(path)) return "gambar";
+  if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) return "gambar";
   if (/^(video|media)\/[\w-]+\.mp4$/.test(path)) return "video";
-  if (/^audio\/[\w-]+\.mp3$/.test(path)) return "suara";
+  if (/^audio\/[\w-]+\.(mp3|wav)$/.test(path)) return "suara";
   return null;
 }
 export async function kartuHasil(projectId: number, path: string) {
@@ -71,8 +74,28 @@ export async function kartuHasil(projectId: number, path: string) {
     .catch(() => {});
 }
 
+// ---------- fitur (modul) ruang kerja per proyek ----------
+// Ringkasan & Pengaturan selalu ada. Sisanya bisa dinyalakan/dimatikan saat buat proyek atau di Pengaturan.
+export const MODUL = [
+  { key: "tugas", label: "Tugas", ikon: "✅", desc: "Papan tugas kanban & tahap agen" },
+  { key: "agen", label: "Agen", ikon: "🧑‍💼", desc: "Tim agen proyek ini" },
+  { key: "studio", label: "Studio AI", ikon: "🪄", desc: "Generate gambar, video, suara di proyek" },
+  { key: "hasil", label: "Hasil AI", ikon: "✨", desc: "Galeri gambar, video, ebook" },
+  { key: "avatar", label: "Suara & Avatar", ikon: "🎙️", desc: "Voice over & video wajah" },
+  { key: "alat", label: "Alat", ikon: "🧰", desc: "Alat yang dipakai agen" },
+  { key: "drive", label: "Drive", ikon: "🗂️", desc: "File & unggahan proyek" },
+  { key: "landing", label: "Landing", ikon: "🌐", desc: "Halaman jualan & tautan publik" },
+] as const;
+export type ModulKey = (typeof MODUL)[number]["key"];
+const MODUL_KEYS = MODUL.map((m) => m.key) as string[];
+/** Modul bawaan per platform: Suara & Avatar hanya relevan untuk platform video. */
+export const modulBawaan = (tim: string): ModulKey[] => MODUL.map((m) => m.key).filter((k) => k !== "avatar" || tim === "tiktok");
+export const bersihModul = (v: unknown[]): ModulKey[] => MODUL_KEYS.filter((k) => v.map(String).includes(k)) as ModulKey[];
+/** Modul aktif proyek; proyek lama tanpa setelan modul = semua modul. */
+export const modulAktif = (s: { modul?: string[] } | null | undefined): Set<string> => new Set(Array.isArray(s?.modul) ? bersihModul(s!.modul) : MODUL_KEYS);
+
 // ---------- pengaturan brand per proyek ----------
-export type Setelan = { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string };
+export type Setelan = { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string; modul?: string[] };
 export const KATEGORI_PROYEK = ["Fashion", "Kecantikan", "Makanan & minuman", "Kerajinan", "Jasa", "Edukasi", "Digital", "Lainnya"];
 const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : undefined);
 export function bersihSetelan(v: Record<string, unknown>, lama: Setelan = {}): Setelan {
@@ -84,6 +107,7 @@ export function bersihSetelan(v: Record<string, unknown>, lama: Setelan = {}): S
     ...(/^https?:\/\/[^\s<>"]+$/.test(web) ? { website: web } : {}),
     ...(KATEGORI_PROYEK.includes(kat) ? { kategori: kat } : {}),
     ...(lama.logo ? { logo: lama.logo } : {}),
+    ...(Array.isArray(v.modul) ? { modul: bersihModul(v.modul) } : lama.modul ? { modul: lama.modul } : {}),
   };
 }
 /** Ringkasan brand proyek untuk instruksi agen. */
@@ -94,6 +118,7 @@ export function setelanText(s: Setelan | null | undefined, tujuan?: string | nul
     s?.warna1 ? `Warna brand: ${s.warna1}${s.warna2 ? ` dan ${s.warna2}` : ""} (pakai persis di semua visual)` : "",
     s?.website ? `Website: ${s.website}` : "",
     s?.logo ? `Logo tersimpan di Drive proyek: ${s.logo}` : "",
+    Array.isArray(s?.modul) && !s!.modul.includes("landing") ? "Fitur Landing dimatikan pengguna untuk proyek ini: jangan membuat landing page kecuali diminta." : "",
   ].filter(Boolean);
   return b.join("\n");
 }
@@ -147,7 +172,7 @@ export async function semuaFile(userId: string, cari = "") {
 export function jenisFile(path: string): "gambar" | "video" | "audio" | "html" | "dok" {
   if (/\.(jpe?g|png|webp)$/i.test(path)) return "gambar";
   if (/\.mp4$/i.test(path)) return "video";
-  if (/\.mp3$/i.test(path)) return "audio";
+  if (/\.(mp3|wav)$/i.test(path)) return "audio";
   if (/\.html?$/i.test(path)) return "html";
   return "dok";
 }

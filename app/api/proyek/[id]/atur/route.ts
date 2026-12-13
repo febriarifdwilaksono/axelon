@@ -13,7 +13,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const p = await getProject(user.id, Number(id) || -1);
   if (!p) return NextResponse.redirect(`${BASE_URL}/app/proyek`, 303);
   const f = await req.formData();
-  const setelan = bersihSetelan({ warna1: f.get("warna1"), warna2: f.get("warna2"), website: f.get("website"), kategori: f.get("kategori") }, p.setelan ?? {});
+  const setelan = bersihSetelan({ warna1: f.get("warna1"), warna2: f.get("warna2"), website: f.get("website"), kategori: f.get("kategori"), modul: f.get("pilih_modul") ? f.getAll("modul") : undefined }, p.setelan ?? {});
   let galat = "";
   const logo = f.get("logo");
   if (f.get("hapus_logo") && setelan.logo) {

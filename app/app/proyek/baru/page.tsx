@@ -4,6 +4,9 @@ import { bolehTim, teamPrice } from "@/lib/plans";
 import { requireUser, userPlan } from "@/lib/session";
 import { AKTIF, TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { TeamFlow } from "@/components/team-flow";
+import { PilihAgen, PilihModul } from "@/components/pilih-agen";
+import { agenBawaan } from "@/lib/proyek-agen";
+import { MODUL, modulBawaan } from "@/lib/workspace";
 
 export const metadata = { title: "Proyek baru" };
 export const dynamic = "force-dynamic";
@@ -49,7 +52,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
     );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
+    <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
       <Link href="/app/proyek/baru" className="text-sm text-mute hover:text-white">← Ganti pekerjaan</Link>
       <PlatformCover team={team} className="mt-3" />
       <h1 className="mt-3 text-2xl font-bold">{team.emoji} {team.name}</h1>
@@ -67,6 +70,22 @@ export default async function Baru({ searchParams }: { searchParams: Promise<Rec
           <textarea id="brief" name="brief" rows={7} className="input" placeholder={team.briefHint} required maxLength={6000} />
           <p className="mt-1.5 text-xs text-mute">Tulis bebas seperti cerita. Yang membantu: {team.briefHint}</p>
         </div>
+        <div>
+          <label className="label" htmlFor="tujuan">Tujuan singkat (opsional)</label>
+          <input id="tujuan" name="tujuan" className="input" maxLength={600} placeholder="mis. 30 video promo Lebaran, target 10 ribu views per video" />
+        </div>
+        <fieldset className="border-t border-line/60 pt-5">
+          <legend className="sr-only">Pilih agen</legend>
+          <h2 className="font-bold">1. Pilih agen untuk proyek ini</h2>
+          <p className="mb-3 text-xs text-mute">Semua agen tim sudah dicentang. Bisa dikurangi, atau tambah agen dari platform lain. Nanti tetap bisa diubah di tab Agen.</p>
+          <PilihAgen team={team} terpilih={agenBawaan(team)} kunci={new Set(TEAMS_AKTIF.filter((x) => !bolehTim(plan, x.slug, x.free)).map((x) => x.slug))} />
+        </fieldset>
+        <fieldset className="border-t border-line/60 pt-5">
+          <legend className="sr-only">Fitur proyek</legend>
+          <h2 className="font-bold">2. Fitur ruang kerja</h2>
+          <p className="mb-3 text-xs text-mute">Pilih tab yang tampil di ruang kerja proyek ini. Ringkasan dan Pengaturan selalu ada.</p>
+          <PilihModul opsi={MODUL} aktif={new Set(modulBawaan(team.slug))} />
+        </fieldset>
         <button className="btn-primary w-full py-3">Buat proyek</button>
       </form>
     </div>

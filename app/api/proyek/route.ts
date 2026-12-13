@@ -4,6 +4,8 @@ import { getUser, userPlan } from "@/lib/session";
 import { AKTIF, getTeam } from "@/lib/teams";
 import { countActive, createProject } from "@/lib/projects";
 import { BASE_URL } from "@/lib/auth";
+import { simpanAgen } from "@/lib/proyek-agen";
+import { aturProyek, bersihModul } from "@/lib/workspace";
 
 export async function POST(req: Request) {
   const user = await getUser();
@@ -20,5 +22,10 @@ export async function POST(req: Request) {
   if (!bolehTim(plan, team.slug, team.free)) return back("paket");
   if ((await countActive(user.id)) >= (plan.id === "gratis" ? 2 : 20)) return back("batas");
   const p = await createProject(user.id, team.slug, title, brief);
+  // Agen & fitur yang dipilih di depan. Agen hanya ditautkan (slug katalog), tidak disalin.
+  if (f.get("pilih_agen")) await simpanAgen(Number(p.id), team, f.getAll("agen").map(String));
+  const tujuan = String(f.get("tujuan") ?? "").trim();
+  if (f.get("pilih_modul") || tujuan)
+    await aturProyek(user.id, Number(p.id), { tujuan, setelan: f.get("pilih_modul") ? { modul: bersihModul(f.getAll("modul")) } : undefined });
   return NextResponse.redirect(`${BASE_URL}/app/proyek/${p.id}?baru=1`, 303);
 }

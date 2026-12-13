@@ -1,4 +1,5 @@
 "use client";
+import { KartuPilihan, bacaPilihan } from "@/components/pilihan-chat";
 import { useRef, useState } from "react";
 
 type Agen = { slug: string; name: string; role: string; emoji: string; intro: string; starters: string[] };
@@ -78,6 +79,11 @@ export function ChatAgen({ agen, aktif, saldoAwal, min }: { agen: Agen[]; aktif:
               <div className={`inline-block max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-left text-sm ${m.role === "user" ? "bg-brand/20" : "bg-panel"}`}>{m.content}</div>
             </div>
           ))}
+          {(() => {
+            const akhir = pesan[pesan.length - 1];
+            const soal = akhir?.role === "assistant" && !busy ? bacaPilihan(akhir.content) : [];
+            return soal.length ? <KartuPilihan key={pesan.length} soal={soal} nonaktif={!aktif || busy} kirim={(t) => void kirim(t)} /> : null;
+          })()}
           {busy && <p className="text-sm text-mute">{a.name} sedang menulis...</p>}
           <div ref={bawah} />
         </div>

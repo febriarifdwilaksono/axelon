@@ -1,9 +1,10 @@
-import { identitasText } from "@/lib/standar";
+import { ATURAN_TANYA, identitasText } from "@/lib/standar";
 import { pool } from "./db";
 import { getTeam, type Team } from "./teams";
 import { profilText, type Profil } from "./profil";
 import { stepSkill } from "./skills";
 import { setelanText } from "./workspace";
+import { agenProyek, agenText, tahapAktif, tahapBerikut } from "./proyek-agen";
 
 export type Project = {
   id: number;
@@ -16,7 +17,7 @@ export type Project = {
   outputs: Record<string, string>;
   due_date?: Date | null; // tenggat (opsional)
   tujuan?: string | null; // tujuan/catatan singkat pengguna
-  setelan?: { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string } | null; // brand per proyek
+  setelan?: { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string; modul?: string[] } | null; // brand & fitur per proyek
   created_at: Date;
   updated_at: Date;
 };
@@ -57,8 +58,9 @@ export async function saveOutput(p: Project, text: string) {
 
 export async function advance(p: Project) {
   const team = getTeam(p.team)!;
-  const next = p.step + 1;
-  const done = next >= team.steps.length;
+  // Tahap yang agennya tidak dipilih untuk proyek ini dilewati.
+  const next = tahapBerikut(team, await agenProyek(Number(p.id), team), p.step + 1);
+  const done = next < 0;
   await pool.query(`update project set step=$2, status=$3, updated_at=now() where id=$1`, [p.id, done ? p.step : next, done ? "selesai" : "jalan"]);
   return done;
 }
@@ -70,8 +72,10 @@ export async function deleteProject(userId: string, id: number) {
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "\n…(dipotong)" : s);
 
 // Instruksi kerja untuk Claude pada tahap aktif.
-export function stepBrief(p: Project, team: Team, profil: Profil = {}) {
+export function stepBrief(p: Project, team: Team, profil: Profil = {}, agen?: string[]) {
   const prof = profilText(profil);
+  const on = agen ? tahapAktif(team, agen) : team.steps.map(() => true);
+  const agenInfo = agen ? agenText(team, agen) : "";
   const s = team.steps[p.step];
   const prev = team.steps
     .slice(0, p.step)
@@ -79,7 +83,7 @@ export function stepBrief(p: Project, team: Team, profil: Profil = {}) {
     .map((x) => `### ${x.title} (${x.agent})\n${cut(p.outputs[x.key], 2500)}`)
     .join("\n\n");
   const riset = p.step > 0 && p.outputs.riset ? cut(p.outputs.riset, 6000) : "";
-  const alur = team.steps.map((x, i) => `${i === p.step ? "▶" : i < p.step ? "✓" : "○"} ${i + 1}. ${x.title} (${x.agent})`).join("\n");
+  const alur = team.steps.map((x, i) => `${!on[i] ? "⤼" : i === p.step ? "▶" : i < p.step ? "✓" : "○"} ${i + 1}. ${x.title} (${x.agent})${on[i] ? "" : " · dilewati"}`).join("\n");
   return `PROYEK #${p.id} · Tim ${team.name} · "${p.title}"
 Alur:
 ${alur}
@@ -90,16 +94,17 @@ ${(() => { const sk = stepSkill(team.slug, s.agent, s.key); return sk ? `SKILL $
 PROFIL BISNIS (berlaku untuk semua tahap):
 ${prof || "(belum diisi; minta pengguna mengisi lewat tool profil_bisnis atau di https://axelon.online/app/profil, atau tanyakan yang penting saja)"}
 
-${setelanText(p.setelan, p.tujuan) ? `BRAND & TUJUAN PROYEK INI (diisi pengguna di ruang kerja, wajib diikuti):\n${setelanText(p.setelan, p.tujuan)}\n\n` : ""}Brief pengguna:
+${agenInfo ? `AGEN PROYEK INI (dipilih pengguna):\n${agenInfo}\n\n` : ""}${setelanText(p.setelan, p.tujuan) ? `BRAND & TUJUAN PROYEK INI (diisi pengguna di ruang kerja, wajib diikuti):\n${setelanText(p.setelan, p.tujuan)}\n\n` : ""}Brief pengguna:
 ${p.brief}
 ${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:
-${p.step === 0 && !p.outputs[s.key] ? `0a. ${identitasText(team.slug)}\n0. GERBANG RENCANA: sebelum mengerjakan apa pun, ${team.director.name} menampilkan RENCANA KERJA: bagan tahap (agen, hasil tiap tahap), titik persetujuan, dan perkiraan pemakaian gambar AI/koin. Tutup jawaban dengan pertanyaan jelas dari ${team.director.name}, mis. "Rencananya oke? Balas *setuju*, sebutkan yang mau diubah, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya." Tunggu jawabannya. Baru setelah disetujui lanjut ke aturan 1.\n` : ""}1. Buka dengan satu kalimat dari ${team.director.name} yang menugaskan ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
-2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan ringkasan hasilnya. KAMU yang bertanya: tutup jawaban dengan pertanyaan jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai*." Jangan pernah berhenti diam-diam tanpa pertanyaan. Kalau mode otomatis aktif (pengguna sendiri yang minta), lewati pertanyaan ini kecuali soal koin.
+${p.step === Math.max(0, on.indexOf(true)) && !p.outputs[s.key] ? `0a. ${identitasText(team.slug, false)}\n0. GERBANG RENCANA: sebelum mengerjakan apa pun, ${team.director.name} menampilkan RENCANA KERJA: bagan tahap (agen, hasil tiap tahap), titik persetujuan, dan perkiraan pemakaian gambar AI/koin. Tutup jawaban dengan pertanyaan pilihan dari ${team.director.name}: "Rencananya oke?" A. Setuju, mulai (disarankan) B. Ada yang mau diubah (sebutkan) C. Kerjakan sampai selesai tanpa bertanya. Tunggu jawabannya. Baru setelah disetujui lanjut ke aturan 1.\n` : ""}1. Buka dengan satu kalimat dari ${team.director.name} yang menugaskan ${s.agent}, lalu kerjakan tahap ini saja. Jangan lompat ke tahap berikutnya.
+2. Setelah selesai, panggil simpan_hasil(proyek_id=${p.id}, hasil=<hasil lengkap tahap ini>), lalu tunjukkan ringkasan hasilnya. KAMU yang bertanya: tutup jawaban dengan pertanyaan pilihan "Lanjut ke tahap berikutnya?" A. Lanjut (disarankan) B. Revisi (sebutkan yang diubah) C. Kerjakan sampai selesai tanpa bertanya. Jangan pernah berhenti diam-diam tanpa pertanyaan. Kalau mode otomatis aktif (pengguna sendiri yang minta), lewati pertanyaan ini kecuali soal koin.
 3. JANGAN mengarang angka penjualan, testimoni, rating, sertifikat, atau klaim lain yang tidak ada di profil, brief, atau riset. Tulis placeholder [ISI: ...] untuk data yang belum ada, dan tandai asumsi dengan jelas.
 4. Sebelum membuat banyak gambar/video sekaligus, sebutkan jumlah dan perkiraan koinnya, lalu tunggu persetujuan.
 5. Dokumen kerja (riset, outline, naskah, dsb.) simpan dengan simpan_dokumen dan baca dengan baca_dokumen; simpan_hasil cukup berisi ringkasan tahap + daftar file.
-6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju/lanjut, panggil lanjut_tahap(proyek_id=${p.id}) lalu langsung kerjakan tahap berikutnya di jawaban yang sama. Kalau pengguna bilang kerjain sampai selesai tanpa nanya, panggil atur_mode(proyek_id=${p.id}, mode="otomatis").`;
+6. Kalau pengguna minta revisi, perbaiki lalu panggil simpan_hasil lagi. Kalau pengguna setuju/lanjut, panggil lanjut_tahap(proyek_id=${p.id}) lalu langsung kerjakan tahap berikutnya di jawaban yang sama. Kalau pengguna bilang kerjain sampai selesai tanpa nanya, panggil atur_mode(proyek_id=${p.id}, mode="otomatis").
+7. ${ATURAN_TANYA}`;
 }
 
 /** Kembalikan proyek ke tahap tertentu (mis. video berikutnya di platform TikTok). Hasil tahap itu dan sesudahnya dikosongkan. */
