@@ -12,6 +12,8 @@ import { HARGA, ambilGambar, kembalikanGambar, pakai, tambah } from "./koin";
 import { getProject, keTahap, type Project } from "./projects";
 import { cekCaption, cekCover, cekKalender, cekNaskah, dilarangDari, ringkas } from "./tiktok-cek";
 import { SUARA, buatVoiceOver, hargaPer100, koinSuara, mesinAktif, mesinTts, suaraTersedia, voDariNaskah, type HasilSuara, type NamaSuara } from "./tiktok-suara";
+import { klipWan, vastAktif } from "./vast";
+import { KALI_MIN, KALI_MIN_GPU, catatBiaya, hargaAman } from "./untung";
 import { UKURAN, ambilUrl, antrianRender, jenisFile, renderVideo, renderVisual, type AdeganRender, type Jenis, type Rasio } from "./tiktok-media";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -41,6 +43,9 @@ export function cekTautanMedia(token: string): { projectId: number; path: string
   if (!id || !path || Number(exp) < Date.now() / 1000) return null;
   return { projectId: Number(id), path };
 }
+
+// Klip GPU yang sedang dibuat di latar (satu server; hilang kalau server dimulai ulang).
+const klipJalan = new Map<string, { status: "proses" | "selesai" | "gagal"; mulai: number; mesin: string; pesan: string }>();
 
 // Status render disimpan di tabel render_job; proses di memori (satu server).
 const proses = new Map<string, Promise<void>>();
@@ -338,55 +343,110 @@ export function daftarkanToolTiktok(
     },
   );
 
-  // Klip video AI dari gambar (image-to-video). Aktif hanya kalau admin mengisi KIE_API_KEY dan KOIN_KLIP (harga koin per klip).
-  const koinKlip = Number(process.env.KOIN_KLIP ?? 0);
+  // Klip video AI dari gambar (image-to-video). PELANGGAN YANG MEMILIH mesinnya.
+  // seedance/kling/google lewat API agregator (KIE_API_KEY); wan lewat GPU serverless sendiri (VAST_API_KEY + VAST_ENDPOINT_KLIP).
+  // Harga = max(env, HPP x 2) untuk agregator, max(env, HPP x 2,5) untuk GPU sendiri (aturan owner). 0 di env = matikan mesin itu.
+  // HPP publik per Des 2026 (kie.ai, 1 kredit = $0,005): Seedance 1.0 Pro Fast 720p 5 dtk 16 kr ($0,08); Kling 2.5 Turbo 5 dtk 63 kr ($0,315);
+  // Veo 3.1 Lite 720p 30 kr ($0,15). Wan di GPU: perkiraan terburuk 1 klip sendirian = muat model + buat + jeda mati ±450 dtk GPU.
+  const usdJamGpu = Number(process.env.VAST_USD_JAM ?? 0.48);
+  const KLIP = {
+    wan: { label: "Wan 2.2, 5 detik, paling murah (butuh 2-6 menit)", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_WAN ?? 2600), gpu: true,
+      hpp: (450 * usdJamGpu) / 3600, kali: KALI_MIN_GPU, model: "", input: (_p: string, _u: string) => ({}) },
+    seedance: { label: "Seedance (ByteDance), 5 detik, hemat & cepat", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_SEEDANCE ?? process.env.KOIN_KLIP ?? 2900), gpu: false,
+      hpp: 0.08, kali: KALI_MIN, model: process.env.KLIP_MODEL_SEEDANCE || "bytedance/v1-pro-fast-image-to-video",
+      input: (prompt: string, url: string) => ({ prompt, image_url: url, resolution: "720p", duration: "5", nsfw_checker: true }) },
+    kling: { label: "Kling 2.5 Turbo, 5 detik, gerak paling halus", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_KLING ?? 11000), gpu: false,
+      hpp: 0.315, kali: KALI_MIN, model: process.env.KLIP_MODEL_KLING || "kling/v2-5-turbo-image-to-video-pro",
+      input: (prompt: string, url: string) => ({ prompt, image_url: url, duration: "5", cfg_scale: 0.5 }) },
+    google: { label: "Google Veo 3.1, 8 detik, paling sinematik", detik: 8, koinEnv: Number(process.env.KOIN_KLIP_GOOGLE ?? 9000), gpu: false,
+      hpp: 0.15, kali: KALI_MIN, model: process.env.KLIP_MODEL_GOOGLE || "veo-3-1",
+      input: (prompt: string, url: string) => ({ prompt, image_urls: [url], aspect_ratio: "9:16", generation_type: "FIRST_AND_LAST_FRAMES_2_VIDEO", enable_translation: true }) },
+  } as const;
+  type MesinKlip = keyof typeof KLIP;
+  const koinKlipDari = (k: MesinKlip) => hargaAman(`klip:${k}`, KLIP[k].koinEnv, KLIP[k].hpp, KLIP[k].kali);
+  const klipAktif = () => (Object.keys(KLIP) as MesinKlip[]).filter((k) => koinKlipDari(k) > 0 && (KLIP[k].gpu ? vastAktif() : !!process.env.KIE_API_KEY));
+  const daftarKlip = () => klipAktif().map((k) => `- ${k}: ${KLIP[k].label}, ${koinKlipDari(k).toLocaleString("id-ID")} koin per klip`).join("\n");
   server.registerTool(
     "buat_klip",
     {
       title: "Buat klip video AI dari gambar",
-      description: `Ubah satu gambar proyek (media/<nama>.jpg) jadi klip video AI 5 detik, disimpan sebagai media/<nama>.mp4 untuk dipakai di rakit_video. Biaya ${koinKlip > 0 ? `${koinKlip.toLocaleString("id-ID")} koin per klip` : "(belum diaktifkan admin)"}; tampilkan jumlah klip & total koin lalu tunggu persetujuan pengguna.`,
+      description: `Ubah satu gambar proyek (media/<nama>.jpg) jadi klip video AI, disimpan sebagai media/<nama>.mp4 untuk dipakai di rakit_video. PENGGUNA YANG MEMILIH mesinnya: tampilkan semua pilihan + harga (panggil dulu tanpa 'mesin' untuk daftar terbaru), sebutkan jumlah klip & total koin, tunggu persetujuan. Pilihan: ${klipAktif().map((k) => `${k} = ${KLIP[k].label}, ${koinKlipDari(k).toLocaleString("id-ID")} koin`).join("; ")}.`,
       inputSchema: z.object({
         proyek_id: z.number().int(),
         gambar: z.string().describe("media/<nama>.jpg"),
         prompt: z.string().min(3).max(800).describe("Gerakan kamera/objek dalam bahasa Inggris, mis. slow push-in on serum texture, soft light"),
+        mesin: z.enum(["wan", "seedance", "kling", "google"]).optional().describe("Pilihan pengguna; kosongkan untuk menampilkan pilihan & harga"),
       }),
     },
-    async ({ proyek_id, gambar, prompt }) => {
+    async ({ proyek_id, gambar, prompt, mesin }) => {
       const p = await proyek(proyek_id);
       if ("error" in p) return text(p.error);
-      if (!process.env.KIE_API_KEY || koinKlip <= 0) return text("Klip video AI belum diaktifkan admin. Pakai gambar AI bergerak (buat_visual + rakit_video) atau footage pengguna.");
+      const aktif = klipAktif();
+      if (!aktif.length) return text("Klip video AI belum diaktifkan admin. Pakai gambar AI bergerak (buat_visual + rakit_video) atau footage pengguna.");
+      if (!mesin || !aktif.includes(mesin)) return text(`PILIHAN KLIP VIDEO AI (biarkan pengguna memilih):\n${daftarKlip()}\n- gambar AI bergerak: pakai buat_visual + rakit_video (lebih murah)\n- footage sendiri: gratis\n\nSetelah pengguna memilih & setuju total koinnya, panggil lagi dengan mesin=<pilihan>.`);
+      const pilih = KLIP[mesin];
+      const koinKlip = koinKlipDari(mesin);
       const g = gambar.replace(/^\/+/, "");
       if (!/^media\/[a-z0-9-]+\.jpg$/.test(g) || !(await getDoc(p.id, g))) return text("gambar harus media/<nama>.jpg yang sudah ada.");
+      const out = g.replace(/\.jpg$/, ".mp4");
+      const kunciJob = `${p.id}:${out}`;
+      const jalan = klipJalan.get(kunciJob);
+      if (jalan?.status === "proses") return text(`Klip ${out} masih dibuat (sudah ${Math.round((Date.now() - jalan.mulai) / 60000)} menit). Cek lagi nanti dengan baca_dokumen atau panggil buat_klip yang sama untuk status; JANGAN buat ulang.`);
+      if (jalan) klipJalan.delete(kunciJob);
+      if (jalan?.status === "gagal" && Date.now() - jalan.mulai < 3600_000) {
+        return text(`Percobaan sebelumnya untuk ${out} gagal (${jalan.pesan}); koinnya sudah dikembalikan. Boleh coba lagi dengan prompt lain atau mesin lain.`);
+      }
       if (!batasCepat(`klip:${userId}`, 10, 3600)) return text("Batas 10 klip per jam tercapai.");
-      const sisa = await pakai(userId, koinKlip, "Klip video AI");
+      const sisa = await pakai(userId, koinKlip, `Klip video AI (${mesin})`);
       if (sisa == null) return text(`Koin kurang (butuh ${koinKlip.toLocaleString("id-ID")} koin). Isi di ${BASE_URL}/app/koin.`);
       const refund = async (msg: string) => { await tambah(userId, koinKlip, "Pengembalian: klip gagal"); return { ...text(msg), isError: true }; };
+      if (pilih.gpu) {
+        // GPU serverless bisa perlu bangun dulu (cold start) -> dikerjakan di latar, hasil disimpan otomatis ke proyek.
+        const job = { status: "proses" as "proses" | "selesai" | "gagal", mulai: Date.now(), mesin, pesan: "" };
+        klipJalan.set(kunciJob, job);
+        const projectId = p.id;
+        void (async () => {
+          const h = await klipWan(prompt, tautanMedia(projectId, g, 3 * 3600)).catch((e: Error) => ({ error: e.message }));
+          if ("mp4" in h && jenisFile(h.mp4) === "mp4") {
+            await saveDoc(projectId, out, h.mp4.toString("base64"));
+            job.status = "selesai";
+            if (h.detikGpu) catatBiaya("klip:wan", ((h.detikGpu + 300) * usdJamGpu) / 3600);
+            console.log(`klip gpu ok proyek=${projectId} ${out} gpu=${h.detikGpu ?? "?"}s total=${Math.round(h.detikTotal)}s`);
+          } else {
+            console.error("klip gpu gagal", projectId, out, "error" in h ? h.error : "bukan mp4");
+            await tambah(userId, koinKlip, "Pengembalian: klip gagal");
+            job.status = "gagal";
+            job.pesan = "mesin tidak berhasil membuat klip";
+          }
+        })();
+        return text(`Klip ${out} sedang dibuat (${pilih.detik} detik, ${mesin}); biasanya 2-6 menit, bisa lebih lama kalau mesin baru dinyalakan. Sisa koin ${sisa.toLocaleString("id-ID")}. Lanjutkan pekerjaan lain dulu, lalu cek dengan baca_dokumen (file ${out} muncul bila selesai) atau panggil buat_klip yang sama untuk status. Bila gagal, koin otomatis kembali.`);
+      }
       const headers = { authorization: `Bearer ${process.env.KIE_API_KEY}`, "content-type": "application/json" };
       const c = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
         method: "POST", headers, signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify({ model: process.env.KIE_VIDEO_MODEL || "bytedance/v1-pro-fast-image-to-video", input: { prompt, image_url: tautanMedia(p.id, g), resolution: "720p", duration: "5", nsfw_checker: true } }),
+        body: JSON.stringify({ model: pilih.model, input: pilih.input(prompt, tautanMedia(p.id, g)) }),
       }).catch(() => null);
       const cj = (await c?.json().catch(() => null)) as { data?: { taskId?: string } } | null;
       const taskId = cj?.data?.taskId;
       if (!taskId) return refund("Klip gagal dibuat (penyedia menolak). Koin dikembalikan.");
-      const deadline = Date.now() + 100_000;
+      const deadline = Date.now() + (mesin === "seedance" ? 100_000 : 240_000);
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 4000));
         const r = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`, { headers, signal: AbortSignal.timeout(15_000) }).catch(() => null);
-        const d = ((await r?.json().catch(() => null)) as { data?: { state?: string; resultJson?: string } } | null)?.data;
+        const d = ((await r?.json().catch(() => null)) as { data?: { state?: string; resultJson?: string; creditsConsumed?: number } } | null)?.data;
+        if (typeof d?.creditsConsumed === "number") catatBiaya(`klip:${mesin}`, d.creditsConsumed * 0.005);
         if (d?.state === "fail") return refund("Klip tidak bisa dibuat untuk gambar/prompt ini. Koin dikembalikan.");
         if (d?.state === "success") {
-          const url = (JSON.parse(d.resultJson ?? "{}") as { resultUrls?: string[] }).resultUrls?.[0];
+          const url = (JSON.parse(d.resultJson ?? "{}") as { resultUrls?: string[] }).resultUrls?.[0] ?? (d.resultJson ?? "").match(/https:\/\/[^"\\\s]+\.mp4[^"\\\s]*/)?.[0];
           const v = url ? await fetch(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null) : null;
           const buf = v?.ok ? Buffer.from(await v.arrayBuffer()) : null;
           if (!buf || jenisFile(buf) !== "mp4") return refund("Hasil klip tidak bisa dibaca. Koin dikembalikan.");
-          const out = g.replace(/\.jpg$/, ".mp4");
           await saveDoc(p.id, out, buf.toString("base64"));
-          return text(`Klip tersimpan: ${out} (5 detik). Sisa koin ${sisa.toLocaleString("id-ID")}. Pakai di rakit_video dengan gambar="${out}".`);
+          return text(`Klip tersimpan: ${out} (${pilih.detik} detik, ${mesin}). Sisa koin ${sisa.toLocaleString("id-ID")}. Pakai di rakit_video dengan gambar="${out}".`);
         }
       }
       // Belum selesai: koin tetap terpakai karena penyedia masih memproses; beri tahu pengguna.
-      return text(`Klip masih diproses penyedia lebih dari 100 detik. Coba buat_klip lagi nanti hanya kalau ${g.replace(/\.jpg$/, ".mp4")} belum muncul di baca_dokumen; hubungi admin untuk pengembalian koin bila gagal.`);
+      return text(`Klip masih diproses penyedia (lebih lama dari biasanya). Coba buat_klip lagi nanti hanya kalau ${out} belum muncul di baca_dokumen; hubungi admin untuk pengembalian koin bila gagal.`);
     },
   );
 

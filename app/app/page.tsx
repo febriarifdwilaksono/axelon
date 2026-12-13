@@ -7,8 +7,17 @@ import { saldo } from "@/lib/koin";
 import { getProfil } from "@/lib/profil";
 import { listProjects } from "@/lib/projects";
 import { TEAMS_AKTIF, getTeam } from "@/lib/teams";
+import { STUDIOS, STUDIO_UTAMA } from "@/lib/workspace";
 
 export const metadata = { title: "Beranda" };
+
+// Sorotan Beranda (konten & gambar milik Axelon).
+const SOROTAN = [
+  { judul: "Konten TikTok sebulan, video siap upload", sub: "Satya + 7 agen: riset, naskah, suara, video 9:16", label: "Platform", img: "/platform/tiktok.jpg", href: "/app/proyek/baru?tim=tiktok" },
+  { judul: "Ebook siap jual dalam satu alur", sub: "Riset, outline, naskah, cover, PDF & EPUB", label: "Platform", img: "/platform/ebook.jpg", href: "/app/proyek/baru?tim=ebook" },
+  { judul: "Pasang Axelon di Claude & ChatGPT", sub: "Satu konektor untuk semua platform", label: "Panduan", img: "/platform/brand.jpg", href: "/app/sambung" },
+  { judul: "Isi koin mulai Rp5.000", sub: "Untuk gambar, suara, dan klip video AI", label: "Koin", img: "/platform/pembukuan.jpg", href: "/app/koin" },
+];
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, sub, href }: { label: string; value: string; sub: string; href?: string }) {
@@ -35,9 +44,57 @@ export default async function Beranda() {
   const sisa = steps.filter((s) => !s.done).length;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
       <h1 className="text-2xl font-bold">Halo, {user.name.split(" ")[0]} 👋</h1>
       <p className="mt-1 text-sm text-mute">Mau dikerjain apa hari ini?</p>
+
+      {/* Sorotan: geser ke samping */}
+      <div className="-mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:px-0 [scrollbar-width:thin]">
+        {SOROTAN.map((b) => (
+          <Link key={b.judul} href={b.href} className="group relative w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line sm:w-[46%] lg:w-[31.5%]">
+            <img src={b.img} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-4">
+              <span className="rounded-full bg-lime/90 px-2 py-0.5 text-[10px] font-bold uppercase text-ink">{b.label}</span>
+              <div className="mt-1.5 font-bold leading-snug">{b.judul}</div>
+              <div className="line-clamp-1 text-xs text-mute">{b.sub}</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Deretan studio */}
+      <section className="mt-6 grid gap-3 lg:grid-cols-4">
+        <Link href={STUDIO_UTAMA.href} className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand via-[#5b3df5] to-brand-2/80 p-5 lg:row-span-2">
+          <div className="blob absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
+          <span className="relative rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold uppercase text-ink">Unggulan</span>
+          <div className="relative mt-3 text-2xl font-extrabold">🧑‍💼 {STUDIO_UTAMA.nama}</div>
+          <p className="relative mt-2 text-sm text-white/85">{STUDIO_UTAMA.desc}</p>
+          <div className="relative mt-4 flex -space-x-2">
+            {TEAMS_AKTIF.map((t) => <span key={t.slug} className="grid h-9 w-9 place-items-center rounded-full border-2 border-white/40 bg-ink/40 text-lg" title={t.name}>{t.emoji}</span>)}
+          </div>
+          <span className="relative mt-5 inline-flex items-center gap-1 rounded-xl bg-white px-4 py-2 text-sm font-bold text-ink transition group-hover:gap-2">Mulai sekarang ↗</span>
+        </Link>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-3 lg:grid-cols-4">
+          {STUDIOS.map((st) => {
+            const isi = (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-2xl">{st.ikon}</span>
+                  {st.segera ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-mute">Segera</span> : st.tag && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${st.tag === "Baru" || st.tag === "Gratis" ? "bg-lime/15 text-lime" : st.tag === "Populer" ? "bg-pink-500/20 text-pink-300" : "bg-white/10 text-mute"}`}>{st.tag}</span>}
+                </div>
+                <div className="mt-4 text-sm font-bold">{st.nama}</div>
+                <div className="mt-0.5 line-clamp-2 text-xs text-mute">{st.desc}</div>
+              </>
+            );
+            return st.segera || !st.href ? (
+              <div key={st.slug} className="card p-4 opacity-60" title="Sedang disiapkan">{isi}</div>
+            ) : (
+              <Link key={st.slug} href={st.href} className="card p-4 transition hover:-translate-y-0.5 hover:border-brand">{isi}</Link>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Paket" value={plan.name} sub={plan.id !== "gratis" && user.planUntil ? `s/d ${user.planUntil.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}` : "Upgrade kapan saja"} href="/harga" />
