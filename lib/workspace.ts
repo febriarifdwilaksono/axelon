@@ -2,37 +2,129 @@
 // Semua nama, teks, dan susunan orisinal milik Axelon.
 import { pool } from "./db";
 
-// ---------- tugas manual per proyek ----------
-export type Tugas = { id: number; title: string; done: boolean; created_at: Date };
+// ---------- papan tugas (kanban) per proyek ----------
+export const KOLOM = [
+  { key: "backlog", label: "Ide", ikon: "💭" },
+  { key: "todo", label: "Akan dikerjakan", ikon: "📝" },
+  { key: "progres", label: "Dikerjakan", ikon: "⚙️" },
+  { key: "review", label: "Perlu dicek", ikon: "👀" },
+  { key: "selesai", label: "Selesai", ikon: "✅" },
+] as const;
+export type KolomKey = (typeof KOLOM)[number]["key"];
+const isKolom = (k: string): k is KolomKey => KOLOM.some((x) => x.key === k);
+
+export type Tugas = { id: number; title: string; done: boolean; kolom: KolomKey; catatan: string | null; hasil: string | null; jenis: string; biaya: number | null; created_at: Date; updated_at: Date };
 
 export async function listTugas(projectId: number) {
   const r = await pool
-    .query<Tugas>(`select id, title, done, created_at from project_task where project_id=$1 order by done, created_at`, [projectId])
+    .query<Tugas>(`select id, title, done, kolom, catatan, hasil, jenis, biaya, created_at, updated_at from project_task where project_id=$1 order by created_at`, [projectId])
     .catch(() => ({ rows: [] as Tugas[] }));
-  return r.rows;
+  return r.rows.map((x) => ({ ...x, id: Number(x.id), kolom: isKolom(x.kolom) ? x.kolom : "todo" }));
 }
 
-export async function tambahTugas(projectId: number, title: string) {
+export async function tambahTugas(projectId: number, title: string, kolom = "todo", catatan = "") {
   const t = title.trim().slice(0, 200);
-  if (!t) return;
+  if (!t) return null;
   const n = await pool.query<{ n: string }>(`select count(*) n from project_task where project_id=$1`, [projectId]);
-  if (Number(n.rows[0].n) >= 100) return; // batas wajar per proyek
-  await pool.query(`insert into project_task (project_id, title) values ($1,$2)`, [projectId, t]);
+  if (Number(n.rows[0].n) >= 300) return null; // batas wajar per proyek
+  const k = isKolom(kolom) ? kolom : "todo";
+  const r = await pool.query<{ id: string }>(`insert into project_task (project_id, title, kolom, done, catatan) values ($1,$2,$3,$4,$5) returning id`, [projectId, t, k, k === "selesai", catatan.trim().slice(0, 2000) || null]);
+  return Number(r.rows[0].id);
+}
+
+export async function pindahTugas(projectId: number, id: number, kolom: string) {
+  if (!isKolom(kolom)) return false;
+  const r = await pool.query(`update project_task set kolom=$3, done=$4, updated_at=now() where project_id=$1 and id=$2`, [projectId, id, kolom, kolom === "selesai"]);
+  return !!r.rowCount;
+}
+
+export async function ubahTugas(projectId: number, id: number, title: string, catatan: string) {
+  await pool.query(`update project_task set title = coalesce(nullif($3,''), title), catatan=$4, updated_at=now() where project_id=$1 and id=$2`, [projectId, id, title.trim().slice(0, 200), catatan.trim().slice(0, 2000) || null]);
 }
 
 export async function centangTugas(projectId: number, id: number) {
-  await pool.query(`update project_task set done = not done where project_id=$1 and id=$2`, [projectId, id]);
+  await pool.query(`update project_task set done = not done, kolom = case when done then 'todo' else 'selesai' end, updated_at=now() where project_id=$1 and id=$2`, [projectId, id]);
 }
 
 export async function hapusTugas(projectId: number, id: number) {
   await pool.query(`delete from project_task where project_id=$1 and id=$2`, [projectId, id]);
 }
 
-export async function aturProyek(userId: string, id: number, v: { title?: string; tujuan?: string; due?: string | null }) {
+/** Hasil AI (gambar, video, suara) otomatis jadi kartu di kolom "Perlu dicek". Dipanggil dari saveDoc. */
+export function jenisHasil(path: string): "gambar" | "video" | "suara" | null {
+  if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.jpg$/.test(path)) return "gambar";
+  if (/^(video|media)\/[\w-]+\.mp4$/.test(path)) return "video";
+  if (/^audio\/[\w-]+\.mp3$/.test(path)) return "suara";
+  return null;
+}
+export async function kartuHasil(projectId: number, path: string) {
+  const j = jenisHasil(path);
+  if (!j) return;
+  const nama = path.split("/").pop()!;
+  const judul = `${j === "gambar" ? "Gambar" : j === "video" ? "Video" : "Voice over"} ${nama}`;
+  await pool
+    .query(
+      `insert into project_task (project_id, title, kolom, hasil, jenis) values ($1,$2,'review',$3,$4)
+       on conflict (project_id, hasil) where hasil is not null do update set updated_at = now(), kolom = case when project_task.kolom = 'selesai' then 'review' else project_task.kolom end, done = false`,
+      [projectId, judul, path, j],
+    )
+    .catch(() => {});
+}
+
+// ---------- pengaturan brand per proyek ----------
+export type Setelan = { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string };
+export const KATEGORI_PROYEK = ["Fashion", "Kecantikan", "Makanan & minuman", "Kerajinan", "Jasa", "Edukasi", "Digital", "Lainnya"];
+const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : undefined);
+export function bersihSetelan(v: Record<string, unknown>, lama: Setelan = {}): Setelan {
+  const web = String(v.website ?? "").trim().slice(0, 200);
+  const kat = String(v.kategori ?? "");
+  return {
+    ...(hex(v.warna1) ? { warna1: hex(v.warna1) } : {}),
+    ...(hex(v.warna2) ? { warna2: hex(v.warna2) } : {}),
+    ...(/^https?:\/\/[^\s<>"]+$/.test(web) ? { website: web } : {}),
+    ...(KATEGORI_PROYEK.includes(kat) ? { kategori: kat } : {}),
+    ...(lama.logo ? { logo: lama.logo } : {}),
+  };
+}
+/** Ringkasan brand proyek untuk instruksi agen. */
+export function setelanText(s: Setelan | null | undefined, tujuan?: string | null) {
+  const b = [
+    tujuan ? `Tujuan proyek: ${tujuan}` : "",
+    s?.kategori ? `Kategori: ${s.kategori}` : "",
+    s?.warna1 ? `Warna brand: ${s.warna1}${s.warna2 ? ` dan ${s.warna2}` : ""} (pakai persis di semua visual)` : "",
+    s?.website ? `Website: ${s.website}` : "",
+    s?.logo ? `Logo tersimpan di Drive proyek: ${s.logo}` : "",
+  ].filter(Boolean);
+  return b.join("\n");
+}
+
+// ---------- tautan publik untuk halaman (landing) ----------
+export async function tautanPublik(projectId: number) {
+  const r = await pool.query<{ token: string; path: string }>(`select token, path from project_publik where project_id=$1`, [projectId]).catch(() => ({ rows: [] as { token: string; path: string }[] }));
+  return new Map(r.rows.map((x) => [x.path, x.token]));
+}
+export async function publikasikan(projectId: number, path: string) {
+  const token = (await import("node:crypto")).randomBytes(9).toString("base64url");
+  const r = await pool.query<{ token: string }>(`insert into project_publik (token, project_id, path) values ($1,$2,$3) on conflict (project_id, path) do update set path = excluded.path returning token`, [token, projectId, path]);
+  return r.rows[0].token;
+}
+export async function tarikPublik(projectId: number, path: string) {
+  await pool.query(`delete from project_publik where project_id=$1 and path=$2`, [projectId, path]);
+}
+export async function halamanPublik(token: string) {
+  if (!/^[\w-]{8,20}$/.test(token)) return null;
+  const r = await pool.query<{ content: string; title: string }>(
+    `select d.content, p.title from project_publik k join project_doc d on d.project_id = k.project_id and d.path = k.path join project p on p.id = k.project_id where k.token=$1`,
+    [token],
+  );
+  return r.rows[0] ?? null;
+}
+
+export async function aturProyek(userId: string, id: number, v: { title?: string; tujuan?: string; due?: string | null; setelan?: Setelan }) {
   const due = v.due && /^\d{4}-\d{2}-\d{2}$/.test(v.due) ? v.due : null;
   await pool.query(
-    `update project set title = coalesce(nullif($3,''), title), tujuan = $4, due_date = $5::date, updated_at = now() where user_id=$1 and id=$2`,
-    [userId, id, (v.title ?? "").trim().slice(0, 120), (v.tujuan ?? "").trim().slice(0, 600) || null, due],
+    `update project set title = coalesce(nullif($3,''), title), tujuan = $4, due_date = $5::date, setelan = coalesce($6::jsonb, setelan), updated_at = now() where user_id=$1 and id=$2`,
+    [userId, id, (v.title ?? "").trim().slice(0, 120), (v.tujuan ?? "").trim().slice(0, 600) || null, due, v.setelan ? JSON.stringify(v.setelan) : null],
   );
 }
 
@@ -126,3 +218,47 @@ const ALAT_TIM: Record<string, Alat[]> = {
 };
 
 export const alatTim = (slug: string) => [...(ALAT_TIM[slug] ?? []), ...ALAT_DASAR];
+
+// ---------- katalog semua alat konektor (untuk halaman Konektor MCP) ----------
+export const KATALOG_ALAT: { kategori: string; ikon: string; alat: { tool: string; desc: string; koin?: boolean }[] }[] = [
+  { kategori: "Akun", ikon: "👤", alat: [
+    { tool: "cek_akun", desc: "Paket aktif, jatah gambar hari ini, dan saldo koin." },
+    { tool: "profil_bisnis", desc: "Baca atau isi profil bisnis yang dipakai semua agen." },
+  ] },
+  { kategori: "Proyek", ikon: "📋", alat: [
+    { tool: "daftar_tim", desc: "Daftar platform dan tim agen yang tersedia." },
+    { tool: "mulai_proyek", desc: "Mulai proyek baru dengan satu tim." },
+    { tool: "lihat_proyek", desc: "Daftar proyek, atau lanjutkan satu proyek dari tahap aktifnya." },
+    { tool: "simpan_hasil", desc: "Simpan hasil tahap untuk kamu periksa." },
+    { tool: "lanjut_tahap", desc: "Lanjut ke tahap berikutnya setelah kamu setuju." },
+    { tool: "atur_mode", desc: "Mode tanya tiap tahap atau kerjakan sampai selesai." },
+    { tool: "tugas_proyek", desc: "Lihat, tambah, dan pindahkan kartu di papan tugas." },
+  ] },
+  { kategori: "Agen", ikon: "🧑‍💼", alat: [
+    { tool: "ambil_skill", desc: "Instruksi kerja direktur dan tiap agen spesialis." },
+    { tool: "daftar_karyawan", desc: "Daftar karyawan AI untuk tugas kecil sekali jalan." },
+    { tool: "panggil_karyawan", desc: "Panggil satu karyawan AI untuk satu tugas." },
+  ] },
+  { kategori: "Drive", ikon: "🗂️", alat: [
+    { tool: "simpan_dokumen", desc: "Simpan dokumen kerja ke Drive proyek (termasuk landing/index.html)." },
+    { tool: "baca_dokumen", desc: "Baca dokumen proyek, termasuk file teks yang kamu unggah." },
+  ] },
+  { kategori: "Gambar", ikon: "🖼️", alat: [
+    { tool: "buat_gambar", desc: "Gambar dari teks. Jatah harian dulu, lalu koin.", koin: true },
+  ] },
+  { kategori: "Ebook", ikon: "📘", alat: [
+    { tool: "cek_naskah", desc: "Periksa panjang, struktur, dan aturan tiap bab." },
+    { tool: "buat_cover", desc: "Sampul depan berjudul.", koin: true },
+    { tool: "rakit_ebook", desc: "Rakit PDF, EPUB, dan DOCX dengan tata letak rapi." },
+  ] },
+  { kategori: "TikTok", ikon: "🎬", alat: [
+    { tool: "cek_tiktok", desc: "Gerbang mutu naskah, caption, kalender, dan cover." },
+    { tool: "buat_visual", desc: "Cover dan gambar adegan 9:16.", koin: true },
+    { tool: "buat_suara", desc: "Voice over premium atau standar.", koin: true },
+    { tool: "buat_klip", desc: "Gambar jadi klip video bergerak.", koin: true },
+    { tool: "rakit_video", desc: "Gabung visual, suara, dan teks jadi MP4." },
+    { tool: "status_video", desc: "Cek status render video." },
+    { tool: "paket_unggah", desc: "ZIP berisi video, cover, caption, dan jadwal." },
+    { tool: "video_berikutnya", desc: "Mulai video berikutnya dari kalender." },
+  ] },
+];

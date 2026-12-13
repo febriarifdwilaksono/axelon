@@ -8,7 +8,9 @@ import { CopyButton } from "@/components/copy-button";
 import { chapters, getDoc, listDocs } from "@/lib/docs";
 import { anggaranDariOutline, cekBab } from "@/lib/naskah-cek";
 import { agentThumb } from "@/lib/agent-photo";
-import { alatTim, kb, listTugas, ukuranAsli } from "@/lib/workspace";
+import { KATEGORI_PROYEK, KOLOM, alatTim, kb, listTugas, tautanPublik, ukuranAsli } from "@/lib/workspace";
+import { Kanban } from "@/components/kanban";
+import { BASE_URL } from "@/lib/auth";
 
 export const metadata = { title: "Ruang kerja proyek" };
 export const dynamic = "force-dynamic";
@@ -22,6 +24,7 @@ const TABS = [
   { key: "alat", label: "Alat", ikon: "🧰" },
   { key: "drive", label: "Drive", ikon: "🗂️" },
   { key: "landing", label: "Landing", ikon: "🌐" },
+  { key: "atur", label: "Pengaturan", ikon: "⚙️" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -91,13 +94,15 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const pid = Number(p.id);
   const tab: TabKey = (TABS.find((x) => x.key === sp.tab)?.key ?? "ringkasan") as TabKey;
 
-  const [docs, bab, tugas] = await Promise.all([listDocs(pid), chapters(pid), listTugas(pid)]);
+  const [docs, bab, tugas, publik] = await Promise.all([listDocs(pid), chapters(pid), listTugas(pid), tautanPublik(pid)]);
+  const st = p.setelan ?? {};
+  const tBuka = tab === "tugas" && sp.t ? tugas.find((x) => x.id === Number(sp.t)) : undefined;
   const budget = anggaranDariOutline(await getDoc(pid, "outline/outline.md"));
   const cek = bab.map((c) => cekBab(c.path, c.content, budget.get(c.path)));
   const done = p.status === "selesai";
   const total = t.steps.length;
   const tahapSelesai = done ? total : p.step;
-  const tugasSelesai = tugas.filter((x) => x.done).length;
+  const tugasSelesai = tugas.filter((x) => x.kolom === "selesai").length;
   // Progres = tahap agen yang selesai + tugas manual yang dicentang.
   const progres = Math.round(((tahapSelesai + tugasSelesai) / Math.max(1, total + tugas.length)) * 100);
   const prompt = done ? `Tampilkan hasil proyek Axelon #${pid}` : `Lanjutkan proyek Axelon #${pid}`;
@@ -115,7 +120,8 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const alat = alatTim(t.slug);
   const tiktok = t.slug === "tiktok";
   const hasilCount = gambarAI.length + videos.length + suara.length + (bab.length ? 1 : 0);
-  const landingHtml = tab === "landing" && landing[0] ? await getDoc(pid, landing.find((l) => l.path === sp.hal)?.path ?? landing[0].path) : null;
+  const halAktif = landing.find((l) => l.path === sp.hal)?.path ?? landing[0]?.path ?? "";
+  const landingHtml = tab === "landing" && halAktif ? await getDoc(pid, halAktif) : null;
   const status = done ? "Selesai" : p.status === "review" ? "Menunggu persetujuan kamu" : `Tahap ${p.step + 1} dari ${total}`;
   const due = p.due_date ? new Date(p.due_date) : null;
   const sisaHari = due ? Math.ceil((due.getTime() - Date.now()) / 86_400_000) : null;
@@ -134,7 +140,10 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
           </div>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold md:text-3xl"><span className="grad-text">{t.emoji} {p.title}</span></h1>
+              <h1 className="flex items-center gap-3 text-2xl font-extrabold md:text-3xl">
+                {st.logo && <img src={dokUrl(pid, st.logo)} alt="Logo" className="h-10 w-10 rounded-xl bg-white object-contain" />}
+                <span className="grad-text" style={st.warna1 ? { backgroundImage: `linear-gradient(90deg, ${st.warna1}, ${st.warna2 ?? st.warna1})` } : undefined}>{st.logo ? "" : `${t.emoji} `}{p.title}</span>
+              </h1>
               <p className="mt-1 max-w-2xl text-sm text-mute">{p.tujuan || `Semua yang dibutuhkan tim ${t.name}: tugas, agen, hasil AI, file, dan alat dalam satu tempat.`}</p>
             </div>
             <span className={`shrink-0 rounded-full px-3 py-1 text-xs ${done ? "bg-lime/15 text-lime" : p.status === "review" ? "bg-orange-400/15 text-orange-300" : "bg-brand/20 text-violet-200"}`}>{status}</span>
@@ -206,7 +215,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                       </li>
                     );
                   })}
-                  {tugas.filter((x) => !x.done).slice(0, 2).map((x) => (
+                  {tugas.filter((x) => x.kolom !== "selesai").slice(0, 2).map((x) => (
                     <li key={x.id} className="flex items-center gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded border border-line text-[10px]" /> <span className="truncate">{x.title}</span></li>
                   ))}
                 </ul>
@@ -261,39 +270,64 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
               </Panel>
             </div>
 
-            {/* Pengaturan proyek */}
-            <details className="card mt-6 p-5" open={!!sp.atur}>
-              <summary className="cursor-pointer text-sm font-semibold">⚙️ Atur proyek: judul, tujuan, tenggat</summary>
-              <form action={`/api/proyek/${pid}/atur`} method="post" className="mt-4 grid gap-3 md:grid-cols-[2fr_1fr]">
-                <div>
-                  <label className="label" htmlFor="judul">Judul</label>
-                  <input id="judul" name="judul" defaultValue={p.title} maxLength={120} className="input" />
-                </div>
-                <div>
-                  <label className="label" htmlFor="tenggat">Tenggat</label>
-                  <input id="tenggat" type="date" name="tenggat" defaultValue={isoTgl(p.due_date)} className="input" />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="label" htmlFor="tujuan">Tujuan singkat (tampil di kepala ruang kerja)</label>
-                  <input id="tujuan" name="tujuan" defaultValue={p.tujuan ?? ""} maxLength={600} placeholder="mis. 30 video TikTok untuk promo Lebaran, target 10 ribu views per video" className="input" />
-                </div>
-                <div className="md:col-span-2"><button className="btn-primary">Simpan</button></div>
-              </form>
-              <div className="mt-5 border-t border-line/60 pt-4">
-                <div className="text-xs font-semibold text-mute">Brief proyek</div>
-                <div className="mt-1 whitespace-pre-wrap text-sm text-mute">{p.brief}</div>
-              </div>
-              <form action="/api/proyek/hapus" method="post" className="mt-4">
-                <input type="hidden" name="id" value={pid} />
-                <button className="text-xs text-mute hover:text-red-300">Hapus proyek</button>
-              </form>
-            </details>
+            <div className="mt-4 text-right"><Link href={`/app/proyek/${pid}?tab=atur`} className="text-xs text-mute hover:text-white">⚙️ Pengaturan proyek: brand, tenggat, logo →</Link></div>
           </>
         )}
 
         {tab === "tugas" && (
-          <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_20rem]">
-            <section>
+          <div className="mt-5">
+            {tBuka && (
+              <div className="card mb-5 border-brand/60 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-xs uppercase tracking-wider text-mute">Detail tugas #{tBuka.id}</div>
+                  <Link href={`/app/proyek/${pid}?tab=tugas`} scroll={false} className="text-sm text-mute hover:text-white" aria-label="Tutup detail">✕ Tutup</Link>
+                </div>
+                <div className="mt-3 grid gap-5 lg:grid-cols-[1fr_18rem]">
+                  <div className="min-w-0">
+                    {tBuka.hasil && docs.some((d) => d.path === tBuka.hasil) && (
+                      <div className="mb-4">
+                        {tBuka.jenis === "video" ? <video src={dokUrl(pid, tBuka.hasil, true)} controls preload="metadata" className="max-h-96 rounded-lg bg-black" /> : tBuka.jenis === "suara" ? <audio src={dokUrl(pid, tBuka.hasil)} controls className="w-full" /> : <img src={dokUrl(pid, tBuka.hasil)} alt="" className="max-h-96 rounded-lg" />}
+                        <a href={dokUrl(pid, tBuka.hasil)} download className="mt-2 inline-block text-xs text-lime hover:underline">⬇ Unduh {tBuka.hasil.split("/").pop()}</a>
+                      </div>
+                    )}
+                    <form action={`/api/proyek/${pid}/tugas`} method="post" className="space-y-3">
+                      <input type="hidden" name="aksi" value="ubah" />
+                      <input type="hidden" name="tid" value={tBuka.id} />
+                      <input name="judul" defaultValue={tBuka.title} maxLength={200} required aria-label="Judul tugas" className="input font-semibold" />
+                      <textarea name="catatan" defaultValue={tBuka.catatan ?? ""} maxLength={2000} rows={3} placeholder="Catatan: revisi yang diminta, tautan, dsb." aria-label="Catatan" className="input" />
+                      <button className="btn-primary px-3 py-1.5 text-xs">Simpan</button>
+                    </form>
+                  </div>
+                  <div className="space-y-3 text-sm">
+                    <form action={`/api/proyek/${pid}/tugas`} method="post" className="flex items-center gap-2">
+                      <input type="hidden" name="aksi" value="pindah" />
+                      <input type="hidden" name="tetap" value="1" />
+                      <input type="hidden" name="tid" value={tBuka.id} />
+                      <select name="kolom" defaultValue={tBuka.kolom} aria-label="Kolom" className="input py-1.5 text-xs">
+                        {KOLOM.map((k) => <option key={k.key} value={k.key}>{k.ikon} {k.label}</option>)}
+                      </select>
+                      <button className="btn-ghost px-3 py-1.5 text-xs">Pindah</button>
+                    </form>
+                    <dl className="space-y-1.5 text-xs">
+                      <div className="flex justify-between"><dt className="text-mute">Jenis</dt><dd>{tBuka.jenis === "manual" ? "Tugas kamu" : `Hasil AI (${tBuka.jenis})`}</dd></div>
+                      {tBuka.biaya ? <div className="flex justify-between"><dt className="text-mute">Biaya</dt><dd className="text-lime">🪙 {tBuka.biaya.toLocaleString("id-ID")}</dd></div> : null}
+                      {tBuka.hasil && <div className="flex justify-between gap-2"><dt className="text-mute">File</dt><dd className="truncate">{tBuka.hasil}</dd></div>}
+                      <div className="flex justify-between"><dt className="text-mute">Dibuat</dt><dd>{tgl(tBuka.created_at)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-mute">Diubah</dt><dd>{tgl(tBuka.updated_at)}</dd></div>
+                    </dl>
+                    <form action={`/api/proyek/${pid}/tugas`} method="post">
+                      <input type="hidden" name="aksi" value="hapus" />
+                      <input type="hidden" name="tid" value={tBuka.id} />
+                      <button className="text-xs text-mute hover:text-red-300">Hapus tugas{tBuka.hasil ? " (file hasil tetap ada di Drive)" : ""}</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            )}
+            <Kanban pid={pid} kolom={KOLOM.map((k) => ({ ...k }))} awal={tugas.map((x) => ({ id: x.id, title: x.title, kolom: x.kolom, jenis: x.jenis, hasil: x.hasil, biaya: x.biaya, catatan: x.catatan }))} />
+            <p className="mt-2 text-xs text-mute">Gambar, video, dan suara buatan agen otomatis masuk kolom &quot;Perlu dicek&quot;. Agen juga bisa menambah dan memindah tugas lewat Claude atau ChatGPT.</p>
+
+            <section className="mt-8">
               <h2 className="font-bold">Tahap agen</h2>
               <p className="text-xs text-mute">Dikerjakan berurutan oleh tim {t.name}. Kamu menyetujui tiap tahap di Claude atau ChatGPT.</p>
               <ol className="relative mt-4 space-y-4 border-l border-line pl-6">
@@ -327,38 +361,6 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 })}
               </ol>
             </section>
-            <aside className="lg:sticky lg:top-4 lg:self-start">
-              <div className="card p-4">
-                <h2 className="font-bold">Tugas kamu</h2>
-                <p className="text-xs text-mute">Catatan to-do sendiri: kirim stok, foto produk, cek harga, dll.</p>
-                <form action={`/api/proyek/${pid}/tugas`} method="post" className="mt-3 flex gap-2">
-                  <input type="hidden" name="aksi" value="tambah" />
-                  <input name="judul" required maxLength={200} placeholder="Tambah tugas…" aria-label="Tugas baru" className="input py-2" />
-                  <button className="btn-primary px-3 py-2">+</button>
-                </form>
-                {tugas.length === 0 ? (
-                  <p className="mt-4 text-center text-xs text-mute">Belum ada tugas.</p>
-                ) : (
-                  <ul className="mt-3 space-y-1">
-                    {tugas.map((x) => (
-                      <li key={x.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-white/5">
-                        <form action={`/api/proyek/${pid}/tugas`} method="post">
-                          <input type="hidden" name="aksi" value="centang" />
-                          <input type="hidden" name="tid" value={x.id} />
-                          <button aria-label={x.done ? "Tandai belum" : "Tandai selesai"} className={`grid h-5 w-5 place-items-center rounded border text-[11px] ${x.done ? "border-lime/60 bg-lime/20 text-lime" : "border-line hover:border-brand"}`}>{x.done ? "✓" : ""}</button>
-                        </form>
-                        <span className={`min-w-0 flex-1 text-sm ${x.done ? "text-mute line-through" : ""}`}>{x.title}</span>
-                        <form action={`/api/proyek/${pid}/tugas`} method="post">
-                          <input type="hidden" name="aksi" value="hapus" />
-                          <input type="hidden" name="tid" value={x.id} />
-                          <button aria-label="Hapus tugas" className="px-1 text-xs text-mute opacity-60 hover:text-red-300 group-hover:opacity-100">✕</button>
-                        </form>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </aside>
           </div>
         )}
 
@@ -378,7 +380,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 const aktif = !done && a.tugas.some((x) => x.i === p.step);
                 const selesai = a.tugas.filter((x) => done || x.i < p.step).length;
                 return (
-                  <div key={a.nama} className={`card p-4 ${aktif ? "border-brand" : ""}`}>
+                  <Link key={a.nama} href={`/app/agen/${t.slug}/${a.nama.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className={`card block p-4 transition hover:border-brand ${aktif ? "border-brand" : ""}`}>
                     <div className="flex items-center gap-3">
                       {foto ? <img src={foto} alt={a.nama} className="h-12 w-12 rounded-full object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-full bg-white/5 text-2xl">{a.emoji}</span>}
                       <div className="min-w-0 flex-1">
@@ -389,7 +391,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                         {aktif ? "Bertugas" : selesai === a.tugas.length ? "Selesai" : "Menunggu"}
                       </span>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
@@ -580,9 +582,25 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   {landing.map((l) => (
-                    <Link key={l.path} href={`/app/proyek/${pid}?tab=landing&hal=${encodeURIComponent(l.path)}`} className={`rounded-lg border px-3 py-1 text-xs ${(sp.hal ?? landing[0].path) === l.path ? "border-brand bg-brand/15" : "border-line text-mute"}`}>{l.path.slice(8)}</Link>
+                    <Link key={l.path} href={`/app/proyek/${pid}?tab=landing&hal=${encodeURIComponent(l.path)}`} className={`rounded-lg border px-3 py-1 text-xs ${halAktif === l.path ? "border-brand bg-brand/15" : "border-line text-mute"}`}>{l.path.slice(8)}</Link>
                   ))}
-                  <a href={dokUrl(pid, sp.hal ?? landing[0].path)} className="ml-auto text-xs text-lime hover:underline">⬇ Unduh HTML</a>
+                  <a href={dokUrl(pid, halAktif)} className="ml-auto text-xs text-lime hover:underline">⬇ Unduh HTML</a>
+                </div>
+                <div className="card mt-3 flex flex-wrap items-center gap-3 p-3 text-sm">
+                  {publik.get(halAktif) ? (
+                    <>
+                      <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[11px] text-lime">Publik</span>
+                      <code className="min-w-0 flex-1 truncate text-xs text-lime">{BASE_URL}/p/{publik.get(halAktif)}</code>
+                      <CopyButton text={`${BASE_URL}/p/${publik.get(halAktif)}`} />
+                      <a href={`/p/${publik.get(halAktif)}`} target="_blank" className="btn-ghost px-3 py-1.5 text-xs">Buka ↗</a>
+                      <form action={`/api/proyek/${pid}/publik`} method="post"><input type="hidden" name="path" value={halAktif} /><input type="hidden" name="aksi" value="tarik" /><button className="text-xs text-mute hover:text-red-300">Tarik</button></form>
+                    </>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 text-xs text-mute">Halaman ini baru bisa kamu lihat sendiri. Publikasikan untuk dapat tautan yang bisa dibagikan ke siapa saja.</span>
+                      <form action={`/api/proyek/${pid}/publik`} method="post"><input type="hidden" name="path" value={halAktif} /><button className="btn-primary px-3 py-1.5 text-xs">🌐 Publikasikan</button></form>
+                    </>
+                  )}
                 </div>
                 {/* Pratinjau aman: tanpa skrip, tanpa akses ke halaman Axelon */}
                 <iframe title="Pratinjau landing page" srcDoc={landingHtml} sandbox="" className="mt-3 h-[70vh] w-full rounded-xl border border-line bg-white" />
@@ -595,6 +613,57 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 <div className="flex justify-center"><Perintah teks={`Buatkan landing page untuk proyek Axelon #${pid}, simpan sebagai landing/index.html`} /></div>
               </div>
             )}
+          </section>
+        )}
+
+        {tab === "atur" && (
+          <section className="mt-5 grid gap-5 lg:grid-cols-[1fr_18rem]">
+            <form action={`/api/proyek/${pid}/atur`} method="post" encType="multipart/form-data" className="card space-y-4 p-5">
+              <h2 className="font-bold">Pengaturan proyek</h2>
+              <p className="-mt-3 text-xs text-mute">Warna, logo, dan tujuan di sini ikut dibaca agen, jadi hasilnya langsung sesuai brand.</p>
+              {sp.ok && <p className="text-sm text-lime">Tersimpan.</p>}
+              {sp.galat && <p className="text-sm text-red-300">{sp.galat === "logo-besar" ? "Logo maksimal 1 MB." : "Logo harus JPG, PNG, atau WEBP."} Pengaturan lain tetap tersimpan.</p>}
+              <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
+                <label className="block"><span className="label">Judul</span><input name="judul" defaultValue={p.title} maxLength={120} className="input" /></label>
+                <label className="block"><span className="label">Tenggat</span><input type="date" name="tenggat" defaultValue={isoTgl(p.due_date)} className="input" /></label>
+              </div>
+              <label className="block"><span className="label">Tujuan singkat</span><input name="tujuan" defaultValue={p.tujuan ?? ""} maxLength={600} placeholder="mis. 30 video TikTok untuk promo Lebaran, target 10 ribu views per video" className="input" /></label>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="block"><span className="label">Kategori</span>
+                  <select name="kategori" defaultValue={st.kategori ?? ""} className="input"><option value="">Pilih kategori</option>{KATEGORI_PROYEK.map((k) => <option key={k}>{k}</option>)}</select>
+                </label>
+                <label className="block"><span className="label">Website / toko</span><input name="website" type="url" defaultValue={st.website ?? ""} placeholder="https://" maxLength={200} className="input" /></label>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="block"><span className="label">Warna utama</span><input type="color" name="warna1" defaultValue={st.warna1 ?? "#7c5cff"} className="h-10 w-full cursor-pointer rounded-xl border border-line bg-ink p-1" /></label>
+                <label className="block"><span className="label">Warna kedua</span><input type="color" name="warna2" defaultValue={st.warna2 ?? "#22d3ee"} className="h-10 w-full cursor-pointer rounded-xl border border-line bg-ink p-1" /></label>
+              </div>
+              <div>
+                <span className="label">Logo (JPG, PNG, WEBP, maks 1 MB)</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {st.logo && <img src={dokUrl(pid, st.logo)} alt="Logo" className="h-14 w-14 rounded-xl bg-white object-contain" />}
+                  <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" className="block text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white" />
+                  {st.logo && <label className="flex items-center gap-1.5 text-xs text-mute"><input type="checkbox" name="hapus_logo" /> Hapus logo</label>}
+                </div>
+              </div>
+              <button className="btn-primary">Simpan pengaturan</button>
+            </form>
+            <aside className="space-y-3">
+              <div className="card p-4">
+                <div className="text-xs font-semibold text-mute">Pratinjau brand</div>
+                <div className="mt-2 h-16 rounded-xl" style={{ backgroundImage: `linear-gradient(90deg, ${st.warna1 ?? "#7c5cff"}, ${st.warna2 ?? "#22d3ee"})` }} />
+                <div className="mt-2 text-xs text-mute">{st.warna1 ? `${st.warna1} · ${st.warna2 ?? st.warna1}` : "Belum diatur, masih warna bawaan."}</div>
+              </div>
+              <details className="card p-4 text-sm">
+                <summary className="cursor-pointer font-semibold">Brief proyek</summary>
+                <div className="mt-2 whitespace-pre-wrap text-xs text-mute">{p.brief}</div>
+              </details>
+              <form action="/api/proyek/hapus" method="post" className="card p-4">
+                <input type="hidden" name="id" value={pid} />
+                <div className="text-xs text-mute">Menghapus proyek ikut menghapus semua file dan tugasnya.</div>
+                <button className="mt-2 text-xs text-red-300 hover:underline">Hapus proyek</button>
+              </form>
+            </aside>
           </section>
         )}
       </div>

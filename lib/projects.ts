@@ -3,6 +3,7 @@ import { pool } from "./db";
 import { getTeam, type Team } from "./teams";
 import { profilText, type Profil } from "./profil";
 import { stepSkill } from "./skills";
+import { setelanText } from "./workspace";
 
 export type Project = {
   id: number;
@@ -15,6 +16,7 @@ export type Project = {
   outputs: Record<string, string>;
   due_date?: Date | null; // tenggat (opsional)
   tujuan?: string | null; // tujuan/catatan singkat pengguna
+  setelan?: { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string } | null; // brand per proyek
   created_at: Date;
   updated_at: Date;
 };
@@ -88,7 +90,7 @@ ${(() => { const sk = stepSkill(team.slug, s.agent, s.key); return sk ? `SKILL $
 PROFIL BISNIS (berlaku untuk semua tahap):
 ${prof || "(belum diisi; minta pengguna mengisi lewat tool profil_bisnis atau di https://axelon.online/app/profil, atau tanyakan yang penting saja)"}
 
-Brief pengguna:
+${setelanText(p.setelan, p.tujuan) ? `BRAND & TUJUAN PROYEK INI (diisi pengguna di ruang kerja, wajib diikuti):\n${setelanText(p.setelan, p.tujuan)}\n\n` : ""}Brief pengguna:
 ${p.brief}
 ${riset ? `\nDASAR RISET (wajib dipakai sebagai acuan, sebutkan poin riset yang kamu pakai):\n${riset}\n` : ""}${prev ? `\nHasil tahap sebelumnya:\n${prev}\n` : ""}
 ATURAN:

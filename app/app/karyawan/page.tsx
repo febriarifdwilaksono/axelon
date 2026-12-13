@@ -5,14 +5,17 @@ import { TEAMS_AKTIF } from "@/lib/teams";
 import { PlatformCover } from "@/components/platform-cover";
 import { CopyButton } from "@/components/copy-button";
 import { BASE_URL } from "@/lib/auth";
+import { agenTim } from "@/lib/agen-list";
+import { agentThumb } from "@/lib/agent-photo";
 
 export const metadata = { title: "Platform AI" };
 export const dynamic = "force-dynamic";
 
-export default async function PlatformAI({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+export default async function PlatformAI({ searchParams }: { searchParams: Promise<{ k?: string; q?: string }> }) {
   const user = await requireUser();
   const plan = await userPlan(user);
-  const { k } = await searchParams;
+  const { k, q = "" } = await searchParams;
+  const cari = q.trim().toLowerCase();
   const cats = ["Semua", ...Array.from(new Set(TEAMS_AKTIF.map((t) => t.category)))];
   const aktif = cats.includes(k ?? "") ? k! : "Semua";
   const list = TEAMS_AKTIF.filter((t) => aktif === "Semua" || t.category === aktif).sort(
@@ -20,7 +23,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
   );
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
-      <h1 className="text-2xl font-bold">Platform AI</h1>
+      <h1 className="text-2xl font-bold">Agen AI</h1>
       <p className="mt-1 max-w-2xl text-sm text-mute">
         Tiap platform punya satu direktur yang memimpin beberapa agen spesialis. Kamu cukup kasih brief, direktur membagi tugas, agen kerja
         berurutan mulai dari riset, dan kamu tinggal setujui tiap tahap. Jalan di Claude atau ChatGPT kamu lewat konektor Axelon.
@@ -34,7 +37,30 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
         ))}
       </div>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <form action="/app/karyawan" className="mt-4 flex gap-2">
+        {aktif !== "Semua" && <input type="hidden" name="k" value={aktif} />}
+        <input name="q" defaultValue={q} placeholder="Cari agen: nama atau keahlian, mis. naskah, cover, riset…" aria-label="Cari agen" className="input max-w-md py-2" />
+        <button className="btn-ghost py-2">Cari</button>
+      </form>
+
+      <h2 className="mt-6 font-bold">Agen</h2>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {list.flatMap(agenTim).filter((a) => !cari || `${a.nama} ${a.peran} ${a.tim.name}`.toLowerCase().includes(cari)).map((a) => {
+          const foto = agentThumb(a.tim.slug, a.nama);
+          return (
+            <Link key={`${a.tim.slug}/${a.slug}`} href={`/app/agen/${a.tim.slug}/${a.slug}`} className="card flex flex-col items-center p-4 text-center transition hover:-translate-y-0.5 hover:border-brand">
+              {foto ? <img src={foto} alt={a.nama} loading="lazy" className="h-16 w-16 rounded-full object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-full bg-white/5 text-3xl">{a.emoji}</span>}
+              <div className="mt-2 font-semibold">{a.nama}</div>
+              <div className="line-clamp-2 min-h-8 text-[11px] text-mute">{a.direktur ? `Direktur ${a.tim.name}` : a.peran}</div>
+              <span className="mt-2 rounded-full border border-line px-2 py-0.5 text-[10px] text-mute">{a.tim.emoji} {a.tim.name}</span>
+              <span className="mt-3 w-full rounded-lg bg-brand/20 py-1 text-xs font-semibold text-violet-200">Lihat profil</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <h2 className="mt-8 font-bold">Tim per platform</h2>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
         {list.map((t) => {
           const locked = !bolehTim(plan, t.slug, t.free);
           const agents = Array.from(new Map(t.steps.map((s) => [s.agent, s])).values());

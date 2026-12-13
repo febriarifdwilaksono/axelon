@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/session";
 import { getProject } from "@/lib/projects";
 import { BASE_URL } from "@/lib/auth";
-import { centangTugas, hapusTugas, tambahTugas } from "@/lib/workspace";
+import { centangTugas, hapusTugas, pindahTugas, tambahTugas, ubahTugas } from "@/lib/workspace";
 
-// Tugas manual di ruang kerja proyek: tambah, centang, hapus (form biasa, tanpa JavaScript pun jalan).
+// Papan tugas proyek: tambah, pindah kolom, ubah, centang, hapus.
+// Form biasa (redirect) atau fetch dari papan seret-lepas (balas JSON kalau ada field json=1).
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
   if (!user) return NextResponse.redirect(`${BASE_URL}/masuk`, 303);
@@ -14,9 +15,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const f = await req.formData();
   const aksi = String(f.get("aksi") ?? "");
   const tid = Number(f.get("tid"));
-  if (aksi === "tambah") await tambahTugas(p.id, String(f.get("judul") ?? ""));
+  let buka = "";
+  if (aksi === "tambah") await tambahTugas(p.id, String(f.get("judul") ?? ""), String(f.get("kolom") ?? "todo"), String(f.get("catatan") ?? ""));
+  else if (aksi === "pindah" && tid) { await pindahTugas(p.id, tid, String(f.get("kolom") ?? "")); buka = f.get("tetap") ? `&t=${tid}` : ""; }
+  else if (aksi === "ubah" && tid) { await ubahTugas(p.id, tid, String(f.get("judul") ?? ""), String(f.get("catatan") ?? "")); buka = `&t=${tid}`; }
   else if (aksi === "centang" && tid) await centangTugas(p.id, tid);
   else if (aksi === "hapus" && tid) await hapusTugas(p.id, tid);
-  const balik = String(f.get("tab") ?? "tugas") === "ringkasan" ? "" : "?tab=tugas";
-  return NextResponse.redirect(`${BASE_URL}/app/proyek/${p.id}${balik}`, 303);
+  if (f.get("json")) return NextResponse.json({ ok: true });
+  return NextResponse.redirect(`${BASE_URL}/app/proyek/${p.id}?tab=tugas${buka}`, 303);
 }
