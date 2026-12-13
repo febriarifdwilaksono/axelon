@@ -6,7 +6,7 @@ import { Logo } from "./logo";
 
 export type NavItem = { href: string; label: string; icon: string; badge?: string };
 export type NavGroup = { title?: string; items: NavItem[] };
-export type NavProject = { id: number; title: string; status: string; emoji: string };
+export type NavProject = { id: number; title: string; status: string; emoji: string; induk?: number | null };
 
 function isActive(path: string, href: string) {
   if (href === "/app") return path === "/app";
@@ -44,13 +44,40 @@ function Items({ groups, path, onPick }: { groups: NavGroup[]; path: string; onP
 
 const DOT: Record<string, string> = { jalan: "bg-brand-2", review: "bg-orange-300", selesai: "bg-lime" };
 
-/** Daftar proyek di sidebar: cari cepat + tombol proyek baru, aktif ditandai. */
+/**
+ * Daftar proyek di sidebar: hanya proyek utama. Pekerjaan (ebook, konten, dll) ada DI DALAM proyeknya
+ * dan baru tampil (menjorok) saat proyek itu dibuka atau saat dicari.
+ */
 function Projects({ projects, path, onPick }: { projects: NavProject[]; path: string; onPick?: () => void }) {
   const [q, setQ] = useState("");
   const [semua, setSemua] = useState(false);
   const cari = q.trim().toLowerCase();
-  const hasil = projects.filter((p) => !cari || p.title.toLowerCase().includes(cari) || `#${p.id}`.includes(cari));
-  const tampil = semua || cari ? hasil : hasil.slice(0, 6);
+  const ids = new Set(projects.map((p) => p.id));
+  const utama = projects.filter((p) => !p.induk || !ids.has(p.induk));
+  const anak = new Map<number, NavProject[]>();
+  for (const p of projects) if (p.induk && ids.has(p.induk)) anak.set(p.induk, [...(anak.get(p.induk) ?? []), p]);
+  const cocok = (p: NavProject) => p.title.toLowerCase().includes(cari) || `#${p.id}`.includes(cari);
+  const hasil = utama.filter((p) => !cari || cocok(p) || (anak.get(p.id) ?? []).some(cocok));
+  const aktif = Number(path.match(/^\/app\/proyek\/(\d+)/)?.[1] ?? 0);
+  const indukAktif = projects.find((p) => p.id === aktif)?.induk ?? aktif;
+  // 6 teratas, plus proyek yang sedang dibuka kalau tidak termasuk.
+  const tampil = semua || cari ? hasil : [...hasil.slice(0, 6), ...hasil.slice(6).filter((p) => p.id === indukAktif)];
+  const Baris = ({ p, kecil = false }: { p: NavProject; kecil?: boolean }) => {
+    const on = aktif === p.id;
+    const n = anak.get(p.id)?.length ?? 0;
+    return (
+      <Link
+        href={`/app/proyek/${p.id}`}
+        onClick={onPick}
+        className={`flex items-center gap-2.5 rounded-xl py-1.5 pr-3 transition ${kecil ? "ml-5 pl-2 text-xs" : "px-3 text-sm"} ${on ? "bg-brand/15 font-semibold text-white" : "text-mute hover:bg-white/5 hover:text-white"}`}
+      >
+        <span className={`${kecil ? "w-4" : "w-5"} text-center`}>{kecil ? p.emoji : n ? "📁" : p.emoji}</span>
+        <span className="min-w-0 flex-1 truncate">{p.title}</span>
+        {!kecil && n > 0 && <span className="rounded-full bg-white/10 px-1.5 text-[10px]" title={`${n} pekerjaan`}>{n}</span>}
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[p.status] ?? "bg-mute"}`} title={p.status === "selesai" ? "Selesai" : p.status === "review" ? "Menunggu persetujuan" : "Berjalan"} />
+      </Link>
+    );
+  };
   return (
     <div>
       <div className="flex items-center justify-between px-3 pb-1.5">
@@ -59,7 +86,7 @@ function Projects({ projects, path, onPick }: { projects: NavProject[]; path: st
           +
         </Link>
       </div>
-      {projects.length > 4 && (
+      {utama.length > 4 && (
         <div className="px-1 pb-1.5">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari proyek…" aria-label="Cari proyek" className="w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs outline-none focus:border-brand" />
         </div>
@@ -71,18 +98,16 @@ function Projects({ projects, path, onPick }: { projects: NavProject[]; path: st
       ) : (
         <div className="space-y-0.5">
           {tampil.map((p) => {
-            const on = path === `/app/proyek/${p.id}`;
+            const kerja = anak.get(p.id) ?? [];
+            const buka = indukAktif === p.id || (!!cari && kerja.some(cocok));
             return (
-              <Link
-                key={p.id}
-                href={`/app/proyek/${p.id}`}
-                onClick={onPick}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm transition ${on ? "bg-brand/15 font-semibold text-white" : "text-mute hover:bg-white/5 hover:text-white"}`}
-              >
-                <span className="w-5 text-center">{p.emoji}</span>
-                <span className="min-w-0 flex-1 truncate">{p.title}</span>
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[p.status] ?? "bg-mute"}`} title={p.status === "selesai" ? "Selesai" : p.status === "review" ? "Menunggu persetujuan" : "Berjalan"} />
-              </Link>
+              <div key={p.id}>
+                <Baris p={p} />
+                {buka && kerja.filter((k) => !cari || cocok(k) || cocok(p)).map((k) => <Baris key={k.id} p={k} kecil />)}
+                {buka && !cari && (
+                  <Link href={`/app/proyek/baru?induk=${p.id}`} onClick={onPick} className="ml-5 block py-1 pl-2 text-[11px] text-mute hover:text-white">+ Pekerjaan baru</Link>
+                )}
+              </div>
             );
           })}
           {cari && hasil.length === 0 && <div className="px-3 py-1.5 text-xs text-mute">Tidak ketemu.</div>}

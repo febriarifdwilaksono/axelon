@@ -17,16 +17,19 @@ export type Project = {
   outputs: Record<string, string>;
   due_date?: Date | null; // tenggat (opsional)
   tujuan?: string | null; // tujuan/catatan singkat pengguna
+  induk_id?: number | string | null; // proyek induk; terisi = ini pekerjaan di dalam proyek itu
   setelan?: { warna1?: string; warna2?: string; website?: string; kategori?: string; logo?: string; modul?: string[] } | null; // brand & fitur per proyek
   created_at: Date;
   updated_at: Date;
 };
 
-export async function createProject(userId: string, team: string, title: string, brief: string) {
+export async function createProject(userId: string, team: string, title: string, brief: string, induk: number | null = null) {
+  const ind = induk ? await indukSah(userId, induk) : null;
   const r = await pool.query<Project>(
-    `insert into project (user_id, team, title, brief) values ($1,$2,$3,$4) returning *`,
-    [userId, team, title.slice(0, 120), brief.slice(0, 6000)],
+    `insert into project (user_id, team, title, brief, induk_id) values ($1,$2,$3,$4,$5) returning *`,
+    [userId, team, title.slice(0, 120), brief.slice(0, 6000), ind],
   );
+  if (ind) await pool.query(`update project set updated_at=now() where id=$1`, [ind]);
   return r.rows[0];
 }
 
@@ -40,6 +43,44 @@ export async function getProject(userId: string, id?: number) {
 export async function listProjects(userId: string, limit = 30) {
   const r = await pool.query<Project>(`select * from project where user_id=$1 order by updated_at desc limit $2`, [userId, limit]);
   return r.rows;
+}
+
+/** Proyek utama (bukan pekerjaan di dalam proyek lain) yang boleh jadi induk. Satu tingkat saja. */
+export async function indukSah(userId: string, id: number) {
+  const r = await pool.query<{ id: string }>(`select id from project where user_id=$1 and id=$2 and induk_id is null`, [userId, id]);
+  return r.rows[0] ? Number(r.rows[0].id) : null;
+}
+
+/** Proyek utama milik pengguna + jumlah pekerjaan di dalamnya (untuk sidebar & daftar). */
+export async function listProyekUtama(userId: string, limit = 40) {
+  const r = await pool.query<Project & { n_kerja: string; terakhir: Date }>(
+    `select p.*, (select count(*) from project c where c.induk_id=p.id) n_kerja,
+            greatest(p.updated_at, coalesce((select max(c.updated_at) from project c where c.induk_id=p.id), p.updated_at)) terakhir
+       from project p where p.user_id=$1 and p.induk_id is null order by terakhir desc limit $2`,
+    [userId, limit],
+  );
+  return r.rows.map((x) => ({ ...x, n_kerja: Number(x.n_kerja) }));
+}
+
+/** Pekerjaan di dalam satu proyek. */
+export async function listPekerjaan(userId: string, induk: number) {
+  const r = await pool.query<Project>(`select * from project where user_id=$1 and induk_id=$2 order by created_at desc`, [userId, induk]);
+  return r.rows;
+}
+
+/**
+ * Pindahkan proyek ke dalam proyek lain (jadi pekerjaannya) atau keluarkan (induk null).
+ * Proyek yang sudah punya pekerjaan tidak bisa dipindah ke dalam proyek lain (maksimal satu tingkat).
+ */
+export async function pindahProyek(userId: string, id: number, induk: number | null) {
+  if (induk === id) return "Proyek tidak bisa masuk ke dirinya sendiri.";
+  if (induk) {
+    if (!(await indukSah(userId, induk))) return "Proyek tujuan tidak ditemukan.";
+    const n = await pool.query(`select 1 from project where induk_id=$1 limit 1`, [id]);
+    if (n.rowCount) return "Proyek ini sudah berisi pekerjaan, jadi tidak bisa dimasukkan ke proyek lain.";
+  }
+  await pool.query(`update project set induk_id=$3, updated_at=now() where user_id=$1 and id=$2`, [userId, id, induk]);
+  return "";
 }
 
 export async function countActive(userId: string) {

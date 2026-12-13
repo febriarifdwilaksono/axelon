@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const plan = await userPlan(user);
-  const [koin, profil, projects, langganan] = await Promise.all([saldo(user.id), getProfil(user.id), listProjects(user.id, 40), daftarLangganan(user.id)]);
+  const [koin, profil, projects, langganan] = await Promise.all([saldo(user.id), getProfil(user.id), listProjects(user.id, 300), daftarLangganan(user.id)]);
   const profilKurang = Object.keys(profil).length < 3;
   const groups: NavGroup[] = [
     {
@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
   ];
-  const navProjects = projects.map((p) => ({ id: Number(p.id), title: p.title, status: p.status, emoji: getTeam(p.team)?.emoji ?? "📁" }));
+  const navProjects = projects.map((p) => ({ id: Number(p.id), title: p.title, status: p.status, emoji: getTeam(p.team)?.emoji ?? "📁", induk: p.induk_id ? Number(p.induk_id) : null }));
 
   // Kartu dompet: saldo koin + langganan dengan sisa hari (paling lama habis ditampilkan duluan).
   const subs = langganan
