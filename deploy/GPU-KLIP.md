@@ -71,6 +71,7 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
 ## Suara VoxCPM 2 (endpoint kedua, 2026-12-13)
 
 - Template privat `axelon-suara-voxcpm2`: image `vastai/vllm-omni:v0.30.0-cuda-13.0`, `VLLM_MODEL=openbmb/VoxCPM2`, `--omni`, disk 40 GB. On-start: `SERVERLESS=true`, `BACKEND=vllm`, `OPENAI_ROUTES=/v1/audio/speech`, `BENCHMARK_ROUTE=/v1/audio/speech`, `BENCHMARK_SPEECH_VOICE=default`. Filter GPU 24 GB, CUDA >= 13, <= $0,40/jam.
+- Image vllm-omni TIDAK membawa paket Python `voxcpm` (log: `Could not import ('VoxCPM',) from voxcpm.core ... No module named 'voxcpm'`). On-start memasangnya sebelum `entrypoint.sh`, tanpa mengganti torch: `pip install --no-deps voxcpm==2.0.3`, lalu dependensi ringan (einops, inflect, addict, wetext, simplejson, sortedcontainers, soundfile, librosa, argbind, torchaudio) dengan constraint versi torch/vllm yang sudah ada (`pip freeze` -> `/tmp/pin.txt`). Jangan pakai `PROVISIONING_PIP=voxcpm` (menarik torch baru dan merusak vllm-omni).
 - Endpoint `axelon-suara`. Di VPS isi `VAST_ENDPOINT_SUARA=axelon-suara` (kunci akun sama dengan klip).
 - Website: 4 suara (Fajar, Yoga, Dewi, Rani) berlabel "VoxCPM 2". Suara dirancang dari deskripsi sekali (rekaman acuan), lalu tiap kalimat meniru rekaman itu supaya suaranya sama.
 - Harga: `KOIN_SUARA_GPU_100` (default 60 koin/100 huruf), dijaga min 2,5x modal. Modal dicatat per kalimat: waktu GPU + 60 detik bangun/tunggu dibagi rata per 450 huruf, tarif `VAST_SUARA_USD_JAM` (default 0,45).
