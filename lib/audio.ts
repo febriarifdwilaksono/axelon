@@ -24,7 +24,13 @@ function jalankan(cmd: string, args: string[], batasMs: number): Promise<string>
   });
 }
 
-// Satu ekstraksi pada satu waktu supaya VPS kecil tidak kehabisan CPU.
+// Satu ekstraksi pada satu waktu supaya VPS kecil tidak kehabisan CPU; satu pengguna hanya boleh satu antrean.
+const sedangJalan = new Set<string>();
+export function kunciPengguna(userId: string): (() => void) | null {
+  if (sedangJalan.has(userId)) return null;
+  sedangJalan.add(userId);
+  return () => sedangJalan.delete(userId);
+}
 let jalan = 0;
 const antri: (() => void)[] = [];
 async function giliran<T>(fn: () => Promise<T>): Promise<T> {
@@ -36,19 +42,30 @@ async function giliran<T>(fn: () => Promise<T>): Promise<T> {
 export const folderSementara = () => mkdtemp(path.join(tmpdir(), "transkrip-"));
 export const hapusFolder = (dir: string) => rm(dir, { recursive: true, force: true }).catch(() => {});
 
-/** Ambil audio mono 16 kHz (mp3 32 kbps, ~14 MB/jam) lalu ukur durasinya (detik). Melempar error kalau file tidak bisa dibaca. */
-export async function siapkanAudio(dir: string, masuk: string): Promise<{ file: string; detik: number }> {
-  const fmt = (await jalankan("ffprobe", ["-v", "error", ...KUNCI, "-show_entries", "format=format_name", "-of", "default=nw=1:nk=1", masuk], 30_000)).trim();
+export class TerlaluPanjang extends Error {
+  constructor(public menit: number) { super("terlalu panjang"); }
+}
+
+/**
+ * Ambil audio mono 16 kHz (mp3 32 kbps, ~14 MB/jam) lalu ukur durasinya (detik). Melempar error kalau file tidak bisa dibaca,
+ * atau TerlaluPanjang kalau durasi di atas maksMenit (dicek dari header SEBELUM decode; ffmpeg juga dipotong di batas itu).
+ */
+export async function siapkanAudio(dir: string, masuk: string, maksMenit: number): Promise<{ file: string; detik: number }> {
+  const info = (await jalankan("ffprobe", ["-v", "error", ...KUNCI, "-show_entries", "format=format_name,duration", "-of", "default=nw=1", masuk], 30_000)).trim();
+  const fmt = /format_name=(.*)/.exec(info)?.[1]?.trim() ?? "";
   if (!fmt || !fmt.split(",").some((f) => FORMAT_OK.includes(f))) throw new Error(`format ditolak: ${fmt.slice(0, 40)}`);
+  const durasiHeader = Number(/duration=([\d.]+)/.exec(info)?.[1]);
+  if (Number.isFinite(durasiHeader) && durasiHeader > maksMenit * 60) throw new TerlaluPanjang(Math.ceil(durasiHeader / 60));
   const keluar = path.join(dir, "audio.mp3");
   await giliran(() =>
-    jalankan("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...KUNCI, "-i", masuk, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", "-f", "mp3", keluar], 600_000),
+    jalankan("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...KUNCI, "-i", masuk, "-t", String(maksMenit * 60 + 1), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", "-f", "mp3", keluar], 300_000),
   );
   const s = await stat(keluar).catch(() => null);
   if (!s || s.size < 1000) throw new Error("audio kosong");
   const d = await jalankan("ffprobe", ["-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", keluar], 30_000);
   const detik = Number(d.trim());
   if (!Number.isFinite(detik) || detik <= 0) throw new Error("durasi tidak terbaca");
+  if (detik > maksMenit * 60) throw new TerlaluPanjang(Math.ceil(detik / 60));
   return { file: keluar, detik };
 }
 
