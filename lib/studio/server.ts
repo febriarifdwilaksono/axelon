@@ -1,6 +1,6 @@
 // KHUSUS SERVER. Mesin Studio AI: router penyedia termurah + cadangan, harga acuan otomatis, job & pengembalian koin.
 import { createWriteStream } from "node:fs";
-import { mkdir, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -256,9 +256,11 @@ export type Job = {
   error: string | null;
   checked_at: Date | null;
   created_at: Date;
+  project_id?: number | null;
 };
 
-export async function buatJob(userId: string, modelKey: string, raw: Record<string, unknown>) {
+/** projectId: generate dari ruang kerja proyek; hasilnya ikut disalin ke Drive & papan tugas proyek itu. */
+export async function buatJob(userId: string, modelKey: string, raw: Record<string, unknown>, projectId: number | null = null) {
   const m = modelOf(modelKey);
   if (!m) return { error: "Model tidak ditemukan.", status: 404 };
   const b = bersihkan(m, raw);
@@ -277,8 +279,8 @@ export async function buatJob(userId: string, modelKey: string, raw: Record<stri
   const sisa = await pakai(userId, h.koin, `Studio: ${m.nama}`);
   if (sisa == null) return { error: `Koin kurang. Butuh ${h.koin.toLocaleString("id-ID")} koin.`, status: 402, butuh: h.koin };
   const r = await pool.query<{ id: number }>(
-    `insert into studio_job (user_id, model_key, variant, input, units, price_koin) values ($1,$2,$3,$4,$5,$6) returning id`,
-    [userId, modelKey, h.varian, JSON.stringify(b.ok), h.satuan, h.koin],
+    `insert into studio_job (user_id, model_key, variant, input, units, price_koin, project_id) values ($1,$2,$3,$4,$5,$6,$7) returning id`,
+    [userId, modelKey, h.varian, JSON.stringify(b.ok), h.satuan, h.koin, projectId],
   );
   const id = r.rows[0].id;
   await kirim(id);
@@ -414,8 +416,31 @@ async function simpanHasil(id: number, urls: string[]) {
       files.push(nama);
     }
     await pool.query(`update studio_job set result_files=$2 where id=$1`, [id, files]);
+    await keProyek(id, files);
   } catch (e) {
     console.error("studio simpan hasil", id, e instanceof Error ? e.message : e);
+  }
+}
+
+// Salin hasil job proyek ke Drive proyek (base64 di project_doc) supaya muncul di Hasil AI, Drive, dan papan tugas.
+const MAKS_KE_DRIVE = 40 * 1024 * 1024;
+export async function keProyek(id: number, files: string[]) {
+  const j = await ambil(id);
+  if (!j?.project_id) return;
+  const m = modelOf(j.model_key);
+  const { saveDoc } = await import("../docs");
+  for (let i = 0; i < files.length; i++) {
+    const ext = files[i].split(".").pop() ?? "";
+    const dir = ["jpg", "png", "webp"].includes(ext) ? "media" : ext === "mp4" ? "video" : ["mp3", "wav"].includes(ext) ? "audio" : "";
+    if (!dir) continue;
+    const st = await stat(path.join(DIR_HASIL, files[i])).catch(() => null);
+    if (!st || st.size > MAKS_KE_DRIVE) continue;
+    const p = `${dir}/ai-${id}${files.length > 1 ? `-${i + 1}` : ""}.${ext}`;
+    await saveDoc(Number(j.project_id), p, (await readFile(path.join(DIR_HASIL, files[i]))).toString("base64"));
+    const prompt = String(j.input.prompt ?? j.input.teks ?? "").replace(/\s+/g, " ").slice(0, 70);
+    await pool.query(`update project_task set title=$3, biaya=$4, catatan=coalesce(catatan, $5) where project_id=$1 and hasil=$2`, [
+      j.project_id, p, `${m?.nama ?? "Studio AI"}: ${prompt || p}`.slice(0, 200), i === 0 ? j.price_koin : null, `Dibuat di Studio AI proyek. Prompt: ${String(j.input.prompt ?? j.input.teks ?? "").slice(0, 1500)}`,
+    ]);
   }
 }
 
@@ -472,11 +497,14 @@ export function publikJob(j: Job) {
     error: j.status === "gagal" ? j.error : null,
     hasil: j.status === "selesai" ? (j.result_urls ?? []).map((_, i) => `/api/studio/hasil/${j.id}?i=${i}`) : [],
     dibuat: j.created_at,
+    proyek: j.project_id ? Number(j.project_id) : null,
   };
 }
 
-export async function riwayatJob(userId: string, limit = 24) {
-  const r = await pool.query<Job>(`select * from studio_job where user_id=$1 order by created_at desc limit $2`, [userId, limit]);
+export async function riwayatJob(userId: string, limit = 24, projectId?: number) {
+  const r = projectId
+    ? await pool.query<Job>(`select * from studio_job where user_id=$1 and project_id=$3 order by created_at desc limit $2`, [userId, limit, projectId])
+    : await pool.query<Job>(`select * from studio_job where user_id=$1 order by created_at desc limit $2`, [userId, limit]);
   return r.rows;
 }
 

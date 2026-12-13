@@ -15,6 +15,9 @@ import { agentThumb } from "@/lib/agent-photo";
 import { agentSlug } from "@/lib/skills";
 import { KATEGORI_PROYEK, KOLOM, MODUL, alatTim, kb, listTugas, modulAktif, tautanPublik, ukuranAsli } from "@/lib/workspace";
 import { Kanban } from "@/components/kanban";
+import { StudioProyek } from "@/components/studio-proyek";
+import { saldo } from "@/lib/koin";
+import { publikJob, riwayatJob, setelanHarga, tabelHarga } from "@/lib/studio/server";
 import { BASE_URL } from "@/lib/auth";
 
 export const metadata = { title: "Ruang kerja proyek" };
@@ -24,6 +27,7 @@ const TABS = [
   { key: "ringkasan", label: "Ringkasan", ikon: "🏠" },
   { key: "tugas", label: "Tugas", ikon: "✅" },
   { key: "agen", label: "Agen", ikon: "🧑‍💼" },
+  { key: "studio", label: "Studio AI", ikon: "🪄" },
   { key: "hasil", label: "Hasil AI", ikon: "✨" },
   { key: "avatar", label: "Suara & Avatar", ikon: "🎙️" },
   { key: "alat", label: "Alat", ikon: "🧰" },
@@ -109,10 +113,10 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const prompt = done ? `Tampilkan hasil proyek Axelon #${pid}` : `Lanjutkan proyek Axelon #${pid}`;
 
   const adaCover = docs.some((d) => d.path === "cover.jpg");
-  const gambar = docs.filter((d) => d.path === "cover.jpg" || /^media\/[a-z0-9-]+\.jpg$/.test(d.path) || /^unggahan\/[\w-]+\.(jpg|png|webp)$/.test(d.path));
+  const gambar = docs.filter((d) => d.path === "cover.jpg" || /^media\/[a-z0-9-]+\.(jpg|png|webp)$/.test(d.path) || /^unggahan\/[\w-]+\.(jpg|png|webp)$/.test(d.path));
   const gambarAI = gambar.filter((d) => !d.path.startsWith("unggahan/"));
   const videos = docs.filter((d) => /^(video|media)\/[\w-]+\.mp4$/.test(d.path));
-  const suara = docs.filter((d) => /^audio\/[\w-]+\.mp3$/.test(d.path));
+  const suara = docs.filter((d) => /^audio\/[\w-]+\.(mp3|wav)$/.test(d.path));
   const landing = docs.filter((d) => /^landing\/[\w-]+\.html?$/.test(d.path));
   const kodeVideo = Array.from(new Set(docs.map((d) => d.path.match(/^konten\/(TT\d{2,3})\//)?.[1]).filter(Boolean))) as string[];
   const fileDrive = docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video|audio)\//.test(d.path));
@@ -123,6 +127,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const hasilCount = gambarAI.length + videos.length + suara.length + (bab.length ? 1 : 0);
   const halAktif = landing.find((l) => l.path === sp.hal)?.path ?? landing[0]?.path ?? "";
   const landingHtml = tab === "landing" && halAktif ? await getDoc(pid, halAktif) : null;
+  const studio = tab === "studio" ? await Promise.all([tabelHarga(), setelanHarga(), saldo(user.id), riwayatJob(user.id, 60, pid)]) : null;
   const status = done ? "Selesai" : p.status === "review" ? "Menunggu persetujuan kamu" : `Tahap ${tahapSelesai + 1} dari ${total}`;
   const due = p.due_date ? new Date(p.due_date) : null;
   const sisaHari = due ? Math.ceil((due.getTime() - Date.now()) / 86_400_000) : null;
@@ -230,6 +235,13 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                   })}
                 </div>
                 <div className="mt-3 text-xs text-mute">Sedang bertugas: <b className="text-white">{done ? "semua selesai" : `${t.steps[p.step]?.agent} (${t.steps[p.step]?.title})`}</b></div>
+              </Panel>
+
+              <Panel id={pid} tab="studio" sembunyi={!modul.has("studio")} ikon="🪄" judul="Studio AI" sub="Generate gambar, video, suara">
+                <div className="space-y-2 text-xs text-mute">
+                  <div className="flex gap-1.5">{["🖼️ Gambar", "🎬 Video", "🎵 Suara"].map((x) => <span key={x} className="rounded-full border border-line px-2 py-0.5">{x}</span>)}</div>
+                  <p>Pilih model, atur rasio & durasi, lihat harga sebelum generate. Hasilnya langsung masuk proyek ini.</p>
+                </div>
               </Panel>
 
               <Panel id={pid} tab="hasil" sembunyi={!modul.has("hasil")} ikon="✨" judul="Hasil AI" sub="Gambar, video, suara, ebook" jumlah={hasilCount}>
@@ -420,6 +432,18 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 <button className="btn-primary">Simpan tim agen</button>
               </form>
             </details>
+          </section>
+        )}
+
+        {tab === "studio" && studio && (
+          <section className="mt-5">
+            <StudioProyek
+              pid={pid}
+              tabel={studio[0]}
+              setelan={(({ infoKurs: _k, ...s }) => (void _k, s))(studio[1])}
+              koinAwal={studio[2]}
+              jobsAwal={studio[3].map((j) => JSON.parse(JSON.stringify(publikJob(j))))}
+            />
           </section>
         )}
 

@@ -55,9 +55,9 @@ export async function hapusTugas(projectId: number, id: number) {
 
 /** Hasil AI (gambar, video, suara) otomatis jadi kartu di kolom "Perlu dicek". Dipanggil dari saveDoc. */
 export function jenisHasil(path: string): "gambar" | "video" | "suara" | null {
-  if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.jpg$/.test(path)) return "gambar";
+  if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) return "gambar";
   if (/^(video|media)\/[\w-]+\.mp4$/.test(path)) return "video";
-  if (/^audio\/[\w-]+\.mp3$/.test(path)) return "suara";
+  if (/^audio\/[\w-]+\.(mp3|wav)$/.test(path)) return "suara";
   return null;
 }
 export async function kartuHasil(projectId: number, path: string) {
@@ -79,6 +79,7 @@ export async function kartuHasil(projectId: number, path: string) {
 export const MODUL = [
   { key: "tugas", label: "Tugas", ikon: "✅", desc: "Papan tugas kanban & tahap agen" },
   { key: "agen", label: "Agen", ikon: "🧑‍💼", desc: "Tim agen proyek ini" },
+  { key: "studio", label: "Studio AI", ikon: "🪄", desc: "Generate gambar, video, suara di proyek" },
   { key: "hasil", label: "Hasil AI", ikon: "✨", desc: "Galeri gambar, video, ebook" },
   { key: "avatar", label: "Suara & Avatar", ikon: "🎙️", desc: "Voice over & video wajah" },
   { key: "alat", label: "Alat", ikon: "🧰", desc: "Alat yang dipakai agen" },
@@ -171,7 +172,7 @@ export async function semuaFile(userId: string, cari = "") {
 export function jenisFile(path: string): "gambar" | "video" | "audio" | "html" | "dok" {
   if (/\.(jpe?g|png|webp)$/i.test(path)) return "gambar";
   if (/\.mp4$/i.test(path)) return "video";
-  if (/\.mp3$/i.test(path)) return "audio";
+  if (/\.(mp3|wav)$/i.test(path)) return "audio";
   if (/\.html?$/i.test(path)) return "html";
   return "dok";
 }
