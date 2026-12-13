@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
-import { hargaDari, mulaiDari, type TabelHarga } from "@/lib/studio/hitung";
+import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
 export type JobProyek = { id: number; model: string; nama: string; kategori: Kategori; prompt: string; koin: number; status: string; error: string | null; hasil: string[]; dibuat: string };
@@ -215,10 +215,11 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
                     <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute" title={g.ket}>{g.ikon} {g.label}</div>
                     {MODELS.filter((x) => x.kategori === kat && x.tier === g.key).map((x) => {
                       const mulai = mulaiDari(tabel, setelan, x.key);
+                      const lb = labelHarga(tabel, setelan, x.key);
                       return (
                         <button key={x.key} type="button" disabled={mulai == null} onClick={() => { pilihModel(x.key); tutup(); }} className="flex w-full items-start justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 disabled:opacity-40">
                           <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"} <span className="text-[10px] font-normal text-mute">· {x.pembuat}</span></span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
-                          <span className="shrink-0 text-[11px] text-lime">{mulai == null ? "–" : `🪙 ${rp(mulai)}`}</span>
+                          <span className="shrink-0 text-right text-[11px] text-lime">{mulai == null || !lb ? "–" : <><span className="block font-semibold">🪙 {lb.utama}</span>{lb.sub && <span className="block text-[10px] font-normal text-lime/70">{lb.sub}</span>}</>}</span>
                         </button>
                       );
                     })}
@@ -257,6 +258,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
             )}
           </Chip>
           <div className="ml-auto flex items-center gap-3">
+            {harga && <span className="hidden text-[11px] text-amber-200/80 md:block" title="Rincian harga">{rincianHarga(key, harga.koin, harga.satuan)}{jumlah > 1 ? ` × ${jumlah}` : ""}</span>}
             <span className="hidden text-[11px] text-mute sm:block">Saldo 🪙 {rp(koin)}{kurang && <> · <Link href="/app/koin" className="text-violet-300">Isi koin</Link></>}</span>
             <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim() || (!!fotoParam?.wajib && !vals[fotoParam.key])} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
               {busy ? "Memulai…" : `Generate ✦ ${harga ? `🪙 ${rp(total)}` : "–"}`}

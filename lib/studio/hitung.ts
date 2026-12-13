@@ -28,3 +28,38 @@ export function mulaiDari(t: TabelHarga, s: SetelanHarga, modelKey: string) {
     .map((x) => (x.lockKoin ? bulatkanCantik(Math.max(s.minKoin, x.lockKoin * satuan)) : hargaKoin(x.acuanUsd, satuan, s)));
   return xs.length ? Math.min(...xs) : null;
 }
+
+const fmt = (n: number) => Math.round(n).toLocaleString("id-ID");
+
+/** Harga per satuan yang mudah dipahami pelanggan: "200 / gambar", "3.740 / detik", "410 / 1.000 karakter". */
+export function labelHarga(t: TabelHarga, s: SetelanHarga, modelKey: string, p?: Record<string, unknown>): { utama: string; sub?: string } | null {
+  const m = modelOf(modelKey);
+  if (!m) return null;
+  const pp = p ?? { ...bawaan(m), ...m.contoh };
+  let koin: number;
+  let satuan: number;
+  const h = hargaDari(t, s, modelKey, pp);
+  if (h) {
+    koin = h.koin;
+    satuan = h.satuan;
+  } else {
+    const k = mulaiDari(t, s, modelKey);
+    if (k == null) return null;
+    koin = k;
+    satuan = m.satuanDipakai(pp);
+  }
+  const per = koin / Math.max(satuan, 0.0001);
+  if (m.satuan === "gambar") return { utama: `${fmt(per)} / gambar` };
+  if (m.satuan === "detik") return { utama: `${fmt(per)} / detik`, sub: `≈ ${fmt(per * 5)} / 5 detik` };
+  return { utama: `${fmt(per)} / 1.000 karakter`, sub: "≈ 1 menit suara" };
+}
+
+/** Rincian total untuk tombol/ringkasan: "5 detik × 3.740 / detik". */
+export function rincianHarga(modelKey: string, koin: number, satuan: number) {
+  const m = modelOf(modelKey);
+  if (!m) return "";
+  const per = koin / Math.max(satuan, 0.0001);
+  if (m.satuan === "gambar") return `1 gambar × ${fmt(per)}`;
+  if (m.satuan === "detik") return `${fmt(satuan)} detik × ${fmt(per)} / detik`;
+  return `${fmt(satuan * 1000)} karakter (harga mulai dari ${fmt(koin)} koin)`;
+}

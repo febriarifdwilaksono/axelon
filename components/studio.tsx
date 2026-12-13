@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
-import { hargaDari, mulaiDari, type TabelHarga } from "@/lib/studio/hitung";
+import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
 type JobPub = { id: number; model: string; nama: string; kategori: Kategori; prompt: string; koin: number; status: string; error: string | null; hasil: string[]; dibuat: string };
@@ -85,6 +85,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
               <div className="grid gap-2 sm:grid-cols-2">
                 {daftar.map((x) => {
                   const mulai = mulaiDari(tabel, setelan, x.key);
+                  const lb = labelHarga(tabel, setelan, x.key);
                   return (
                     <button key={x.key} onClick={() => pilih(x.key)} disabled={mulai == null} className={`card p-4 text-left transition ${key === x.key ? "border-brand" : "hover:border-brand/50"} disabled:opacity-50`}>
                       <div className="flex items-baseline justify-between gap-2">
@@ -92,7 +93,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
                         <span className="text-[11px] text-mute">{x.pembuat}</span>
                       </div>
                       <p className="mt-1 text-xs text-mute">{x.ringkas}</p>
-                      <div className="mt-2 text-xs font-semibold text-lime">{mulai == null ? "Belum tersedia" : `mulai ${rp(mulai)} koin`}</div>
+                      <div className="mt-2 text-xs font-semibold text-lime">{mulai == null || !lb ? "Belum tersedia" : <>🪙 mulai {lb.utama}{lb.sub && <span className="ml-1 font-normal text-lime/70">{lb.sub}</span>}</>}</div>
                     </button>
                   );
                 })}
@@ -110,7 +111,7 @@ export function Studio({ tabel, setelan, koinAwal, jobsAwal, pilihAwal }: { tabe
             <div className="text-sm">
               <div className="text-mute">Biaya</div>
               <div className="text-xl font-bold">{harga ? `🪙 ${rp(harga.koin)}` : "–"}</div>
-              {harga && m.satuan === "1.000 karakter" && <div className="text-xs text-mute">{String(vals.teks ?? "").length} karakter</div>}
+              {harga && <div className="text-xs text-mute">{rincianHarga(key, harga.koin, harga.satuan)}</div>}
             </div>
             <button disabled={busy || !harga || kurang} className="btn-primary">{busy ? "Memulai..." : "Buat Sekarang"}</button>
           </div>
