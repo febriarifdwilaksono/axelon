@@ -17,6 +17,10 @@ const CA_URL = process.env.VAST_CA_URL || "https://console.vast.ai/static/jvasta
 export function vastAktif() {
   return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP);
 }
+/** Suara (VoxCPM 2) di GPU sendiri: aktif kalau kunci akun + nama endpoint suara diisi. */
+export function vastSuaraAktif() {
+  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA);
+}
 
 let caPem: string | null = null;
 async function caVast() {
@@ -57,7 +61,8 @@ async function rute(nama: string, key: string, cost: number, idx: number): Promi
   return (await r.json()) as Rute;
 }
 
-function postWorker(url: string, body: unknown, ca: string, batasMs: number): Promise<{ status: number; json: unknown }> {
+type JawabWorker = { status: number; json: unknown; buf: Buffer; jenis: string };
+function postWorker(url: string, body: unknown, ca: string, batasMs: number): Promise<JawabWorker> {
   return new Promise((resolve, reject) => {
     const data = Buffer.from(JSON.stringify(body));
     const u = new URL(url);
@@ -68,10 +73,15 @@ function postWorker(url: string, body: unknown, ca: string, batasMs: number): Pr
         const parts: Buffer[] = [];
         res.on("data", (c: Buffer) => parts.push(c));
         res.on("end", () => {
-          const s = Buffer.concat(parts).toString("utf8");
+          const buf = Buffer.concat(parts);
+          const jenis = String(res.headers["content-type"] ?? "");
           let json: unknown = null;
-          try { json = JSON.parse(s); } catch { json = { raw: s.slice(0, 300) }; }
-          resolve({ status: res.statusCode ?? 0, json });
+          // Rute audio (/v1/audio/speech) membalas byte audio, bukan JSON.
+          if (!/^audio\//.test(jenis)) {
+            const s = buf.toString("utf8");
+            try { json = JSON.parse(s); } catch { json = { raw: s.slice(0, 300) }; }
+          }
+          resolve({ status: res.statusCode ?? 0, json, buf, jenis });
         });
       },
     );
@@ -81,7 +91,7 @@ function postWorker(url: string, body: unknown, ca: string, batasMs: number): Pr
   });
 }
 
-export type HasilVast = { ok: true; json: unknown; detikGpu: number | null; detikTotal: number } | { ok: false; pesan: string };
+export type HasilVast = { ok: true; json: unknown; buf: Buffer; jenis: string; detikGpu: number | null; detikTotal: number } | { ok: false; pesan: string };
 
 /** Kirim satu permintaan ke endpoint serverless. Menunggu worker bangun (cold start) sampai `tungguMaksMs`. */
 export async function mintaVast(nama: string, rutePath: string, payload: unknown, opsi: { cost?: number; tungguMaksMs?: number; kerjaMaksMs?: number } = {}): Promise<HasilVast> {
@@ -102,10 +112,12 @@ export async function mintaVast(nama: string, rutePath: string, payload: unknown
         r = await rute(nama, key, opsi.cost ?? 100, idx);
         idx = r.request_idx ?? idx;
       }
-      const res = await postWorker(new URL(rutePath, r.url).toString(), { auth_data: r, session_id: null, payload }, ca, kerjaMaks).catch((e: Error) => ({ status: 0, json: { error: e.message } }));
+      const mulaiKerja = Date.now();
+      const res: JawabWorker = await postWorker(new URL(rutePath, r.url).toString(), { auth_data: r, session_id: null, payload }, ca, kerjaMaks).catch((e: Error) => ({ status: 0, json: { error: e.message }, buf: Buffer.alloc(0), jenis: "" }));
       if (res.status >= 200 && res.status < 300) {
         const t = (res.json as { timings?: { generation_ms?: number } } | null)?.timings;
-        return { ok: true, json: res.json, detikGpu: t?.generation_ms ? t.generation_ms / 1000 : null, detikTotal: (Date.now() - mulai) / 1000 };
+        const detikGpu = t?.generation_ms ? t.generation_ms / 1000 : (Date.now() - mulaiKerja) / 1000;
+        return { ok: true, json: res.json, buf: res.buf, jenis: res.jenis, detikGpu, detikTotal: (Date.now() - mulai) / 1000 };
       }
       // Worker hilang / sibuk (503, 429, koneksi putus) -> rute ulang ke worker lain.
       if (res.status === 0 || res.status === 429 || res.status >= 500) {
@@ -168,4 +180,34 @@ export async function klipWan(prompt: string, gambarUrl: string): Promise<{ mp4:
   const o = j.output?.find((x) => x.data && (/video/.test(x.mimetype ?? "") || /\.(mp4|webm)$/i.test(x.filename ?? "")));
   if (!o?.data) return { error: `output kosong ${JSON.stringify(j.output ?? []).slice(0, 200)}` };
   return { mp4: Buffer.from(o.data, "base64"), detikGpu: r.detikGpu, detikTotal: r.detikTotal };
+}
+
+// ---------------- Suara VoxCPM 2 (openbmb/VoxCPM2 di vLLM-Omni, rute OpenAI /v1/audio/speech) ----------------
+// Bahasa Indonesia didukung (30 bahasa). Suara dirancang dari deskripsi dalam kurung di awal teks; supaya suara SAMA di semua
+// kalimat, deskripsi dipakai sekali untuk membuat rekaman acuan, lalu tiap kalimat meniru rekaman acuan itu (ref_audio).
+const MODEL_SUARA = () => process.env.VAST_SUARA_MODEL || "openbmb/VoxCPM2";
+const KALIMAT_ACUAN = "Halo semuanya, selamat datang lagi. Hari ini aku mau berbagi cerita singkat yang semoga bermanfaat buat kamu.";
+const acuan = new Map<string, Promise<string>>(); // deskripsi -> data:audio/wav;base64,...
+
+async function ucapVast(payload: Record<string, unknown>) {
+  const r = await mintaVast(process.env.VAST_ENDPOINT_SUARA!, "/v1/audio/speech", { model: MODEL_SUARA(), voice: "default", response_format: "wav", ...payload }, { cost: 500, tungguMaksMs: 10 * 60_000, kerjaMaksMs: 3 * 60_000 });
+  if (!r.ok) throw new Error(r.pesan);
+  if (r.buf.length < 1000 || !/audio|octet/.test(r.jenis)) throw new Error(`balasan bukan audio (${r.jenis}): ${JSON.stringify(r.json).slice(0, 200)}`);
+  return { wav: r.buf, detikGpu: r.detikGpu ?? 0 };
+}
+
+function rekamanAcuan(deskripsi: string) {
+  let p = acuan.get(deskripsi);
+  if (!p) {
+    p = ucapVast({ input: `(${deskripsi})${KALIMAT_ACUAN}` }).then((x) => `data:audio/wav;base64,${x.wav.toString("base64")}`);
+    p.catch(() => acuan.delete(deskripsi));
+    acuan.set(deskripsi, p);
+  }
+  return p;
+}
+
+/** Satu kalimat suara VoxCPM 2 dengan suara yang konsisten (meniru rekaman acuan dari deskripsi suara). */
+export async function suaraVox(teks: string, deskripsi: string) {
+  const ref = await rekamanAcuan(deskripsi);
+  return ucapVast({ input: teks, ref_audio: ref });
 }
