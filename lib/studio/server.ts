@@ -1,4 +1,9 @@
 // KHUSUS SERVER. Mesin Studio AI: router penyedia termurah + cadangan, harga acuan otomatis, job & pengembalian koin.
+import { createWriteStream } from "node:fs";
+import { mkdir, readdir, stat, unlink } from "node:fs/promises";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { pool } from "../db";
 import { pakai, tambah } from "../koin";
 import { ADAPTOR, type Adaptor } from "./penyedia";
@@ -247,6 +252,7 @@ export type Job = {
   tried: number[];
   cost_usd: Num | null;
   result_urls: string[] | null;
+  result_files: string[] | null;
   error: string | null;
   checked_at: Date | null;
   created_at: Date;
@@ -357,13 +363,14 @@ export async function cekJob(id: number, paksa = false) {
     await gagalKembalikan(id, "Server tidak tersedia. Koin sudah dikembalikan.");
     return ambil(id);
   }
-  const res = await a.cek(dekrip(p.api_key_enc), job.task_id, n(p.usd_per_credit));
+  const res = await a.cek(dekrip(p.api_key_enc), job.task_id, n(p.usd_per_credit), { model: job.model_key, varian: job.variant, satuan: n(job.units), input: job.input });
   if (res.state === "selesai") {
     const u = await pool.query(
       `update studio_job set status='selesai', result_urls=$2, cost_usd=$3, updated_at=now() where id=$1 and status='jalan' returning id`,
       [id, res.urls, res.biayaUsd],
     );
     if (u.rowCount && job.offer_id && res.biayaUsd) await pelajariBiaya(job.offer_id);
+    if (u.rowCount) void simpanHasil(id, res.urls);
   } else if (res.state === "gagal") {
     console.error("studio job gagal", id, p.kind, res.pesan);
     const pesan = /nsfw|sensitive|policy|safety|inappropriate|prohibited/i.test(res.pesan)
@@ -385,6 +392,42 @@ export async function cekJob(id: number, paksa = false) {
   return job;
 }
 
+// ---------------- Simpan hasil di server sendiri ----------------
+// Penyedia menghapus hasil setelah ~14 hari; salinan disimpan di DATA_DIR selama SIMPAN_HARI (bawaan 90 hari).
+export const DIR_HASIL = path.join(process.env.DATA_DIR || "/app/data", "studio");
+const SIMPAN_HARI = Math.max(7, Number(process.env.STUDIO_SIMPAN_HARI) || 90);
+const MAKS_BYTE = 400 * 1024 * 1024;
+const EKS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "video/mp4": "mp4", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav" };
+
+async function simpanHasil(id: number, urls: string[]) {
+  try {
+    await mkdir(DIR_HASIL, { recursive: true });
+    const files: string[] = [];
+    for (let i = 0; i < urls.length; i++) {
+      if (!/^https:\/\//.test(urls[i])) return;
+      const r = await fetch(urls[i], { signal: AbortSignal.timeout(300_000) });
+      if (!r.ok || !r.body) return;
+      if (Number(r.headers.get("content-length") || 0) > MAKS_BYTE) return;
+      const type = (r.headers.get("content-type") || "").split(";")[0];
+      const nama = `${id}-${i}.${EKS[type] ?? "bin"}`;
+      await pipeline(Readable.fromWeb(r.body as never), createWriteStream(path.join(DIR_HASIL, nama)));
+      files.push(nama);
+    }
+    await pool.query(`update studio_job set result_files=$2 where id=$1`, [id, files]);
+  } catch (e) {
+    console.error("studio simpan hasil", id, e instanceof Error ? e.message : e);
+  }
+}
+
+async function bersihkanHasilLama() {
+  const batas = Date.now() - SIMPAN_HARI * 86400_000;
+  const xs = await readdir(DIR_HASIL).catch(() => [] as string[]);
+  for (const f of xs) {
+    const st = await stat(path.join(DIR_HASIL, f)).catch(() => null);
+    if (st && st.mtimeMs < batas) await unlink(path.join(DIR_HASIL, f)).catch(() => {});
+  }
+}
+
 // Dijalankan berkala dari instrumentation.ts: selesaikan job yang ditinggal pelanggan, bersihkan file, segarkan kurs & harga.
 let sweepJalan = false;
 let terakhirJam = 0;
@@ -400,6 +443,12 @@ export async function sweep() {
     if (Date.now() - terakhirJam > 3600_000) {
       terakhirJam = Date.now();
       await segarkanKurs().catch(() => {});
+      await bersihkanHasilLama().catch(() => {});
+      // job selesai yang belum punya salinan (mis. server restart saat mengunduh)
+      const blm = await pool.query<{ id: number; result_urls: string[] }>(
+        `select id, result_urls from studio_job where status='selesai' and result_files is null and updated_at > now() - interval '10 days' limit 20`,
+      );
+      for (const b of blm.rows) await simpanHasil(b.id, b.result_urls);
       await hitungUlangSemua().catch((e) => console.error("hitung ulang harga", e));
     }
   } finally {

@@ -15,6 +15,8 @@ export type Penawaran = {
   biayaUsd: number; // perkiraan biaya per satuan (dikoreksi otomatis dari biaya nyata tiap job)
 };
 
+export type InfoJob = { model: string; varian: string; satuan: number; input: Record<string, unknown> };
+
 export type Adaptor = {
   kind: string;
   label: string;
@@ -23,7 +25,7 @@ export type Adaptor = {
   // ubah pilihan pelanggan (sudah bersih) jadi permintaan ke penyedia. fileUrl: alamat publik foto unggahan.
   siapkan: (model: string, p: Record<string, unknown>, fileUrl: (id: string) => string) => Kirim | null;
   buat: (key: string, k: Kirim) => Promise<HasilBuat>;
-  cek: (key: string, taskId: string, usdPerKredit: number) => Promise<HasilCek>;
+  cek: (key: string, taskId: string, usdPerKredit: number, job: InfoJob) => Promise<HasilCek>;
   saldo: (key: string) => Promise<number | null>; // dalam kredit penyedia
 };
 
@@ -49,6 +51,8 @@ const kie: Adaptor = {
     { model: "seedream-5-5", varian: "3K", modelPenyedia: "seedream/5-5-text-to-image", biayaUsd: kr(9) },
     { model: "seedance-2-fast", varian: "480p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(12) },
     { model: "seedance-2-fast", varian: "720p", modelPenyedia: "bytedance/seedance-2-fast", biayaUsd: kr(25) },
+    { model: "seedance-2", varian: "480p", modelPenyedia: "bytedance/seedance-2", biayaUsd: kr(20) },
+    { model: "seedance-2", varian: "720p", modelPenyedia: "bytedance/seedance-2", biayaUsd: kr(41) },
     { model: "kling-3", varian: "std-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(20) },
     { model: "kling-3", varian: "std-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(30) },
     { model: "kling-3", varian: "pro-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(27) },
@@ -67,9 +71,10 @@ const kie: Adaptor = {
         return { modelPenyedia: "flux-2/pro-text-to-image", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, nsfw_checker: true } };
       case "seedream-5-5":
         return { modelPenyedia: "seedream/5-5-text-to-image", input: { prompt, aspect_ratio: p.rasio, size: p.resolusi, output_format: "png", nsfw_checker: true } };
+      case "seedance-2":
       case "seedance-2-fast":
         return {
-          modelPenyedia: "bytedance/seedance-2-fast",
+          modelPenyedia: model === "seedance-2" ? "bytedance/seedance-2" : "bytedance/seedance-2-fast",
           input: {
             prompt,
             ...(img ? { first_frame_url: img } : {}),
@@ -140,5 +145,130 @@ const kie: Adaptor = {
   },
 };
 
-export const ADAPTOR: Record<string, Adaptor> = { kie };
+// ---------- BytePlus ModelArk (penjual resmi Seedance dari ByteDance) ----------
+// Ditagih per token video. Biaya dihitung dari usage.completion_tokens × harga per 1 juta token (ubah di sini kalau BytePlus ganti harga).
+const ARK = process.env.BYTEPLUS_BASE_URL || "https://ark.ap-southeast.bytepluses.com/api/v3";
+const ARK_MODEL: Record<string, { id: string; usdPerJutaToken: number }> = {
+  "seedance-2": { id: "dreamina-seedance-2-0-260128", usdPerJutaToken: 7 },
+  "seedance-2-fast": { id: "dreamina-seedance-2-0-fast-260128", usdPerJutaToken: 5.6 },
+};
+const byteplus: Adaptor = {
+  kind: "byteplus",
+  label: "BytePlus ModelArk",
+  usdPerKredit: 1,
+  // perkiraan per detik (720p ≈ 21.600 token/detik, 480p ≈ 9.600)
+  penawaran: [
+    { model: "seedance-2", varian: "480p", modelPenyedia: ARK_MODEL["seedance-2"].id, biayaUsd: 0.075 },
+    { model: "seedance-2", varian: "720p", modelPenyedia: ARK_MODEL["seedance-2"].id, biayaUsd: 0.155 },
+    { model: "seedance-2-fast", varian: "480p", modelPenyedia: ARK_MODEL["seedance-2-fast"].id, biayaUsd: 0.062 },
+    { model: "seedance-2-fast", varian: "720p", modelPenyedia: ARK_MODEL["seedance-2-fast"].id, biayaUsd: 0.125 },
+  ],
+  siapkan(model, p, fileUrl) {
+    const m = ARK_MODEL[model];
+    if (!m) return null;
+    const img = typeof p.gambar === "string" && p.gambar ? fileUrl(p.gambar) : null;
+    const content: Record<string, unknown>[] = [{ type: "text", text: String(p.prompt ?? "") }];
+    if (img) content.push({ type: "image_url", image_url: { url: img }, role: "first_frame" });
+    return {
+      modelPenyedia: m.id,
+      input: { content, resolution: p.resolusi, ratio: img ? "adaptive" : p.rasio, duration: Number(p.durasi), generate_audio: p.audio === true, watermark: false },
+    };
+  },
+  async buat(key, k) {
+    const res = await fetch(`${ARK}/contents/generations/tasks`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model: k.modelPenyedia, ...k.input }),
+      signal: AbortSignal.timeout(30_000),
+    }).catch(() => null);
+    if (!res) return { error: "jaringan" };
+    const j = (await res.json().catch(() => null)) as { id?: string; error?: { code?: string; message?: string } } | null;
+    if (res.ok && j?.id) return { taskId: j.id };
+    const code = j?.error?.code ?? String(res.status);
+    console.error("studio byteplus create", res.status, code, String(j?.error?.message ?? "").slice(0, 300));
+    return { error: `${code}: ${String(j?.error?.message ?? "").slice(0, 200)}`, kodeKlien: res.status === 400, saldoHabis: /balance|quota|arrear|Overdue/i.test(code) };
+  },
+  async cek(key, taskId, _u, job) {
+    const res = await fetch(`${ARK}/contents/generations/tasks/${encodeURIComponent(taskId)}`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+    if (!res) return { state: "jalan" };
+    const j = (await res.json().catch(() => null)) as {
+      status?: string; content?: { video_url?: string }; usage?: { completion_tokens?: number }; error?: { message?: string };
+    } | null;
+    const tok = j?.usage?.completion_tokens;
+    const biaya = typeof tok === "number" ? (tok / 1e6) * (ARK_MODEL[job.model]?.usdPerJutaToken ?? 0) : null;
+    if (j?.status === "succeeded") {
+      const u = j.content?.video_url;
+      return u ? { state: "selesai", urls: [u], biayaUsd: biaya } : { state: "gagal", pesan: "hasil kosong", biayaUsd: biaya };
+    }
+    if (j?.status === "failed" || j?.status === "expired" || j?.status === "cancelled") return { state: "gagal", pesan: String(j.error?.message ?? j.status), biayaUsd: null };
+    return { state: "jalan" };
+  },
+  async saldo() {
+    return null; // BytePlus tidak menyediakan cek saldo lewat kunci API ini
+  },
+};
+
+// ---------- PiAPI ----------
+const PIAPI = process.env.PIAPI_BASE_URL || "https://api.piapi.ai/api/v1";
+// Harga publik PiAPI per detik (Des 2026). Biaya job = harga × durasi (PiAPI tidak mengembalikan biaya per job).
+const PIAPI_HARGA: Record<string, Record<string, number>> = {
+  "seedance-2": { "480p": 0.1, "720p": 0.2 },
+  "seedance-2-fast": { "480p": 0.048, "720p": 0.096 },
+};
+const piapi: Adaptor = {
+  kind: "piapi",
+  label: "PiAPI",
+  usdPerKredit: 1,
+  penawaran: Object.entries(PIAPI_HARGA).flatMap(([model, v]) =>
+    Object.entries(v).map(([varian, biayaUsd]) => ({ model, varian, modelPenyedia: model === "seedance-2" ? "seedance-2" : "seedance-2-fast", biayaUsd })),
+  ),
+  siapkan(model, p, fileUrl) {
+    if (!PIAPI_HARGA[model]) return null;
+    const img = typeof p.gambar === "string" && p.gambar ? fileUrl(p.gambar) : null;
+    return {
+      modelPenyedia: model === "seedance-2" ? "seedance-2" : "seedance-2-fast",
+      input: {
+        prompt: String(p.prompt ?? ""),
+        ...(img ? { mode: "first_last_frames", image_urls: [img], aspect_ratio: "auto" } : { mode: "text_to_video", aspect_ratio: p.rasio }),
+        duration: Number(p.durasi),
+        resolution: p.resolusi,
+      },
+    };
+  },
+  async buat(key, k) {
+    const res = await fetch(`${PIAPI}/task`, {
+      method: "POST",
+      headers: { "x-api-key": key, "content-type": "application/json" },
+      body: JSON.stringify({ model: "seedance", task_type: k.modelPenyedia, input: k.input }),
+      signal: AbortSignal.timeout(30_000),
+    }).catch(() => null);
+    if (!res) return { error: "jaringan" };
+    const j = (await res.json().catch(() => null)) as { code?: number; message?: string; data?: { task_id?: string } } | null;
+    if (res.ok && j?.data?.task_id) return { taskId: j.data.task_id };
+    console.error("studio piapi create", res.status, String(j?.message ?? "").slice(0, 300));
+    return { error: `kode ${j?.code ?? res.status}: ${String(j?.message ?? "").slice(0, 200)}`, kodeKlien: res.status === 400, saldoHabis: /credit|balance|insufficient/i.test(String(j?.message ?? "")) };
+  },
+  async cek(key, taskId, _u, job) {
+    const res = await fetch(`${PIAPI}/task/${encodeURIComponent(taskId)}`, { headers: { "x-api-key": key }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    if (!res) return { state: "jalan" };
+    const j = (await res.json().catch(() => null)) as { data?: { status?: string; output?: { video?: string; video_url?: string } | null; error?: { message?: string; raw_message?: string } } } | null;
+    const d = j?.data;
+    const st = String(d?.status ?? "").toLowerCase();
+    const biaya = (PIAPI_HARGA[job.model]?.[job.varian] ?? 0) * job.satuan || null;
+    if (st === "completed") {
+      const u = d?.output?.video || d?.output?.video_url;
+      return u ? { state: "selesai", urls: [u], biayaUsd: biaya } : { state: "gagal", pesan: "hasil kosong", biayaUsd: null };
+    }
+    if (st === "failed") return { state: "gagal", pesan: String(d?.error?.raw_message || d?.error?.message || "failed"), biayaUsd: null };
+    return { state: "jalan" };
+  },
+  async saldo() {
+    return null;
+  },
+};
+
+export const ADAPTOR: Record<string, Adaptor> = { kie, byteplus, piapi };
 export const JENIS_PENYEDIA = Object.values(ADAPTOR).map((a) => ({ kind: a.kind, label: a.label }));

@@ -197,6 +197,7 @@ create table if not exists studio_job (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table studio_job add column if not exists result_files text[];
 create index if not exists studio_job_user_idx on studio_job (user_id, created_at desc);
 create index if not exists studio_job_status_idx on studio_job (status) where status in ('antri','jalan');
 create index if not exists studio_job_offer_idx on studio_job (offer_id, created_at desc) where status = 'selesai';
