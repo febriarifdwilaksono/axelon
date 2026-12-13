@@ -17,13 +17,16 @@ done
 echo "[axelon] ComfyUI di $C"
 PIP=/venv/main/bin/pip; PY=/venv/main/bin/python
 [ -x "$PIP" ] || { PIP=pip; PY=python3; }
-cd "$C/custom_nodes" && { [ -d ComfyUI-VoxCPM2 ] || git clone --depth 1 https://github.com/Saganaki22/ComfyUI-VoxCPM2.git; }
+# Node & model dikunci ke versi yang sudah diperiksa (jangan ikut main terbaru tanpa ditinjau).
+NODE_SHA=0e52a6cd006769e030d0e1ae907ffebbbfac4f5f
+HF_REV=7936080b41163874f38610f46f438e2c0757f9fd
+cd "$C/custom_nodes" && { [ -d ComfyUI-VoxCPM2 ] || { git clone https://github.com/Saganaki22/ComfyUI-VoxCPM2.git && git -C ComfyUI-VoxCPM2 checkout -q "$NODE_SHA"; }; }
 "$PIP" freeze | grep -iE '^(torch|torchaudio|torchvision|numpy|transformers|huggingface.hub|safetensors)==' > /tmp/pin.txt
 "$PIP" install --no-deps voxcpm==2.0.3
 "$PIP" install -c /tmp/pin.txt einops inflect addict wetext simplejson sortedcontainers soundfile librosa argbind
 mkdir -p "$C/models/tts/VoxCPM"
 for i in 1 2 3; do
-  "$PY" -c "from huggingface_hub import snapshot_download as s; s('openbmb/VoxCPM2', local_dir='$C/models/tts/VoxCPM/VoxCPM2')" && break
+  "$PY" -c "from huggingface_hub import snapshot_download as s; s('openbmb/VoxCPM2', revision='$HF_REV', local_dir='$C/models/tts/VoxCPM/VoxCPM2')" && break
   sleep 15
 done
 if pgrep -f "main.py" >/dev/null; then supervisorctl restart comfyui || pkill -f "ComfyUI/main.py"; fi
