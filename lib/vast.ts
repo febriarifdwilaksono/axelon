@@ -15,16 +15,23 @@ const WEB = process.env.VAST_WEB_URL || "https://console.vast.ai";
 const RUN = process.env.VAST_RUN_URL || "https://run.vast.ai";
 const CA_URL = process.env.VAST_CA_URL || "https://console.vast.ai/static/jvastai_root.cer";
 
+// Worker gabungan (disarankan): satu endpoint ComfyUI berisi Wan 2.2 (klip) + node VoxCPM2 (suara), env VAST_ENDPOINT_GPU.
+// Dua jenis pekerjaan memakai worker yang sama, jadi kalau ada 2 worker keduanya saling cadangan. Kalau VAST_ENDPOINT_GPU
+// kosong, dipakai endpoint lama terpisah (VAST_ENDPOINT_KLIP = Comfy klip, VAST_ENDPOINT_SUARA = vLLM-Omni suara).
+const endpointGpu = () => process.env.VAST_ENDPOINT_GPU || "";
+const endpointKlip = () => endpointGpu() || process.env.VAST_ENDPOINT_KLIP || "";
+const endpointSuara = () => endpointGpu() || process.env.VAST_ENDPOINT_SUARA || "";
+
 /** Klip Wan 2.2: aktif kalau kunci + endpoint diisi DAN saklar admin nyala. */
 export function vastAktif() {
-  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP) && saklarNyala("gpu:klip");
+  return !!(process.env.VAST_API_KEY && endpointKlip()) && saklarNyala("gpu:klip");
 }
 /** Suara (VoxCPM 2) di GPU sendiri: aktif kalau kunci akun + nama endpoint suara diisi DAN saklar admin nyala. */
 export function vastSuaraAktif() {
-  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA) && saklarNyala("gpu:suara");
+  return !!(process.env.VAST_API_KEY && endpointSuara()) && saklarNyala("gpu:suara");
 }
 /** Untuk admin: kunci/endpoint sudah diisi di env? */
-export const vastSiap = { klip: () => !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP), suara: () => !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA) };
+export const vastSiap = { klip: () => !!(process.env.VAST_API_KEY && endpointKlip()), suara: () => !!(process.env.VAST_API_KEY && endpointSuara()), gabung: () => !!endpointGpu() };
 
 let caPem: string | null = null;
 async function caVast() {
@@ -174,7 +181,7 @@ export function workflowWanI2V(o: { prompt: string; gambarUrl: string; ukuran?: 
 
 /** Buat klip Wan 2.2 dari gambar. Mengembalikan MP4 (Buffer) atau pesan gagal (untuk log admin). */
 export async function klipWan(prompt: string, gambarUrl: string): Promise<{ mp4: Buffer; detikGpu: number | null; detikTotal: number } | { error: string }> {
-  const nama = process.env.VAST_ENDPOINT_KLIP!;
+  const nama = endpointKlip();
   const r = await mintaVast(nama, "/generate/sync", {
     input: { workflow_json: workflowWanI2V({ prompt, gambarUrl, ukuran: process.env.VAST_KLIP_UKURAN || "576p" }), return_outputs_as_base64: true },
   }, { cost: 10000, tungguMaksMs: Number(process.env.VAST_KLIP_TUNGGU_MENIT ?? 25) * 60_000 });
@@ -188,11 +195,40 @@ export async function klipWan(prompt: string, gambarUrl: string): Promise<{ mp4:
   return { mp4: Buffer.from(o.data, "base64"), detikGpu: r.detikGpu, detikTotal: r.detikTotal };
 }
 
-// ---------------- Suara VoxCPM 2 (openbmb/VoxCPM2 di vLLM-Omni, rute OpenAI /v1/audio/speech) ----------------
-// Bahasa Indonesia didukung (30 bahasa). Suara dirancang dari deskripsi dalam kurung di awal teks; supaya suara SAMA di semua
-// kalimat, deskripsi dipakai sekali untuk membuat rekaman acuan, lalu tiap kalimat meniru rekaman acuan itu (ref_audio).
+// ---------------- Suara VoxCPM 2 ----------------
+// Bahasa Indonesia didukung (30 bahasa). Suara dirancang dari deskripsi; supaya suara SAMA di semua kalimat, deskripsi dipakai
+// untuk membuat rekaman acuan, lalu tiap kalimat meniru rekaman acuan itu.
+// Dua jalur:
+//  - Worker gabungan (VAST_ENDPOINT_GPU): workflow ComfyUI node ComfyUI-VoxCPM2. VoxCPM2_TTS (deskripsi + kalimat acuan, seed tetap)
+//    -> VoxCPM2_Clone (meniru acuan, transkrip acuan diberikan) -> SaveAudio. Input node acuan selalu sama, jadi ComfyUI
+//    menyimpan hasilnya di cache dan acuan hanya dibuat sekali per worker; seed tetap membuat suara sama di worker lain.
+//  - Endpoint lama (VAST_ENDPOINT_SUARA): vLLM-Omni rute OpenAI /v1/audio/speech dengan ref_audio.
 const MODEL_SUARA = () => process.env.VAST_SUARA_MODEL || "openbmb/VoxCPM2";
 const KALIMAT_ACUAN = "Halo semuanya, selamat datang lagi. Hari ini aku mau berbagi cerita singkat yang semoga bermanfaat buat kamu.";
+const SEED_ACUAN = 20251213;
+
+export function workflowVoxCPM2(teks: string, deskripsi: string) {
+  const umum = { model_name: "VoxCPM2", lora_name: "None", cfg_value: 2.0, inference_timesteps: 10, max_tokens: 4096, normalize_text: true, force_offload: false, dtype: "auto", device: "cuda", torch_compile: false };
+  return {
+    "1": { class_type: "VoxCPM2_TTS", inputs: { ...umum, voice_description: deskripsi, text: KALIMAT_ACUAN, seed: SEED_ACUAN } },
+    "2": { class_type: "VoxCPM2_Clone", inputs: { ...umum, reference_audio: ["1", 0], prompt_text: KALIMAT_ACUAN, voice_description: "", text: teks, seed: SEED_ACUAN, enable_denoiser: false, enable_asr: false, retry_max_attempts: 3, retry_threshold: 6.0 } },
+    "3": { class_type: "SaveAudio", inputs: { filename_prefix: "audio/axelon", audio: ["2", 0] } },
+  };
+}
+
+async function suaraComfy(teks: string, deskripsi: string) {
+  const r = await mintaVast(endpointGpu(), "/generate/sync", { input: { workflow_json: workflowVoxCPM2(teks, deskripsi), return_outputs_as_base64: true } }, { cost: 500, tungguMaksMs: Number(process.env.VAST_SUARA_TUNGGU_MENIT ?? 10) * 60_000, kerjaMaksMs: 4 * 60_000 });
+  if (!r.ok) throw new Error(r.pesan);
+  const j = r.json as { status?: string; message?: string; output?: { data?: string; mimetype?: string; filename?: string }[] };
+  if (j.status && j.status !== "completed") throw new Error(`status ${j.status}: ${String(j.message ?? "").slice(0, 200)}`);
+  // Node acuan juga punya pratinjau audio; ambil berkas SaveAudio ("axelon...") dulu, baru audio lain.
+  const audio = (j.output ?? []).filter((x) => x.data && (/audio/.test(x.mimetype ?? "") || /\.(flac|wav|mp3|opus|ogg)$/i.test(x.filename ?? "")));
+  const o = audio.find((x) => /axelon/.test(x.filename ?? "")) ?? audio[audio.length - 1];
+  if (!o?.data) throw new Error(`output audio kosong ${JSON.stringify(j.output ?? []).slice(0, 200)}`);
+  // FLAC dari SaveAudio; pemanggil mengubahnya ke PCM lewat ffmpeg (format dikenali otomatis).
+  return { wav: Buffer.from(o.data, "base64"), detikGpu: r.detikGpu ?? 0 };
+}
+
 const acuan = new Map<string, Promise<string>>(); // deskripsi -> data:audio/wav;base64,...
 
 async function ucapVast(payload: Record<string, unknown>) {
@@ -214,6 +250,7 @@ function rekamanAcuan(deskripsi: string) {
 
 /** Satu kalimat suara VoxCPM 2 dengan suara yang konsisten (meniru rekaman acuan dari deskripsi suara). */
 export async function suaraVox(teks: string, deskripsi: string) {
+  if (endpointGpu()) return suaraComfy(teks, deskripsi);
   const ref = await rekamanAcuan(deskripsi);
   return ucapVast({ input: teks, ref_audio: ref });
 }

@@ -76,3 +76,15 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
 - Website: 4 suara (Fajar, Yoga, Dewi, Rani) berlabel "VoxCPM 2". Suara dirancang dari deskripsi sekali (rekaman acuan), lalu tiap kalimat meniru rekaman itu supaya suaranya sama.
 - Harga: `KOIN_SUARA_GPU_100` (default 60 koin/100 huruf), dijaga min 2,5x modal. Modal dicatat per kalimat: waktu GPU + 60 detik bangun/tunggu dibagi rata per 450 huruf, tarif `VAST_SUARA_USD_JAM` (default 0,45).
 - Patokan: RTX 4090 RTF ±0,12 (8x lebih cepat dari durasi suara). Saat sepi, biaya bangun worker lebih besar daripada biaya bicara; saat ramai modalnya jauh di bawah suara standar.
+
+## Worker gabungan klip + suara (endpoint `axelon-gpu`, 2026-12-13)
+
+Satu jenis worker melayani klip Wan 2.2 dan suara VoxCPM2. Kalau ada 2 worker, keduanya saling cadangan: worker mana pun yang siap mengerjakan pekerjaan apa pun.
+
+- PyWorker Vast hanya bisa meneruskan ke satu backend per worker, jadi VoxCPM2 dipasang sebagai node ComfyUI ([ComfyUI-VoxCPM2](https://github.com/Saganaki22/ComfyUI-VoxCPM2)) di dalam worker ComfyUI klip. Dua pekerjaan sama-sama lewat `/generate/sync`.
+- Template privat `axelon-gpu-wan-voxcpm` (id 838293): salinan template klip, disk 60 GB (Wan ±37 GB + VoxCPM2 ±5 GB). On-start = `deploy/gpu-gabung-onstart.sh` ditaruh di atas on-start klip. Skrip itu berjalan di latar: memasang node + dependensi ringan tanpa mengganti torch, mengunduh `openbmb/VoxCPM2` ke `models/tts/VoxCPM/VoxCPM2`, lalu memulai ulang ComfyUI. Log: `/var/log/axelon-voxcpm.log`, baris akhir `[axelon] VoxCPM2 siap`.
+- Endpoint `axelon-gpu`: filter sama dengan klip (RTX 4090/4090D, <= $0,40/jam, reliabilitas >= 98%, unduh >= 500 Mbps, disk >= 60 GB). Canary `max_workers=1`; setelah lolos naikkan ke 2 supaya saling cadangan.
+- Di VPS isi `VAST_ENDPOINT_GPU=axelon-gpu`. Kalau diisi, klip dan suara memakai endpoint ini; `VAST_ENDPOINT_KLIP` / `VAST_ENDPOINT_SUARA` hanya dipakai kalau `VAST_ENDPOINT_GPU` kosong. Saklar admin `gpu:klip` dan `gpu:suara` tetap terpisah.
+- Workflow suara per kalimat (`workflowVoxCPM2` di `lib/vast.ts`): `VoxCPM2_TTS` (deskripsi suara + kalimat acuan, seed tetap) -> `VoxCPM2_Clone` (meniru acuan, transkrip acuan diberikan) -> `SaveAudio` (FLAC). Node acuan selalu menerima input yang sama, jadi ComfyUI menyimpannya di cache dan acuan dibuat sekali per worker.
+- VRAM: node VoxCPM2 memakai model management ComfyUI, jadi model Wan atau VoxCPM2 dilepas otomatis saat VRAM kurang.
+- Setelah aplikasi pindah dan stabil, endpoint lama `axelon-klip` dan `axelon-suara` boleh dihapus.
