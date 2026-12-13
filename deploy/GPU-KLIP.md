@@ -14,7 +14,7 @@ Pelanggan hanya melihat "Wan 2.2 (Alibaba)". Nama penyedia GPU tidak pernah tamp
 
 Biaya tetap yang harus diingat:
 - Worker **aktif** ditagih penuh per detik walau tidak ada pesanan. Satu RTX 4090 menyala 24 jam ≈ $0,40 × 24 × 30 ≈ $290/bulan (±Rp4,8 juta). Jangan biarkan worker menyala terus selama pesanan masih sedikit.
-- Worker **tidur** (inactive/cold) hanya ditagih disk (±80 GB). GPU tidak ditagih.
+- Worker **tidur** (inactive/cold) hanya ditagih disk (50 GB, ±$16/bulan di host yang mahal). GPU tidak ditagih. Tanpa worker sama sekali = $0.
 - Waktu **memuat model** saat bangun (±1-3 menit) ikut ditagih sebagai waktu GPU.
 - Jadi untuk awal: scale-to-zero. Pelanggan menunggu lebih lama (klip dibuat di latar, 2-6 menit, lebih kalau worker baru bangun), tapi tidak ada tagihan GPU saat sepi.
 
@@ -22,7 +22,9 @@ Harga dijaga otomatis oleh `lib/untung.ts`: harga = max(env, modal × 2,5). Moda
 
 ## Yang sudah dibuat di akun Vast owner (2026-12-13)
 
-- Template privat `axelon-klip-wan22-i2v` (image `vastai/comfy`, disk 100 GB). Model diunduh lewat env `PROVISIONING_DOWNLOADS` (tanpa skrip di server Axelon); on-start menulis workflow benchmark ke `/root/axelon-bench.json`.
+- Template privat `axelon-klip-wan22-i2v` (image `vastai/comfy:v0.20.1-cuda-12.9-py312`, disk 50 GB). On-start meng-export `PROVISIONING_DOWNLOADS` (6 file model) lalu menulis workflow benchmark ke `/root/axelon-bench.json`.
+  - PENTING: provisioner di image ini memisah daftar unduhan dengan `;`, bukan koma. Variabel template tidak boleh berisi `;`, jadi daftar itu di-export dari on-start. Dengan koma hanya 1 file terunduh dan benchmark gagal "Value not in list" (2026-12-13).
+  - Mengubah template membuat versi baru: workergroup harus dipindah ke versi itu (Change Template). Worker lama diperbarui di tempat dan ukuran disk-nya tidak berubah; hapus worker itu supaya penggantinya memakai disk baru.
 - Endpoint `axelon-klip` (ID 48792): min workers 1 (dingin), max 1, min load 0, inactivity timeout 120 dtk.
 - Workergroup 59401: GPU RTX 4090/4090D, harga GPU ≤ $0,40/jam (total dengan disk ±$0,38-0,49/jam), reliability ≥ 98%, unduh ≥ 500 Mbps.
 - Modal dihitung dengan `VAST_USD_JAM` = 0,48 (GPU + disk).
@@ -65,3 +67,11 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
 - Gambar dikirim lewat tautan bertanda tangan Axelon (berlaku 3 jam), diunduh otomatis oleh comfyui-api-wrapper di worker. Hasil dikembalikan base64 (maks 10 MB per file, cukup untuk klip 5 dtk).
 - Klip dikerjakan di latar. Kalau gagal, koin otomatis kembali. Kalau server Axelon dimulai ulang (deploy) di tengah pembuatan, klip itu hilang dan koinnya **tidak** otomatis kembali: kembalikan manual lewat admin bila ada keluhan.
 - Suara (VoxCPM2) belum dipindah ke GPU: untung suara lewat agregator sudah besar, sedangkan GPU tidur membuat tiap suara menunggu 1-3 menit. Layak dipertimbangkan kalau pesanan suara sudah ramai dan ada worker yang selalu menyala.
+
+## Suara VoxCPM 2 (endpoint kedua, 2026-12-13)
+
+- Template privat `axelon-suara-voxcpm2`: image `vastai/vllm-omni:v0.30.0-cuda-13.0`, `VLLM_MODEL=openbmb/VoxCPM2`, `--omni`, disk 40 GB. On-start: `SERVERLESS=true`, `BACKEND=vllm`, `OPENAI_ROUTES=/v1/audio/speech`, `BENCHMARK_ROUTE=/v1/audio/speech`, `BENCHMARK_SPEECH_VOICE=default`. Filter GPU 24 GB, CUDA >= 13, <= $0,40/jam.
+- Endpoint `axelon-suara`. Di VPS isi `VAST_ENDPOINT_SUARA=axelon-suara` (kunci akun sama dengan klip).
+- Website: 4 suara (Fajar, Yoga, Dewi, Rani) berlabel "VoxCPM 2". Suara dirancang dari deskripsi sekali (rekaman acuan), lalu tiap kalimat meniru rekaman itu supaya suaranya sama.
+- Harga: `KOIN_SUARA_GPU_100` (default 60 koin/100 huruf), dijaga min 2,5x modal. Modal dicatat per kalimat: waktu GPU + 60 detik bangun/tunggu dibagi rata per 450 huruf, tarif `VAST_SUARA_USD_JAM` (default 0,45).
+- Patokan: RTX 4090 RTF ±0,12 (8x lebih cepat dari durasi suara). Saat sepi, biaya bangun worker lebih besar daripada biaya bicara; saat ramai modalnya jauh di bawah suara standar.
