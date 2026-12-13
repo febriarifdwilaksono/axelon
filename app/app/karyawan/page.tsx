@@ -4,7 +4,7 @@ import { requireUser, userPlan } from "@/lib/session";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { PlatformCover } from "@/components/platform-cover";
 import { CopyButton } from "@/components/copy-button";
-import { platformResource } from "@/lib/auth";
+import { BASE_URL } from "@/lib/auth";
 
 export const metadata = { title: "Platform AI" };
 export const dynamic = "force-dynamic";
@@ -70,14 +70,14 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
                 </div>
               </div>
 
-              <div className="mt-3 truncate rounded-lg bg-ink px-3 py-1.5 text-[11px] text-lime" title="URL konektor MCP khusus platform ini">🔌 {platformResource(t.slug)}</div>
+              <div className="mt-3 truncate rounded-lg bg-ink px-3 py-1.5 text-[11px] text-lime" title="Satu URL konektor Axelon untuk semua platform">🔌 {`${BASE_URL}/api/mcp`}</div>
               <div className="mt-auto pt-4">
                 {locked ? (
                   <Link href="/harga" className="btn-primary w-full py-2 text-sm">🔒 Buka dengan paket platform</Link>
                 ) : (
                   <div className="flex gap-2">
                     <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary flex-1 py-2 text-sm">Mulai proyek</Link>
-                    <CopyButton text={platformResource(t.slug)} label="Salin URL konektor" />
+                    <CopyButton text={`${BASE_URL}/api/mcp`} label="Salin URL konektor" />
                   </div>
                 )}
               </div>
