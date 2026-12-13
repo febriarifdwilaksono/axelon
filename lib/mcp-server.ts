@@ -2,7 +2,7 @@ import { getProfil, saveProfil, profilText, PROFIL_FIELDS } from "@/lib/profil";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { z } from "zod";
-import { auth, BASE_URL, MCP_RESOURCE } from "@/lib/auth";
+import { auth, BASE_URL } from "@/lib/auth";
 import { AGENTS, getAgent } from "@/lib/agents";
 import { getUserById } from "@/lib/account";
 import { konektorBoleh } from "@/lib/perangkat";

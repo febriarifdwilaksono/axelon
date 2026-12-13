@@ -13,10 +13,10 @@ export const metadata = { title: "Beranda" };
 
 // Sorotan Beranda (konten & gambar milik Axelon).
 const SOROTAN = [
-  { judul: "Konten TikTok sebulan, video siap upload", sub: "Satya + 7 agen: riset, naskah, suara, video 9:16", label: "Platform", img: "/platform/tiktok.jpg", href: "/app/proyek/baru?tim=tiktok" },
-  { judul: "Ebook siap jual dalam satu alur", sub: "Riset, outline, naskah, cover, PDF & EPUB", label: "Platform", img: "/platform/ebook.jpg", href: "/app/proyek/baru?tim=ebook" },
-  { judul: "Pasang Axelon di Claude & ChatGPT", sub: "Satu konektor untuk semua platform", label: "Panduan", img: "/platform/brand.jpg", href: "/app/sambung" },
-  { judul: "Isi koin mulai Rp5.000", sub: "Untuk gambar, suara, dan klip video AI", label: "Koin", img: "/platform/pembukuan.jpg", href: "/app/koin" },
+  { judul: "Konten TikTok sebulan, video siap upload", sub: "Satya + 7 agen: riset, naskah, suara, video 9:16", label: "Platform", img: "/platform/tiktok-800.webp", href: "/app/proyek/baru?tim=tiktok" },
+  { judul: "Ebook siap jual dalam satu alur", sub: "Riset, outline, naskah, cover, PDF & EPUB", label: "Platform", img: "/platform/ebook-800.webp", href: "/app/proyek/baru?tim=ebook" },
+  { judul: "Pasang Axelon di Claude & ChatGPT", sub: "Satu konektor untuk semua platform", label: "Panduan", img: "/platform/brand-800.webp", href: "/app/sambung" },
+  { judul: "Isi koin mulai Rp5.000", sub: "Untuk gambar, suara, dan klip video AI", label: "Koin", img: "/platform/pembukuan-800.webp", href: "/app/koin" },
 ];
 export const dynamic = "force-dynamic";
 
@@ -139,7 +139,7 @@ export default async function Beranda() {
               const pct = p.status === "selesai" ? 100 : Math.round((p.step / total) * 100);
               return (
                 <Link key={p.id} href={`/app/proyek/${p.id}`} className="flex items-center gap-3 p-4 transition hover:bg-white/[0.03]">
-                  {t ? <img src={`/platform/${t.slug}.jpg`} alt="" className="h-10 w-16 rounded-lg object-cover" /> : null}
+                  {t ? <img src={`/platform/kecil/${t.slug}.webp`} alt="" className="h-10 w-16 rounded-lg object-cover" /> : null}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{p.title}</div>
                     <div className="text-xs text-mute">{t?.name} · {p.status === "selesai" ? "Selesai" : `Tahap ${p.step + 1}/${total}: ${t?.steps[p.step]?.title}`}</div>

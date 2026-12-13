@@ -439,9 +439,12 @@ export async function sweep() {
       `select id from studio_job where status in ('antri','jalan') and (checked_at is null or checked_at < now() - interval '15 seconds') order by id limit 25`,
     );
     for (const x of r.rows) await cekJob(x.id, true).catch((e) => console.error("sweep job", x.id, e));
-    await pool.query(`delete from studio_file where created_at < now() - interval '24 hours'`);
     if (Date.now() - terakhirJam > 3600_000) {
       terakhirJam = Date.now();
+      // Bersih-bersih per jam (bukan tiap 20 detik): unggahan sementara, sesi login & kode verifikasi kedaluwarsa.
+      await pool.query(`delete from studio_file where created_at < now() - interval '24 hours'`);
+      await pool.query(`delete from "session" where "expiresAt" < now() - interval '1 day'`).catch(() => {});
+      await pool.query(`delete from "verification" where "expiresAt" < now() - interval '1 day'`).catch(() => {});
       await segarkanKurs().catch(() => {});
       await bersihkanHasilLama().catch(() => {});
       // job selesai yang belum punya salinan (mis. server restart saat mengunduh)

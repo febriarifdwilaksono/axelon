@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { Logo } from "./logo";
-import { getUser } from "@/lib/session";
+import { headers } from "next/headers";
+import { getSessionCookie } from "better-auth/cookies";
 
+// Cukup cek ada cookie sesi (tanpa query DB): halaman publik jadi ringan. Sesi kedaluwarsa tetap diarahkan ke /masuk oleh /app.
 export async function Header() {
-  let user = null;
-  try {
-    user = await getUser();
-  } catch {
-    user = null;
-  }
+  const user = getSessionCookie(await headers());
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-ink/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">

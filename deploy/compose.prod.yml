@@ -1,6 +1,10 @@
 # Deploy langsung di VPS, lewat proxy Traefik milik Coolify (network "coolify").
 # Pakai: bash deploy/deploy.sh
 name: axelon
+# Log container dibatasi 3 x 10 MB supaya disk VPS tidak penuh oleh log.
+x-log: &log
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
 services:
   app:
     build:
@@ -8,6 +12,7 @@ services:
       args:
         NEXT_PUBLIC_WA_ADMIN: ${NEXT_PUBLIC_WA_ADMIN:-}
     restart: unless-stopped
+    logging: *log
     env_file: .env
     environment:
       DATABASE_URL: postgres://axelon:${POSTGRES_PASSWORD}@db:5432/axelon
@@ -33,6 +38,7 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *log
     environment:
       POSTGRES_USER: axelon
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

@@ -22,7 +22,7 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/skills ./skills
 COPY --from=build --chown=app:app /app/assets ./assets
-COPY --from=build --chown=app:app /app/scripts ./scripts
+COPY --from=build --chown=app:app /app/scripts/migrate.mjs ./scripts/migrate.mjs
 RUN mkdir -p /app/data && chown app:app /app/data
 USER app
 EXPOSE 3000

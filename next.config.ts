@@ -7,6 +7,26 @@ const MAIN = "https://axelon.online";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Tidak memakai next/image, jadi sharp (~20 MB) tidak perlu ikut ke image Docker.
+  images: { unoptimized: true },
+  // Folder data disalin sendiri oleh Dockerfile; kode sumber sudah dikompilasi ke .next. Jangan diduplikasi di standalone.
+  outputFileTracingExcludes: {
+    "*": [
+      "node_modules/sharp/**",
+      "node_modules/@img/**",
+      "skills/**",
+      "public/**",
+      "assets/**",
+      "scripts/**",
+      "app/**",
+      "components/**",
+      "lib/**",
+      "deploy/**",
+      "README.md",
+      "package-lock.json",
+      "instrumentation.ts",
+    ],
+  },
   async redirects() {
     return [
       {

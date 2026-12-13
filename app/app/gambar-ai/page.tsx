@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { ImageGen } from "@/components/image-gen";
 import { imageProvider, providerSupportsRatio } from "@/lib/image";

@@ -38,6 +38,3 @@ export function hargaAman(kunci: string, hargaEnv: number, hppUsd: number, kali 
 }
 
 /** Untuk laporan/log admin. */
-export function ringkasBiaya() {
-  return Object.fromEntries([...biayaNyata].map(([k, v]) => [k, { usd: v, rp: Math.round(v * kurs()) }]));
-}
