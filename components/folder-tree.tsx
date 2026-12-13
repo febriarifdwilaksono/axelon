@@ -3,11 +3,11 @@ type Node = { name: string; path: string; files: (Doc & { name: string })[]; dir
 
 const IKON: Record<string, string> = {
   riset: "🔎", strategi: "🧭", ide: "💡", konten: "🎬", akun: "👤", docs: "🗂️", outline: "🗺️", naskah: "✍️",
-  final: "✅", kursus: "🎓", arsip: "📦", media: "🖼️", video: "🎞️", audio: "🎧", workbook: "📓",
+  final: "✅", kursus: "🎓", arsip: "📦", media: "🖼️", video: "🎞️", audio: "🎧", workbook: "📓", landing: "🌐", unggahan: "⬆️",
 };
 const NAMA: Record<string, string> = {
   riset: "Riset", strategi: "Strategi", ide: "Ide", konten: "Konten", akun: "Akun", docs: "Dokumen pendukung",
-  outline: "Outline", naskah: "Naskah", final: "Hasil akhir", kursus: "Kursus", arsip: "Arsip", workbook: "Workbook",
+  outline: "Outline", naskah: "Naskah", final: "Hasil akhir", kursus: "Kursus", arsip: "Arsip", workbook: "Workbook", landing: "Landing page", unggahan: "Unggahan kamu",
 };
 
 function build(docs: Doc[]) {

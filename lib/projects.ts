@@ -13,6 +13,8 @@ export type Project = {
   step: number; // indeks tahap aktif
   status: "jalan" | "review" | "selesai";
   outputs: Record<string, string>;
+  due_date?: Date | null; // tenggat (opsional)
+  tujuan?: string | null; // tujuan/catatan singkat pengguna
   created_at: Date;
   updated_at: Date;
 };

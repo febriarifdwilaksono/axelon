@@ -161,6 +161,17 @@ create table if not exists render_job (
   updated_at timestamptz not null default now()
 );
 create index if not exists render_job_proj_idx on render_job (project_id, kode, created_at desc);
+-- Ruang kerja proyek (2026-12-13): tenggat, tujuan, dan daftar tugas manual pengguna.
+alter table project add column if not exists due_date date;
+alter table project add column if not exists tujuan text;
+create table if not exists project_task (
+  id bigserial primary key,
+  project_id bigint not null references project (id) on delete cascade,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists project_task_proj_idx on project_task (project_id, created_at);
 -- Paket lama Hemat/Pro dihapus (2026-12-13): pelanggannya dipindah ke paket per platform dengan masa aktif yang sama.
 -- Pro -> semua platform berbayar (ebook + tiktok); Hemat -> ebook.
 insert into user_plan (user_id, plan, until)
