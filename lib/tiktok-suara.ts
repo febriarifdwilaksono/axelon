@@ -190,7 +190,7 @@ const GAYA: Record<Nada, string> = {
   biasa: "Narator berbahasa Indonesia, santai, jelas, seperti ngobrol dengan teman.",
 };
 const ttsStandar = (teks: string, voice: string, nada: Nada) =>
-  kie(process.env.SUARA_MODEL_STD || "google/gemini-3-8-flash-lite-tts", { temperature: 0.8, speakers: [{ speaker_id: "Narator", voice_name: voice }], dialogue_turns: [{ speaker_id: "Narator", style: GAYA[nada], text: teks }] }, { kunci: "suara:standar", huruf: teks.length });
+  kie(process.env.SUARA_MODEL_STD || "google/gemini-3-8-flash-lite-tts", { temperature: 0.8, speakers: [{ speaker_id: "Speaker 1", voice_name: voice }], dialogue_turns: [{ speaker_id: "Speaker 1", style: GAYA[nada], text: teks }] }, { kunci: "suara:standar", huruf: teks.length });
 export type TtsFn = (teks: string, voice: string, nada: Nada) => Promise<Buffer>;
 const ttsGpu: TtsFn = async (teks, deskripsi) => {
   const r = await suaraVox(teks, deskripsi);
