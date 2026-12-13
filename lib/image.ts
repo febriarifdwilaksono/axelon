@@ -1,33 +1,55 @@
 // Penyedia gambar AI (internal; jangan tampilkan nama penyedia ke pelanggan). Default: Cloudflare Workers AI (FLUX.1 schnell) karena paling murah
 // dan ada jatah gratis 10.000 neuron/hari (~170 gambar). Alternatif: kie.ai (bisa pilih rasio).
 
+import { deepinfraAktif, gambarDeepinfra } from "./deepinfra";
+
 export type ImageResult = { url: string } | { error: string; status?: number };
 
 export const RATIOS = ["1:1", "3:4", "9:16", "16:9"] as const;
 export type Ratio = (typeof RATIOS)[number];
 
-export function imageProvider(): "cloudflare" | "kie" | null {
+export function imageProvider(): "cloudflare" | "kie" | "deepinfra" | null {
   const want = (process.env.IMAGE_PROVIDER || "cloudflare").toLowerCase();
   if (want === "kie" && process.env.KIE_API_KEY) return "kie";
+  if (want === "deepinfra" && deepinfraAktif()) return "deepinfra";
   if (process.env.CF_ACCOUNT_ID && process.env.CF_AI_TOKEN) return "cloudflare";
+  if (deepinfraAktif()) return "deepinfra";
   if (process.env.KIE_API_KEY) return "kie";
   return null;
 }
 
 export function providerSupportsRatio() {
-  return imageProvider() === "kie";
+  const p = imageProvider();
+  return p === "kie" || p === "deepinfra";
 }
 
 export async function generateImage(prompt: string, ratio: Ratio): Promise<ImageResult> {
   const p = imageProvider();
   if (p === "cloudflare") {
-    const r = await cloudflare(prompt);
+    // Jaringan putus / waktu habis juga dianggap gagal supaya pindah ke cadangan.
+    const r: ImageResult = await cloudflare(prompt).catch((e) => {
+      console.error("cloudflare image exception", (e as Error).message);
+      return { error: "Gagal membuat gambar, coba lagi.", status: 502 };
+    });
     // Jatah harian gratis habis / server sibuk -> pindah otomatis ke penyedia cadangan (pelanggan tidak perlu tahu).
-    if ("error" in r && r.status !== 422 && process.env.KIE_API_KEY) {
-      console.warn("gambar: cloudflare gagal, pakai cadangan kie");
-      return kie(prompt, ratio);
+    // Urutan cadangan: DeepInfra (lebih murah) lalu kie.
+    if ("error" in r && r.status !== 422) {
+      if (deepinfraAktif()) {
+        console.warn("gambar: cloudflare gagal, pakai cadangan deepinfra");
+        const d = await gambarDeepinfra(prompt, ratio);
+        if (!("error" in d) || !process.env.KIE_API_KEY) return d;
+      }
+      if (process.env.KIE_API_KEY) {
+        console.warn("gambar: pakai cadangan kie");
+        return kie(prompt, ratio);
+      }
     }
     return r;
+  }
+  if (p === "deepinfra") {
+    const d = await gambarDeepinfra(prompt, ratio);
+    if ("error" in d && process.env.KIE_API_KEY) return kie(prompt, ratio);
+    return d;
   }
   if (p === "kie") return kie(prompt, ratio);
   return { error: "Gambar AI belum diaktifkan oleh admin.", status: 503 };
