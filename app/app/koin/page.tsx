@@ -29,7 +29,7 @@ export default async function Koin({ searchParams }: { searchParams: Promise<Rec
       <div className="card mt-3 divide-y divide-line/60 text-sm">
         <div className="flex justify-between p-4"><span>Gambar AI (setelah {plan.imagePerDay} gratis per hari)</span><span className="font-semibold">{HARGA.gambar} koin</span></div>
         <div className="flex justify-between p-4"><span>Chat karyawan & tim agen lewat Claude / ChatGPT</span><span className="font-semibold text-lime">Gratis</span></div>
-        <div className="flex justify-between p-4 text-mute"><span>Video AI</span><span>Segera</span></div>
+        <div className="flex justify-between p-4"><span>Studio AI: video, suara & gambar model premium</span><Link href="/app/studio" className="font-semibold text-violet-300">Lihat harga →</Link></div>
       </div>
 
       <h2 className="mt-8 text-lg font-bold">Isi koin</h2>

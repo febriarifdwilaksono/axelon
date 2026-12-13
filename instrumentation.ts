@@ -13,4 +13,12 @@ export async function register() {
   } catch (e) {
     console.error("migrasi auth gagal", e);
   }
+  // Studio AI: selesaikan job yang ditinggal pelanggan, kembalikan koin yang gagal, segarkan kurs & harga tiap jam.
+  const g = globalThis as unknown as { __studioSweep?: NodeJS.Timeout };
+  if (!g.__studioSweep) {
+    g.__studioSweep = setInterval(() => {
+      import("./lib/studio/server").then((m) => m.sweep()).catch((e) => console.error("studio sweep", e));
+    }, 20_000);
+    g.__studioSweep.unref?.();
+  }
 }

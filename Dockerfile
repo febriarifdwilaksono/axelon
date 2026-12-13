@@ -23,6 +23,7 @@ COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/skills ./skills
 COPY --from=build --chown=app:app /app/assets ./assets
 COPY --from=build --chown=app:app /app/scripts ./scripts
+RUN mkdir -p /app/data && chown app:app /app/data
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1

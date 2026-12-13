@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/app/karyawan", label: "Agen AI", icon: "🧑‍💼" },
         { href: "/app/drive", label: "Drive", icon: "🗂️" },
         { href: "/app/sambung", label: "Konektor MCP", icon: "🔗" },
+        { href: "/app/studio", label: "Studio AI", icon: "✨", badge: "Baru" },
         { href: "/app/gambar-ai", label: "Studio Gambar", icon: "🖼️" },
         { href: "/alat", label: "Alat Gratis", icon: "🧰" },
       ],

@@ -142,6 +142,77 @@ create table if not exists usage_global (
   primary key (day, kind)
 );
 create index if not exists session_user_created_idx on "session" ("userId", "createdAt" desc);
+
+-- Studio AI: penyedia (agregator), penawaran per model, harga acuan, job, file unggahan, setelan.
+create table if not exists ai_provider (
+  id serial primary key,
+  kind text not null,
+  name text not null,
+  api_key_enc text not null,
+  usd_per_credit numeric not null default 0.005,
+  enabled boolean not null default true,
+  fail_count integer not null default 0,
+  cooldown_until timestamptz,
+  last_error text,
+  created_at timestamptz not null default now()
+);
+create table if not exists ai_offer (
+  id serial primary key,
+  provider_id integer not null references ai_provider (id) on delete cascade,
+  model_key text not null,
+  variant text not null,
+  provider_model text not null,
+  cost_usd numeric not null,
+  cost_src text not null default 'katalog',
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now(),
+  unique (provider_id, model_key, variant)
+);
+create table if not exists ai_price (
+  model_key text not null,
+  variant text not null,
+  acuan_usd numeric not null,
+  turun_sejak timestamptz,
+  lock_koin integer,
+  updated_at timestamptz not null default now(),
+  primary key (model_key, variant)
+);
+create table if not exists studio_job (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  model_key text not null,
+  variant text not null,
+  input jsonb not null,
+  units numeric not null,
+  price_koin integer not null,
+  status text not null default 'antri',
+  offer_id integer,
+  provider_id integer,
+  task_id text,
+  tried integer[] not null default '{}',
+  cost_usd numeric,
+  result_urls text[],
+  error text,
+  checked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table studio_job add column if not exists result_files text[];
+create index if not exists studio_job_user_idx on studio_job (user_id, created_at desc);
+create index if not exists studio_job_status_idx on studio_job (status) where status in ('antri','jalan');
+create index if not exists studio_job_offer_idx on studio_job (offer_id, created_at desc) where status = 'selesai';
+create table if not exists studio_file (
+  id text primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  mime text not null,
+  data bytea not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists app_setting (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
 -- Langganan per platform (satu akun boleh punya beberapa paket sekaligus, mis. Ebook + TikTok).
 create table if not exists user_plan (
   user_id text not null references "user" ("id") on delete cascade,
