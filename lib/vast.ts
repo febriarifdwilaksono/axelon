@@ -177,7 +177,9 @@ export async function klipWan(prompt: string, gambarUrl: string): Promise<{ mp4:
   const nama = process.env.VAST_ENDPOINT_KLIP!;
   const r = await mintaVast(nama, "/generate/sync", {
     input: { workflow_json: workflowWanI2V({ prompt, gambarUrl, ukuran: process.env.VAST_KLIP_UKURAN || "576p" }), return_outputs_as_base64: true },
-  }, { cost: 10000 });
+  }, { cost: 10000, tungguMaksMs: Number(process.env.VAST_KLIP_TUNGGU_MENIT ?? 25) * 60_000 });
+  // 25 menit: biasanya ada 1 worker tidur (bangun ±1-3 menit), tapi kalau GPU host-nya sedang disewa orang lain
+  // Vast membuat worker baru yang harus mengunduh model ±37 GB (bisa >15 menit).
   if (!r.ok) return { error: r.pesan };
   const j = r.json as { status?: string; message?: string; output?: { data?: string; mimetype?: string; filename?: string; error?: string }[] };
   if (j.status && j.status !== "completed") return { error: `status ${j.status}: ${String(j.message ?? "").slice(0, 200)}` };
