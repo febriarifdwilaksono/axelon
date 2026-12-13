@@ -20,7 +20,15 @@ export function providerSupportsRatio() {
 
 export async function generateImage(prompt: string, ratio: Ratio): Promise<ImageResult> {
   const p = imageProvider();
-  if (p === "cloudflare") return cloudflare(prompt);
+  if (p === "cloudflare") {
+    const r = await cloudflare(prompt);
+    // Jatah harian gratis habis / server sibuk -> pindah otomatis ke penyedia cadangan (pelanggan tidak perlu tahu).
+    if ("error" in r && r.status !== 422 && process.env.KIE_API_KEY) {
+      console.warn("gambar: cloudflare gagal, pakai cadangan kie");
+      return kie(prompt, ratio);
+    }
+    return r;
+  }
   if (p === "kie") return kie(prompt, ratio);
   return { error: "Gambar AI belum diaktifkan oleh admin.", status: 503 };
 }
