@@ -31,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       title: "Pengaturan",
       items: [
         { href: "/app/profil", label: "Profil Bisnis", icon: "🏪", ...(profilKurang ? { badge: "Lengkapi" } : {}) },
+        { href: "/app/pengaturan", label: "Pengaturan", icon: "⚙️" },
         ...(user.role === "admin" ? [{ href: "/admin", label: "Admin", icon: "🛡️" }] : []),
       ],
     },
