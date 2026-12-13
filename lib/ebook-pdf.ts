@@ -58,7 +58,6 @@ const CALLOUT: Record<string, { label: string; color: RGB }> = {
   CATATAN: { label: "CATATAN", color: rgb(0.42, 0.44, 0.5) },
   RUMUS: { label: "RUMUS", color: rgb(0.16, 0.42, 0.82) },
 };
-export const CALLOUT_KINDS = Object.keys(CALLOUT);
 
 type Tok = { text: string; font: PDFFont; w: number; blank?: boolean; box?: boolean; space: number };
 type Line = { toks: Tok[]; width: number };

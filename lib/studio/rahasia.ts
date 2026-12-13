@@ -22,6 +22,3 @@ export function dekrip(s: string) {
   return Buffer.concat([d.update(Buffer.from(data, "base64")), d.final()]).toString("utf8");
 }
 
-export function samarkan(k: string) {
-  return k.length <= 8 ? "••••" : `${k.slice(0, 4)}••••${k.slice(-4)}`;
-}

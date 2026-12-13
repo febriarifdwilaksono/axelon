@@ -16,7 +16,7 @@ export function PlatformCover({ team, className = "" }: { team: Team; className?
   return (
     <div className={`group relative aspect-video overflow-hidden ${className.includes("rounded-none") ? "" : "rounded-xl"} bg-gradient-to-br from-brand/40 via-ink to-brand-2/30 ${className}`}>
       {img ? (
-        <img src={`/platform/${team.slug}.jpg`} alt={team.name} loading="lazy" className="cover-kenburns absolute inset-0 h-full w-full max-w-full object-cover" />
+        <img src={`/platform/${team.slug}-800.webp`} srcSet={`/platform/${team.slug}-800.webp 800w, /platform/${team.slug}.jpg 1344w`} sizes="(min-width: 1024px) 50vw, 100vw" alt={team.name} loading="lazy" className="cover-kenburns absolute inset-0 h-full w-full max-w-full object-cover" />
       ) : (
         <div className="cover-float grid h-full w-full place-items-center text-6xl">{team.emoji}</div>
       )}

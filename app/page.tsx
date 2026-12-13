@@ -141,7 +141,7 @@ export default function Home() {
           const n = new Set(t.steps.map((s) => s.agent)).size;
           return (
             <Link key={t.slug} href={`/tim/${t.slug}`} className="card group mt-10 flex flex-col overflow-hidden transition hover:border-brand md:flex-row">
-              <img src={t.slug === "ebook" ? "/platform/ebook-800.webp" : `/platform/${t.slug}.jpg`} alt={`Tim ${t.name}`} width={800} height={450} loading="lazy" className="aspect-video w-full object-cover md:w-1/2" />
+              <img src={`/platform/${t.slug}-800.webp`} alt={`Tim ${t.name}`} width={800} height={450} loading="lazy" className="aspect-video w-full object-cover md:w-1/2" />
               <div className="flex flex-1 flex-col p-6 md:p-8">
                 <div className="text-xs text-mute">{t.emoji} Dipimpin {t.director.name} · {n} agen · {t.steps.length} tahap</div>
                 <h3 className="mt-2 text-2xl font-extrabold">{t.name}</h3>

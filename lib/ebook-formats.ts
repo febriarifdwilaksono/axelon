@@ -6,7 +6,6 @@ export { buildEbookPdf } from "./ebook-pdf";
 type Opts = { title: string; subtitle?: string; author?: string; cover?: Buffer | null; chapters: { path?: string; content: string }[]; blurb?: string; color?: string };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const inline = (s: string) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
 const runsHtml = (rs: Run[]) => rs.map((r) => { let t = esc(r.t).replace(/_{3,}/g, (u) => `<span class="isian">${"&#160;".repeat(Math.min(40, u.length * 2))}</span>`); if (r.code) t = `<code>${t}</code>`; if (r.i) t = `<em>${t}</em>`; if (r.b) t = `<strong>${t}</strong>`; return t; }).join("");
 const LABEL: Record<string, string> = { TIPS: "Tips", PENTING: "Penting", PERINGATAN: "Hati-hati", CONTOH: "Contoh", "STUDI KASUS": "Studi kasus", LATIHAN: "Latihan", RINGKASAN: "Ringkasan bab", AKSI: "Aksi hari ini", CATATAN: "Catatan", RUMUS: "Rumus" };

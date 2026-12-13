@@ -15,8 +15,6 @@ export function agenTim(t: Team): AgenInfo[] {
   return [...m.values()].map((a) => ({ ...a, peran: a.peran || a.tugas.map((x) => x.title).join(", ") }));
 }
 
-export const semuaAgen = () => TEAMS_AKTIF.flatMap(agenTim);
-
 export function cariAgen(tim: string, slug: string) {
   const t = TEAMS_AKTIF.find((x) => x.slug === tim) && getTeam(tim);
   return t ? agenTim(t).find((a) => a.slug === slug) ?? null : null;
