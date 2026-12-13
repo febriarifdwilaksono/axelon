@@ -15,13 +15,14 @@ export async function POST(req: Request) {
   const team = AKTIF.has(slug) ? getTeam(slug) : undefined;
   const title = String(f.get("judul") ?? "").trim();
   const brief = String(f.get("brief") ?? "").trim();
-  const back = (e: string) => NextResponse.redirect(`${BASE_URL}/app/proyek/baru?tim=${team?.slug ?? ""}&err=${e}`, 303);
+  const induk = Number(f.get("induk")) || null;
+  const back = (e: string) => NextResponse.redirect(`${BASE_URL}/app/proyek/baru?tim=${team?.slug ?? ""}&err=${e}${induk ? `&induk=${induk}` : ""}`, 303);
   if (!team) return back("tim");
   if (title.length < 2 || brief.length < 5) return back("isi");
   const plan = await userPlan(user);
   if (!bolehTim(plan, team.slug, team.free)) return back("paket");
   if ((await countActive(user.id)) >= (plan.id === "gratis" ? 2 : 20)) return back("batas");
-  const p = await createProject(user.id, team.slug, title, brief);
+  const p = await createProject(user.id, team.slug, title, brief, induk);
   // Agen & fitur yang dipilih di depan. Agen hanya ditautkan (slug katalog), tidak disalin.
   if (f.get("pilih_agen")) await simpanAgen(Number(p.id), team, f.getAll("agen").map(String));
   const tujuan = String(f.get("tujuan") ?? "").trim();

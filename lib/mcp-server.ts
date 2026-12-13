@@ -16,7 +16,7 @@ import { TEAMS_AKTIF, getTeam } from "@/lib/teams";
 import { agentLampiran, agentSlug, loadLampiran, loadSkill } from "@/lib/skills";
 import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/docs";
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
-import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
+import { advance, countActive, createProject, getProject, indukSah, listProjects, saveOutput, stepBrief } from "@/lib/projects";
 import { KOLOM, listTugas, pindahTugas, tambahTugas } from "@/lib/workspace";
 import { ATURAN_TANYA } from "@/lib/standar";
 import { agenProyek, simpanAgen, tahapBerikut } from "@/lib/proyek-agen";
@@ -36,6 +36,9 @@ const EXTRA_TOOLS: Record<string, string[]> = {
 import { ebookOpts } from "@/lib/ebook-opts";
 import { buildEbookPdf, type LayoutReport } from "@/lib/ebook-pdf";
 
+/** Proyek = wadah (mis. "Samsung"); tiap ebook/konten = pekerjaan di dalamnya, supaya daftar proyek tidak penuh judul ebook. */
+const ATURAN_WADAH = "PROYEK & PEKERJAAN: satu proyek Axelon (mis. brand/klien \"Samsung\") bisa berisi banyak pekerjaan (ebook, konten TikTok, dll). Sebelum mulai_proyek, panggil lihat_proyek lalu TANYA pengguna dalam bentuk pilihan pekerjaan ini masuk ke proyek mana: A..D = proyek utama yang ada (sebut namanya), E = proyek baru. Kalau pengguna sudah menyebut nama/nomor proyek, langsung pakai tanpa bertanya. Masuk proyek yang ada = isi proyek_induk dengan ID proyek itu.";
+
 export function buildServer(userId: string, platform?: string, plan?: Plan) {
   const team = platform ? getTeam(platform) : undefined;
   // Konektor platform berbayar untuk akun tanpa paket aktif: semua tool dikunci kecuali cek_akun,
@@ -46,7 +49,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     : team
     ? `Ini konektor khusus platform ${team.name} di Axelon. Kamu berperan sebagai direktur ${team.director.name} (${team.director.role}) yang memimpin agen spesialis. Proyek baru: mulai_proyek(tim="${team.slug}"). Untuk tiap tahap ambil skill agen yang bertugas dengan ambil_skill.\n\n${loadSkill(team.slug, "direktur") ?? ""}`
     : `Ini konektor Axelon untuk SEMUA platform. Platform aktif: ${TEAMS_AKTIF.map((t) => `${t.name} (tim="${t.slug}", direktur ${t.director.name})`).join("; ")}. Tentukan platform dari permintaan pengguna (tanya kalau ragu), lalu berperan sebagai direktur platform itu: WAJIB panggil ambil_skill(platform="<tim>", agen="direktur") dulu dan ikuti instruksinya persis (identitas di awal, rencana kerja, gerbang mutu), lalu mulai_proyek(tim="<tim>"). Alat khusus tiap platform: Ebook = cek_naskah, buat_cover, rakit_ebook; TikTok = cek_tiktok, buat_visual, buat_suara, rakit_video, status_video, buat_klip, paket_unggah, video_berikutnya. Pakai alat platform lain hanya untuk proyek platform itu. Platform yang belum dilanggani pengguna terkunci: ajak berlangganan di ${BASE_URL}/harga.\n\n` + "Axelon menyediakan karyawan AI untuk UMKM Indonesia. Untuk pekerjaan besar (mis. jualan di Shopee, konten sebulan, iklan, video, ebook), pakai Platform AI (tiap platform dipimpin satu direktur dengan beberapa agen spesialis): `daftar_tim` lalu `mulai_proyek`, kerjakan tahap demi tahap dengan `simpan_hasil` dan `lanjut_tahap`, ambil instruksi agen dengan `ambil_skill`. Kalau pengguna menyebut nomor proyek Axelon, panggil `lihat_proyek`. Untuk tugas kecil satu kali, panggil `daftar_karyawan` lalu `panggil_karyawan`. Gunakan `buat_gambar` untuk membuat gambar. Untuk toko Shopee pengguna pakai tool berawalan `shopee_`; sebelum mengubah harga atau stok, selalu tunjukkan perubahan dan minta persetujuan pengguna dulu.";
-  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions: timTerkunci ? instructions : `${instructions}\n\n${ATURAN_TANYA}` });
+  const server = new McpServer({ name: team ? `axelon-${team.slug}` : "axelon", version: "1.1.0" }, { instructions: timTerkunci ? instructions : `${instructions}\n\n${ATURAN_WADAH}\n\n${ATURAN_TANYA}` });
   if (team) {
     const allowed = timTerkunci ? new Set(["cek_akun"]) : new Set([...BASE_TOOLS, ...(EXTRA_TOOLS[team.slug] ?? [])]);
     const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
@@ -399,16 +402,17 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     "mulai_proyek",
     {
       title: "Mulai proyek dengan tim agen",
-      description: "Buat proyek baru untuk sebuah tim agen dari brief pengguna. Mengembalikan instruksi tahap pertama.",
+      description: "Mulai pekerjaan baru (ebook, konten, dll) untuk sebuah tim agen dari brief pengguna. Isi proyek_induk supaya pekerjaan masuk ke proyek yang sudah ada (mis. Samsung) dan tidak jadi proyek baru di daftar. Mengembalikan instruksi tahap pertama.",
       inputSchema: z.object({
         tim: z.enum(TEAMS_AKTIF.map((t) => t.slug) as [string, ...string[]]).describe("Kode tim"),
         judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
         brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
         mode: z.enum(["bertahap", "otomatis"]).optional().describe("otomatis = pengguna minta dikerjakan sampai selesai tanpa ditanya tiap tahap (mis. 'kerjain sampai beres'). Default bertahap."),
+        proyek_induk: z.number().int().optional().describe("ID proyek utama (dari lihat_proyek) tempat pekerjaan ini dimasukkan. Kosongkan hanya kalau pengguna memilih proyek baru."),
         agen: z.array(z.string()).max(30).optional().describe("Nama agen yang dipakai di proyek ini kalau pengguna memilih sendiri (mis. [\"Hana\",\"Reza\"]). Kosongkan = semua agen tim. Agen platform lain boleh ditautkan (dipakai bersama, tidak disalin). Direktur tim selalu ikut."),
       }),
     },
-    async ({ tim, judul, brief, mode, agen }) => {
+    async ({ tim, judul, brief, mode, agen, proyek_induk }) => {
       const u = await getUserById(userId);
       const t = getTeam(tim);
       if (!u || !t) return text("Tim tidak ditemukan.");
@@ -418,11 +422,17 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if ((await countActive(userId)) >= max)
         return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
       if (team && t.slug !== team.slug) return text(`Konektor ini khusus ${team.name}. Pakai tim="${team.slug}".`);
-      const p0 = await createProject(userId, t.slug, judul, brief);
+      const induk = proyek_induk ? await indukSah(userId, proyek_induk) : null;
+      if (proyek_induk && !induk) {
+        const pi = await getProject(userId, proyek_induk);
+        return text(pi?.induk_id ? `#${proyek_induk} adalah pekerjaan di dalam proyek #${pi.induk_id}. Pakai proyek_induk=${pi.induk_id}.` : `Proyek #${proyek_induk} tidak ditemukan. Panggil lihat_proyek untuk daftar proyek utama.`);
+      }
+      const p0 = await createProject(userId, t.slug, judul, brief, induk);
       if (agen?.length) await simpanAgen(Number(p0.id), t, agen.map(agentSlug));
       const p = (await getProject(userId, Number(p0.id)))!;
       if (mode === "otomatis") await saveDoc(p.id, MODE_PATH, "otomatis");
-      return text(`${stepBrief(p, t, await getProfil(userId), await agenProyek(Number(p.id), t))}${mode === "otomatis" ? AUTO_NOTE : ""}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+      const wadah = induk ? `\n\nPekerjaan #${p.id} masuk ke proyek #${induk} (${(await getProject(userId, induk))?.title ?? ""}).` : "";
+      return text(`${stepBrief(p, t, await getProfil(userId), await agenProyek(Number(p.id), t))}${mode === "otomatis" ? AUTO_NOTE : ""}${wadah}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
   );
 
@@ -490,7 +500,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
     "lihat_proyek",
     {
       title: "Lihat proyek",
-      description: "Lihat proyek Axelon pengguna. Dengan proyek_id: lanjutkan proyek itu dari tahap aktifnya. Tanpa proyek_id: daftar proyek.",
+      description: "Lihat proyek Axelon pengguna. Dengan proyek_id: lanjutkan proyek/pekerjaan itu dari tahap aktifnya. Tanpa proyek_id: daftar proyek utama beserta pekerjaan di dalamnya.",
       inputSchema: z.object({ proyek_id: z.number().int().optional() }),
       annotations: { readOnlyHint: true },
     },
@@ -505,13 +515,17 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         const note = p.status === "review" ? (auto ? "\n\nMODE OTOMATIS: hasil tahap ini sudah tersimpan. Langsung panggil lanjut_tahap dan teruskan tanpa bertanya." : "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?") : auto ? "\n\nMODE OTOMATIS aktif: kerjakan tahap ini lalu teruskan sampai selesai tanpa bertanya." : "";
         return text(stepBrief(p, t, await getProfil(userId), await agenProyek(Number(p.id), t)) + note);
       }
-      const ps = await listProjects(userId, 20);
+      const ps = await listProjects(userId, 200);
       if (!ps.length) return text("Belum ada proyek. Mulai dengan daftar_tim lalu mulai_proyek.");
+      const baris = (p: (typeof ps)[number]) => {
+        const t = getTeam(p.team);
+        return `#${p.id} ${p.title} · ${t?.name ?? p.team} · ${p.status === "selesai" ? "selesai" : `tahap ${p.step + 1}/${t?.steps.length ?? "?"}`}`;
+      };
+      const ids = new Set(ps.map((p) => String(p.id)));
+      const utama = ps.filter((p) => !p.induk_id || !ids.has(String(p.induk_id))).slice(0, 25);
       return text(
-        ps.map((p) => {
-          const t = getTeam(p.team);
-          return `- #${p.id} ${p.title} · ${t?.name ?? p.team} · ${p.status === "selesai" ? "selesai" : `tahap ${p.step + 1}/${t?.steps.length ?? "?"}`}`;
-        }).join("\n"),
+        "PROYEK UTAMA (pekerjaan baru bisa dimasukkan dengan mulai_proyek(proyek_induk=<ID>)):\n" +
+          utama.map((p) => [`- ${baris(p)}`, ...ps.filter((c) => String(c.induk_id) === String(p.id)).map((c) => `    ↳ pekerjaan ${baris(c)}`)].join("\n")).join("\n"),
       );
     },
   );

@@ -6,7 +6,7 @@ import { bolehTim } from "@/lib/plans";
 import { TEAMS_AKTIF } from "@/lib/teams";
 import { agenProyek, detailAgen, tahapAktif } from "@/lib/proyek-agen";
 import { PilihAgen, PilihModul } from "@/components/pilih-agen";
-import { getProject } from "@/lib/projects";
+import { getProject, listPekerjaan, listProyekUtama } from "@/lib/projects";
 import { getTeam } from "@/lib/teams";
 import { CopyButton } from "@/components/copy-button";
 import { chapters, getDoc, listDocs } from "@/lib/docs";
@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = [
   { key: "ringkasan", label: "Ringkasan", ikon: "🏠" },
+  { key: "pekerjaan", label: "Pekerjaan", ikon: "📂" },
   { key: "tugas", label: "Tugas", ikon: "✅" },
   { key: "agen", label: "Agen", ikon: "🧑‍💼" },
   { key: "studio", label: "Studio AI", ikon: "🪄" },
@@ -94,7 +95,14 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const pid = Number(p.id);
   const st = p.setelan ?? {};
   const modul = modulAktif(st);
-  const tabs = TABS.filter((x) => x.key === "ringkasan" || x.key === "atur" || modul.has(x.key));
+  // Proyek utama bisa berisi banyak pekerjaan; pekerjaan menunjuk proyek induknya (satu tingkat).
+  const indukId = p.induk_id ? Number(p.induk_id) : null;
+  const [induk, kerja, utama] = await Promise.all([
+    indukId ? getProject(user.id, indukId) : null,
+    indukId ? Promise.resolve([]) : listPekerjaan(user.id, Number(p.id)),
+    listProyekUtama(user.id, 200),
+  ]);
+  const tabs = TABS.filter((x) => x.key === "ringkasan" || x.key === "atur" || (x.key === "pekerjaan" ? !indukId : modul.has(x.key)));
   const tab: TabKey = (tabs.find((x) => x.key === sp.tab)?.key ?? "ringkasan") as TabKey;
 
   const [docs, bab, tugas, publik, agenP, plan] = await Promise.all([listDocs(pid), chapters(pid), listTugas(pid), tautanPublik(pid), agenProyek(pid, t), userPlan(user)]);
@@ -142,7 +150,15 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
           <div className="flex items-center gap-2 text-xs text-mute">
             <Link href="/app/proyek" className="hover:text-white">Proyek</Link>
             <span>/</span>
-            <span className="truncate">✦ Ruang kerja</span>
+            {induk ? (
+              <>
+                <Link href={`/app/proyek/${induk.id}?tab=pekerjaan`} className="truncate hover:text-white">📁 {induk.title}</Link>
+                <span>/</span>
+                <span className="truncate">Pekerjaan</span>
+              </>
+            ) : (
+              <span className="truncate">✦ Ruang kerja{kerja.length ? ` · ${kerja.length} pekerjaan` : ""}</span>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -208,6 +224,22 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                   </div>
                 </div>
               </div>
+
+              <Panel id={pid} tab="pekerjaan" sembunyi={!!indukId} ikon="📂" judul="Pekerjaan" sub="Ebook, konten, dll di proyek ini" jumlah={kerja.length + 1}>
+                {kerja.length ? (
+                  <ul className="space-y-1.5 text-xs">
+                    {kerja.slice(0, 4).map((k) => (
+                      <li key={k.id} className="flex items-center gap-2">
+                        <span>{getTeam(k.team)?.emoji ?? "📁"}</span>
+                        <span className={`min-w-0 flex-1 truncate ${k.status === "selesai" ? "text-mute line-through" : ""}`}>{k.title}</span>
+                      </li>
+                    ))}
+                    {kerja.length > 4 && <li className="text-mute">+{kerja.length - 4} lainnya</li>}
+                  </ul>
+                ) : (
+                  <Kosong teks="Baru satu pekerjaan." aksi="+ Tambah ebook, konten, dll" />
+                )}
+              </Panel>
 
               <Panel id={pid} tab="tugas" sembunyi={!modul.has("tugas")} ikon="✅" judul="Tugas" sub="Tahap agen & tugas kamu" jumlah={`${tahapSelesai + tugasSelesai}/${total + tugas.length}`}>
                 <ul className="space-y-1.5 text-xs">
@@ -285,6 +317,48 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
 
             <div className="mt-4 text-right"><Link href={`/app/proyek/${pid}?tab=atur`} className="text-xs text-mute hover:text-white">⚙️ Pengaturan proyek: brand, tenggat, logo, fitur →</Link></div>
           </>
+        )}
+
+        {tab === "pekerjaan" && (
+          <section className="mt-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">Pekerjaan di proyek ini</h2>
+                <p className="text-xs text-mute">Satu proyek bisa berisi banyak pekerjaan (ebook, konten TikTok, dan lainnya). Masing-masing punya tim agen, tugas, dan file sendiri, jadi tidak tercampur.</p>
+              </div>
+              <Link href={`/app/proyek/baru?induk=${pid}`} className="btn-primary px-4 py-2 text-sm">+ Pekerjaan baru</Link>
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <Link href={`/app/proyek/${pid}?tab=tugas`} className="card block p-4 transition hover:border-brand">
+                <div className="flex items-center justify-between gap-2"><b className="truncate">{t.emoji} {t.name} (pekerjaan pertama)</b><span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px]">{status}</span></div>
+                <div className="mt-2 h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-gradient-to-r from-brand to-brand-2" style={{ width: `${progres}%` }} /></div>
+                <div className="mt-1.5 text-[11px] text-mute">Dikerjakan langsung di proyek ini · {progres}%</div>
+              </Link>
+              {kerja.map((k) => {
+                const kt = getTeam(k.team);
+                const selesai = k.status === "selesai";
+                const pr = kt ? Math.round(((selesai ? kt.steps.length : k.step) / kt.steps.length) * 100) : 0;
+                return (
+                  <Link key={k.id} href={`/app/proyek/${k.id}`} className="card block p-4 transition hover:border-brand">
+                    <div className="flex items-center justify-between gap-2">
+                      <b className="truncate">{kt?.emoji ?? "📁"} {k.title}</b>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${selesai ? "bg-lime/15 text-lime" : k.status === "review" ? "bg-orange-400/15 text-orange-300" : "bg-brand/20 text-violet-200"}`}>{selesai ? "Selesai" : k.status === "review" ? "Menunggu persetujuan" : `Tahap ${k.step + 1}`}</span>
+                    </div>
+                    <div className="mt-2 h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-gradient-to-r from-brand to-brand-2" style={{ width: `${pr}%` }} /></div>
+                    <div className="mt-1.5 text-[11px] text-mute">{kt?.name ?? k.team} · #{k.id} · diperbarui {tglSaja(k.updated_at)}</div>
+                  </Link>
+                );
+              })}
+            </div>
+            {kerja.length === 0 && (
+              <p className="mt-4 text-xs text-mute">Belum ada pekerjaan lain. Tambah dengan tombol di atas, atau pindahkan proyek yang sudah ada ke sini lewat tab Pengaturan proyek tersebut.</p>
+            )}
+            <div className="card mt-5 p-4 text-sm">
+              <b>Dari Claude atau ChatGPT</b>
+              <p className="mt-1 text-xs text-mute">Sebut nama proyeknya, mis. &quot;buat ebook baru di proyek {p.title}&quot;. Agen akan memasukkannya ke sini, bukan membuat proyek baru.</p>
+              <Perintah teks={`Buat pekerjaan baru di proyek Axelon #${pid} (${p.title})`} kecil />
+            </div>
+          </section>
         )}
 
         {tab === "tugas" && (
@@ -711,9 +785,25 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 <summary className="cursor-pointer font-semibold">Brief proyek</summary>
                 <div className="mt-2 whitespace-pre-wrap text-xs text-mute">{p.brief}</div>
               </details>
+              <form action={`/api/proyek/${pid}/pindah`} method="post" className="card space-y-2 p-4">
+                <div className="text-xs font-semibold text-mute">{indukId ? "Pekerjaan ini ada di proyek" : "Masukkan ke proyek lain"}</div>
+                {kerja.length ? (
+                  <p className="text-xs text-mute">Proyek ini berisi {kerja.length} pekerjaan, jadi tetap jadi proyek utama.</p>
+                ) : (
+                  <>
+                    <select name="induk" defaultValue={indukId ? String(indukId) : ""} className="input text-sm">
+                      <option value="">Jadi proyek sendiri</option>
+                      {utama.filter((x) => Number(x.id) !== pid).map((x) => <option key={x.id} value={String(x.id)}>📁 {x.title}</option>)}
+                    </select>
+                    <p className="text-[11px] text-mute">Dipindah sebagai pekerjaan. Tugas, agen, dan file ikut, tidak tercampur.</p>
+                    {sp.pindah && <p className="text-[11px] text-red-300">{decodeURIComponent(sp.pindah)}</p>}
+                    <button className="btn-ghost px-3 py-1.5 text-xs">Pindahkan</button>
+                  </>
+                )}
+              </form>
               <form action="/api/proyek/hapus" method="post" className="card p-4">
                 <input type="hidden" name="id" value={pid} />
-                <div className="text-xs text-mute">Menghapus proyek ikut menghapus semua file dan tugasnya.</div>
+                <div className="text-xs text-mute">Menghapus proyek ikut menghapus semua file dan tugasnya.{kerja.length ? " Pekerjaan di dalamnya tidak ikut terhapus, jadi proyek sendiri." : ""}</div>
                 <button className="mt-2 text-xs text-red-300 hover:underline">Hapus proyek</button>
               </form>
             </aside>

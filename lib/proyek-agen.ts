@@ -114,8 +114,11 @@ export function agenText(t: Team, agen: string[]) {
 
 /** Proyek aktif pengguna + agen yang tertaut, untuk jendela "Rekrut ke proyek". */
 export async function proyekUntukRekrut(userId: string) {
+  // Pekerjaan di dalam proyek ditampilkan sebagai "Proyek › Pekerjaan" supaya jelas letaknya.
   const ps = await pool.query<{ id: string; title: string; team: string }>(
-    `select id, title, team from project where user_id=$1 and status<>'selesai' order by updated_at desc limit 50`,
+    `select p.id, case when i.id is null then p.title else i.title || ' › ' || p.title end title, p.team
+       from project p left join project i on i.id = p.induk_id
+      where p.user_id=$1 and p.status<>'selesai' order by p.updated_at desc limit 50`,
     [userId],
   );
   const ids = ps.rows.map((p) => Number(p.id));

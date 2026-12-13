@@ -309,6 +309,9 @@ alter table project_task add column if not exists agen text;
 -- Studio AI di dalam proyek (2026-12-14): hasil generate ikut masuk Drive & papan tugas proyek.
 alter table studio_job add column if not exists project_id bigint references project (id) on delete set null;
 create index if not exists studio_job_proj_idx on studio_job (project_id, created_at desc) where project_id is not null;
+-- Proyek berisi banyak pekerjaan: pekerjaan (ebook, konten, dll) menunjuk proyek induknya. Satu tingkat saja.
+alter table project add column if not exists induk_id bigint references project (id) on delete set null;
+create index if not exists project_induk_idx on project (induk_id) where induk_id is not null;
 `;
 
 const url = process.env.DATABASE_URL;
