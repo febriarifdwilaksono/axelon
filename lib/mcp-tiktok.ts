@@ -13,6 +13,7 @@ import { getProject, keTahap, type Project } from "./projects";
 import { cekCaption, cekCover, cekKalender, cekNaskah, dilarangDari, ringkas } from "./tiktok-cek";
 import { SUARA, buatVoiceOver, hargaPer100, koinSuara, mesinAktif, mesinTts, suaraTersedia, voDariNaskah, type HasilSuara, type NamaSuara } from "./tiktok-suara";
 import { klipWan, vastAktif } from "./vast";
+import { KALI_MIN, KALI_MIN_GPU, catatBiaya, hargaAman } from "./untung";
 import { UKURAN, ambilUrl, antrianRender, jenisFile, renderVideo, renderVisual, type AdeganRender, type Jenis, type Rasio } from "./tiktok-media";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -344,28 +345,32 @@ export function daftarkanToolTiktok(
 
   // Klip video AI dari gambar (image-to-video). PELANGGAN YANG MEMILIH mesinnya.
   // seedance/kling/google lewat API agregator (KIE_API_KEY); wan lewat GPU serverless sendiri (VAST_API_KEY + VAST_ENDPOINT_KLIP).
-  // Harga koin per klip bisa diubah lewat env (0 = matikan mesin itu). Biaya penyedia per Des 2026 (kie.ai/pricing, 1 kredit ≈ $0,005).
+  // Harga = max(env, HPP x 2) untuk agregator, max(env, HPP x 2,5) untuk GPU sendiri (aturan owner). 0 di env = matikan mesin itu.
+  // HPP publik per Des 2026 (kie.ai, 1 kredit = $0,005): Seedance 1.0 Pro Fast 720p 5 dtk 16 kr ($0,08); Kling 2.5 Turbo 5 dtk 63 kr ($0,315);
+  // Veo 3.1 Lite 720p 30 kr ($0,15). Wan di GPU: perkiraan terburuk 1 klip sendirian = muat model + buat + jeda mati ±450 dtk GPU.
+  const usdJamGpu = Number(process.env.VAST_USD_JAM ?? 0.4);
   const KLIP = {
-    wan: { label: "Wan 2.2 (Alibaba), 5 detik, paling murah (butuh 2-6 menit)", detik: 5, koin: Number(process.env.KOIN_KLIP_WAN ?? 1500), gpu: true,
-      model: "", input: (_p: string, _u: string) => ({}) },
-    seedance: { label: "Seedance (ByteDance), 5 detik, hemat & cepat", detik: 5, koin: Number(process.env.KOIN_KLIP_SEEDANCE ?? process.env.KOIN_KLIP ?? 2500), gpu: false,
-      model: process.env.KLIP_MODEL_SEEDANCE || "bytedance/v1-pro-fast-image-to-video",
+    wan: { label: "Wan 2.2, 5 detik, paling murah (butuh 2-6 menit)", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_WAN ?? 2200), gpu: true,
+      hpp: (450 * usdJamGpu) / 3600, kali: KALI_MIN_GPU, model: "", input: (_p: string, _u: string) => ({}) },
+    seedance: { label: "Seedance (ByteDance), 5 detik, hemat & cepat", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_SEEDANCE ?? process.env.KOIN_KLIP ?? 2900), gpu: false,
+      hpp: 0.08, kali: KALI_MIN, model: process.env.KLIP_MODEL_SEEDANCE || "bytedance/v1-pro-fast-image-to-video",
       input: (prompt: string, url: string) => ({ prompt, image_url: url, resolution: "720p", duration: "5", nsfw_checker: true }) },
-    kling: { label: "Kling 2.5 Turbo, 5 detik, gerak paling halus", detik: 5, koin: Number(process.env.KOIN_KLIP_KLING ?? 5000), gpu: false,
-      model: process.env.KLIP_MODEL_KLING || "kling/v2-5-turbo-image-to-video-pro",
+    kling: { label: "Kling 2.5 Turbo, 5 detik, gerak paling halus", detik: 5, koinEnv: Number(process.env.KOIN_KLIP_KLING ?? 11000), gpu: false,
+      hpp: 0.315, kali: KALI_MIN, model: process.env.KLIP_MODEL_KLING || "kling/v2-5-turbo-image-to-video-pro",
       input: (prompt: string, url: string) => ({ prompt, image_url: url, duration: "5", cfg_scale: 0.5 }) },
-    google: { label: "Google Veo 3.1, 8 detik, paling sinematik", detik: 8, koin: Number(process.env.KOIN_KLIP_GOOGLE ?? 9000), gpu: false,
-      model: process.env.KLIP_MODEL_GOOGLE || "veo-3-1",
+    google: { label: "Google Veo 3.1, 8 detik, paling sinematik", detik: 8, koinEnv: Number(process.env.KOIN_KLIP_GOOGLE ?? 9000), gpu: false,
+      hpp: 0.15, kali: KALI_MIN, model: process.env.KLIP_MODEL_GOOGLE || "veo-3-1",
       input: (prompt: string, url: string) => ({ prompt, image_urls: [url], aspect_ratio: "9:16", generation_type: "FIRST_AND_LAST_FRAMES_2_VIDEO", enable_translation: true }) },
   } as const;
   type MesinKlip = keyof typeof KLIP;
-  const klipAktif = () => (Object.keys(KLIP) as MesinKlip[]).filter((k) => KLIP[k].koin > 0 && (KLIP[k].gpu ? vastAktif() : !!process.env.KIE_API_KEY));
-  const daftarKlip = () => klipAktif().map((k) => `- ${k}: ${KLIP[k].label}, ${KLIP[k].koin.toLocaleString("id-ID")} koin per klip`).join("\n");
+  const koinKlipDari = (k: MesinKlip) => hargaAman(`klip:${k}`, KLIP[k].koinEnv, KLIP[k].hpp, KLIP[k].kali);
+  const klipAktif = () => (Object.keys(KLIP) as MesinKlip[]).filter((k) => koinKlipDari(k) > 0 && (KLIP[k].gpu ? vastAktif() : !!process.env.KIE_API_KEY));
+  const daftarKlip = () => klipAktif().map((k) => `- ${k}: ${KLIP[k].label}, ${koinKlipDari(k).toLocaleString("id-ID")} koin per klip`).join("\n");
   server.registerTool(
     "buat_klip",
     {
       title: "Buat klip video AI dari gambar",
-      description: `Ubah satu gambar proyek (media/<nama>.jpg) jadi klip video AI, disimpan sebagai media/<nama>.mp4 untuk dipakai di rakit_video. PENGGUNA YANG MEMILIH mesinnya: tampilkan semua pilihan + harga (panggil dulu tanpa 'mesin' untuk daftar terbaru), sebutkan jumlah klip & total koin, tunggu persetujuan. Pilihan: ${klipAktif().map((k) => `${k} = ${KLIP[k].label}, ${KLIP[k].koin.toLocaleString("id-ID")} koin`).join("; ")}.`,
+      description: `Ubah satu gambar proyek (media/<nama>.jpg) jadi klip video AI, disimpan sebagai media/<nama>.mp4 untuk dipakai di rakit_video. PENGGUNA YANG MEMILIH mesinnya: tampilkan semua pilihan + harga (panggil dulu tanpa 'mesin' untuk daftar terbaru), sebutkan jumlah klip & total koin, tunggu persetujuan. Pilihan: ${klipAktif().map((k) => `${k} = ${KLIP[k].label}, ${koinKlipDari(k).toLocaleString("id-ID")} koin`).join("; ")}.`,
       inputSchema: z.object({
         proyek_id: z.number().int(),
         gambar: z.string().describe("media/<nama>.jpg"),
@@ -380,7 +385,7 @@ export function daftarkanToolTiktok(
       if (!aktif.length) return text("Klip video AI belum diaktifkan admin. Pakai gambar AI bergerak (buat_visual + rakit_video) atau footage pengguna.");
       if (!mesin || !aktif.includes(mesin)) return text(`PILIHAN KLIP VIDEO AI (biarkan pengguna memilih):\n${daftarKlip()}\n- gambar AI bergerak: pakai buat_visual + rakit_video (lebih murah)\n- footage sendiri: gratis\n\nSetelah pengguna memilih & setuju total koinnya, panggil lagi dengan mesin=<pilihan>.`);
       const pilih = KLIP[mesin];
-      const koinKlip = pilih.koin;
+      const koinKlip = koinKlipDari(mesin);
       const g = gambar.replace(/^\/+/, "");
       if (!/^media\/[a-z0-9-]+\.jpg$/.test(g) || !(await getDoc(p.id, g))) return text("gambar harus media/<nama>.jpg yang sudah ada.");
       const out = g.replace(/\.jpg$/, ".mp4");
@@ -405,6 +410,7 @@ export function daftarkanToolTiktok(
           if ("mp4" in h && jenisFile(h.mp4) === "mp4") {
             await saveDoc(projectId, out, h.mp4.toString("base64"));
             job.status = "selesai";
+            if (h.detikGpu) catatBiaya("klip:wan", ((h.detikGpu + 300) * usdJamGpu) / 3600);
             console.log(`klip gpu ok proyek=${projectId} ${out} gpu=${h.detikGpu ?? "?"}s total=${Math.round(h.detikTotal)}s`);
           } else {
             console.error("klip gpu gagal", projectId, out, "error" in h ? h.error : "bukan mp4");
@@ -427,7 +433,8 @@ export function daftarkanToolTiktok(
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 4000));
         const r = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`, { headers, signal: AbortSignal.timeout(15_000) }).catch(() => null);
-        const d = ((await r?.json().catch(() => null)) as { data?: { state?: string; resultJson?: string } } | null)?.data;
+        const d = ((await r?.json().catch(() => null)) as { data?: { state?: string; resultJson?: string; creditsConsumed?: number } } | null)?.data;
+        if (typeof d?.creditsConsumed === "number") catatBiaya(`klip:${mesin}`, d.creditsConsumed * 0.005);
         if (d?.state === "fail") return refund("Klip tidak bisa dibuat untuk gambar/prompt ini. Koin dikembalikan.");
         if (d?.state === "success") {
           const url = (JSON.parse(d.resultJson ?? "{}") as { resultUrls?: string[] }).resultUrls?.[0] ?? (d.resultJson ?? "").match(/https:\/\/[^"\\\s]+\.mp4[^"\\\s]*/)?.[0];

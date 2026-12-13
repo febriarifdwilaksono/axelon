@@ -9,14 +9,16 @@ Pelanggan hanya melihat "Wan 2.2 (Alibaba)". Nama penyedia GPU tidak pernah tamp
 |---|---|---|
 | Waktu GPU per klip 5 dtk | ±80-150 dtk di RTX 4090 (template resmi Comfy: 640x640 ≈ 71-97 dtk, 4 langkah) | - |
 | Modal per klip (GPU $0,40/jam) | ±$0,01-0,02 ≈ Rp170-340 | ±Rp1.300 |
-| Harga jual bawaan | 1.500 koin (`KOIN_KLIP_WAN`) | 2.500 koin |
-| Untung kotor per klip | ±Rp1.150-1.300 | ±Rp1.200 |
+| Harga jual bawaan | 2.200 koin (`KOIN_KLIP_WAN`) | 2.900 koin |
+| Aturan untung minimal (owner) | 150% (harga ≥ 2,5x modal) | 100% (harga ≥ 2x modal) |
 
 Biaya tetap yang harus diingat:
 - Worker **aktif** ditagih penuh per detik walau tidak ada pesanan. Satu RTX 4090 menyala 24 jam ≈ $0,40 × 24 × 30 ≈ $290/bulan (±Rp4,8 juta). Jangan biarkan worker menyala terus selama pesanan masih sedikit.
 - Worker **tidur** (inactive/cold) hanya ditagih disk (±80 GB). GPU tidak ditagih.
 - Waktu **memuat model** saat bangun (±1-3 menit) ikut ditagih sebagai waktu GPU.
 - Jadi untuk awal: scale-to-zero. Pelanggan menunggu lebih lama (klip dibuat di latar, 2-6 menit, lebih kalau worker baru bangun), tapi tidak ada tagihan GPU saat sepi.
+
+Harga dijaga otomatis oleh `lib/untung.ts`: harga = max(env, modal × 2,5). Modal Wan dihitung dari kasus terburuk satu klip sendirian (muat model + buat + jeda mati ±450 detik GPU × `VAST_USD_JAM`), lalu dikoreksi dari waktu GPU nyata tiap klip.
 
 ## Langkah setup (dikerjakan owner sendiri)
 
@@ -31,7 +33,7 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
 4. **Endpoint**: beri nama mis. `axelon-klip`.
    - `max_workers` = 1 atau 2 (batas atas biaya).
    - `cold_workers` = 1 (satu worker tidur dengan model sudah di disk, supaya bangunnya cepat).
-   - Scale-to-zero: set `inactivity_timeout` (mis. 600 detik) supaya worker aktif dimatikan setelah 10 menit sepi. Kalau console masih menjaga 1 worker aktif (`min_load` = 1), turunkan ke 0 kalau diizinkan.
+   - Scale-to-zero: set `inactivity_timeout` 120 detik supaya worker aktif dimatikan setelah 2 menit sepi (jeda lebih lama = modal per klip naik). Kalau console masih menjaga 1 worker aktif (`min_load` = 1), turunkan ke 0 kalau diizinkan.
    - Saat uji pertama boleh biarkan 1 worker aktif, lalu ubah ke scale-to-zero setelah lolos uji.
 5. **Kunci**: buat API key di Vast (Account > Keys). Tulis di VPS `deploy/.env`:
    ```
@@ -39,7 +41,7 @@ Owner yang mengisi saldo dan membuat kunci. Kunci jangan ditempel di chat, langs
    VAST_ENDPOINT_KLIP=axelon-klip
    # opsional
    VAST_KLIP_UKURAN=576p     # 480p (tercepat) | 576p (bawaan) | 720p (lebih tajam, lebih lama, bisa butuh GPU 32 GB)
-   KOIN_KLIP_WAN=1500
+   KOIN_KLIP_WAN=2200
    ```
    Lalu deploy ulang. Mesin `wan` otomatis muncul di pilihan `buat_klip`. Kosongkan `VAST_ENDPOINT_KLIP` untuk mematikannya.
 
