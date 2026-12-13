@@ -18,6 +18,8 @@ import { MAX_DOC, chapters, cleanPath, getDoc, listDocs, saveDoc } from "@/lib/d
 import { anggaranDariOutline, cekBab, ringkasCek } from "@/lib/naskah-cek";
 import { advance, countActive, createProject, getProject, listProjects, saveOutput, stepBrief } from "@/lib/projects";
 import { KOLOM, listTugas, pindahTugas, tambahTugas } from "@/lib/workspace";
+import { agenProyek, simpanAgen, tahapBerikut } from "@/lib/proyek-agen";
+import { agenBySlug } from "@/lib/agen-list";
 import { getShop, listItems, listModels, listOrders, listShops, rp, shopeeReady, updatePrice, updateStock } from "@/lib/shopee";
 
 
@@ -69,13 +71,23 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (!t) return text("Platform tidak ditemukan. Lihat daftar_tim.");
       if (await terkunci(t.slug)) return text(`Skill platform ${t.name} khusus pelanggan berbayar dan paket pengguna belum aktif atau sudah habis. Ajak pengguna berlangganan di ${BASE_URL}/harga.`);
       if (lampiran) {
-        const boleh = agentLampiran(t.slug, agentSlug(agen));
+        const rumah = agentLampiran(t.slug, agentSlug(agen)).length ? t.slug : agenBySlug(agentSlug(agen))?.tim.slug ?? t.slug;
+        const boleh = agentLampiran(rumah, agentSlug(agen));
         const n = lampiran.trim().replace(/\.md$/, "");
         if (!boleh.includes(n)) return text(`Lampiran "${lampiran}" tidak terpasang untuk ${agen}. Lampiran ${agen}: ${boleh.join(", ") || "(tidak ada)"}.`);
         const isi = loadLampiran(n);
         return text(isi ? `${isi}\n\n---\nCatatan Axelon: terapkan metode ini dalam bahasa Indonesia untuk UMKM. Contoh berbahasa Inggris hanya ilustrasi; jangan disalin ke hasil. Ikuti tetap aturan skill ${agen} dan larangan mengarang data.` : "Lampiran tidak ditemukan.");
       }
-      const sk = loadSkill(t.slug, agentSlug(agen));
+      let sk = loadSkill(t.slug, agentSlug(agen));
+      if (!sk && agentSlug(agen) !== "direktur") {
+        // Agen dari platform lain yang ditautkan ke proyek: skill-nya satu, dibaca dari platform rumahnya (tidak disalin).
+        const k = agenBySlug(agentSlug(agen));
+        if (k && k.tim.slug !== t.slug) {
+          if (await terkunci(k.tim.slug)) return text(`${k.nama} adalah agen platform ${k.tim.name}. Skill-nya khusus pelanggan platform itu; ajak pengguna berlangganan di ${BASE_URL}/harga.`);
+          sk = loadSkill(k.tim.slug, k.slug);
+          if (sk) sk = `(${k.nama} adalah agen platform ${k.tim.name} yang ditautkan ke proyek ini. Ikuti skill-nya; alat khusus platform ${k.tim.name} hanya tersedia di konektor Axelon umum.)\n\n${sk}`;
+        }
+      }
       const roster = Array.from(new Set(t.steps.map((x) => x.agent))).join(", ");
       return text(sk ?? `Skill "${agen}" tidak ada di platform ${t.name}. Pilihan: direktur, ${roster}.`);
     },
@@ -392,9 +404,10 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         judul: z.string().min(2).max(120).describe("Judul singkat proyek, mis. nama produk"),
         brief: z.string().min(5).max(6000).describe("Semua info dari pengguna"),
         mode: z.enum(["bertahap", "otomatis"]).optional().describe("otomatis = pengguna minta dikerjakan sampai selesai tanpa ditanya tiap tahap (mis. 'kerjain sampai beres'). Default bertahap."),
+        agen: z.array(z.string()).max(30).optional().describe("Nama agen yang dipakai di proyek ini kalau pengguna memilih sendiri (mis. [\"Hana\",\"Reza\"]). Kosongkan = semua agen tim. Agen platform lain boleh ditautkan (dipakai bersama, tidak disalin). Direktur tim selalu ikut."),
       }),
     },
-    async ({ tim, judul, brief, mode }) => {
+    async ({ tim, judul, brief, mode, agen }) => {
       const u = await getUserById(userId);
       const t = getTeam(tim);
       if (!u || !t) return text("Tim tidak ditemukan.");
@@ -404,9 +417,11 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if ((await countActive(userId)) >= max)
         return text(`Proyek aktif sudah ${max} (batas paket ${u.planInfo.name}). Selesaikan proyek lama dulu (lihat_proyek) atau upgrade di ${BASE_URL}/harga.`);
       if (team && t.slug !== team.slug) return text(`Konektor ini khusus ${team.name}. Pakai tim="${team.slug}".`);
-      const p = await createProject(userId, t.slug, judul, brief);
+      const p0 = await createProject(userId, t.slug, judul, brief);
+      if (agen?.length) await simpanAgen(Number(p0.id), t, agen.map(agentSlug));
+      const p = (await getProject(userId, Number(p0.id)))!;
       if (mode === "otomatis") await saveDoc(p.id, MODE_PATH, "otomatis");
-      return text(`${stepBrief(p, t, await getProfil(userId))}${mode === "otomatis" ? AUTO_NOTE : ""}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
+      return text(`${stepBrief(p, t, await getProfil(userId), await agenProyek(Number(p.id), t))}${mode === "otomatis" ? AUTO_NOTE : ""}\n\nPapan proyek: ${BASE_URL}/app/proyek/${p.id}`);
     },
   );
 
@@ -424,11 +439,12 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       if (p.status === "selesai") return text("Proyek ini sudah selesai.");
       await saveOutput(p, hasil);
       const t = getTeam(p.team)!;
-      const last = p.step + 1 >= t.steps.length;
+      const nx = tahapBerikut(t, await agenProyek(Number(p.id), t), p.step + 1);
+      const last = nx < 0;
       if (await otomatis(p.id))
-        return text(`Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). MODE OTOMATIS: ${last ? "panggil lanjut_tahap untuk menyelesaikan proyek, lalu beri ringkasan akhir + link file." : `langsung panggil lanjut_tahap sekarang dan kerjakan tahap "${t.steps[p.step + 1].title}" di jawaban ini juga, tanpa bertanya.`}`);
+        return text(`Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). MODE OTOMATIS: ${last ? "panggil lanjut_tahap untuk menyelesaikan proyek, lalu beri ringkasan akhir + link file." : `langsung panggil lanjut_tahap sekarang dan kerjakan tahap "${t.steps[nx].title}" di jawaban ini juga, tanpa bertanya.`}`);
       return text(
-        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[p.step + 1].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju. WAJIB akhiri jawabanmu dengan pertanyaan itu secara jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya lagi." Begitu pengguna jawab lanjut, langsung panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang sama.`,
+        `Tersimpan di tahap ${p.step + 1} (${t.steps[p.step].title}). Tunjukkan hasilnya ke pengguna dan tanya: ${last ? "sudah oke untuk diselesaikan" : `lanjut ke tahap "${t.steps[nx].title}"`} atau ada revisi? Jangan lanjut sebelum pengguna setuju. WAJIB akhiri jawabanmu dengan pertanyaan itu secara jelas, mis. "Lanjut ke tahap berikutnya? Balas *lanjut*, sebutkan revisinya, atau bilang *kerjain sampai selesai* biar aku terusin tanpa nanya lagi." Begitu pengguna jawab lanjut, langsung panggil lanjut_tahap dan kerjakan tahap berikutnya di jawaban yang sama.`,
       );
     },
   );
@@ -449,7 +465,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       const done = await advance(p);
       if (done) return text(`Proyek #${p.id} selesai 🎉 Semua hasil ada di ${BASE_URL}/app/proyek/${p.id}. Beri ringkasan singkat ke pengguna.`);
       const np = (await getProject(userId, proyek_id))!;
-      return text(stepBrief(np, t, await getProfil(userId)) + ((await otomatis(np.id)) ? AUTO_NOTE : "\n\nKerjakan tahap ini SEKARANG di jawaban yang sama (jangan berhenti hanya untuk mengumumkan tahap baru). Setelah hasilnya disimpan dengan simpan_hasil, tunjukkan dan tanyakan ke pengguna."));
+      return text(stepBrief(np, t, await getProfil(userId), await agenProyek(Number(np.id), t)) + ((await otomatis(np.id)) ? AUTO_NOTE : "\n\nKerjakan tahap ini SEKARANG di jawaban yang sama (jangan berhenti hanya untuk mengumumkan tahap baru). Setelah hasilnya disimpan dengan simpan_hasil, tunjukkan dan tanyakan ke pengguna."));
     },
   );
 
@@ -486,7 +502,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         if (p.status === "selesai") return text(`Proyek #${p.id} "${p.title}" sudah selesai. Hasil: ${BASE_URL}/app/proyek/${p.id}`);
         const auto = await otomatis(p.id);
         const note = p.status === "review" ? (auto ? "\n\nMODE OTOMATIS: hasil tahap ini sudah tersimpan. Langsung panggil lanjut_tahap dan teruskan tanpa bertanya." : "\n\nCATATAN: hasil tahap ini sudah tersimpan dan menunggu persetujuan pengguna. Tanyakan dulu: lanjut atau revisi?") : auto ? "\n\nMODE OTOMATIS aktif: kerjakan tahap ini lalu teruskan sampai selesai tanpa bertanya." : "";
-        return text(stepBrief(p, t, await getProfil(userId)) + note);
+        return text(stepBrief(p, t, await getProfil(userId), await agenProyek(Number(p.id), t)) + note);
       }
       const ps = await listProjects(userId, 20);
       if (!ps.length) return text("Belum ada proyek. Mulai dengan daftar_tim lalu mulai_proyek.");
@@ -520,15 +536,19 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
         catatan: z.string().max(2000).optional(),
         kolom: z.enum(KOLOM.map((k) => k.key) as [string, ...string[]]).optional(),
         tugas_id: z.number().int().optional(),
+        agen: z.string().max(40).optional().describe("Nama agen proyek yang memegang tugas ini (opsional, harus agen yang dipilih di proyek)"),
       }),
     },
-    async ({ proyek_id, aksi, judul, catatan, kolom, tugas_id }) => {
+    async ({ proyek_id, aksi, judul, catatan, kolom, tugas_id, agen }) => {
       const p = await getProject(userId, proyek_id);
       if (!p) return text("Proyek tidak ditemukan.");
       if (await terkunci(p.team)) return text(LOCK_MSG);
       if (aksi === "tambah") {
         if (!judul?.trim()) return text("Isi judul tugasnya.");
-        const id = await tambahTugas(p.id, judul, kolom ?? "todo", catatan ?? "");
+        const tp = getTeam(p.team)!;
+        const pj = agen ? agentSlug(agen) : null;
+        if (pj && !(await agenProyek(Number(p.id), tp)).includes(pj)) return text(`${agen} tidak ada di tim proyek ini. Agen proyek bisa diatur pengguna di ${BASE_URL}/app/proyek/${p.id}?tab=agen.`);
+        const id = await tambahTugas(p.id, judul, kolom ?? "todo", catatan ?? "", pj);
         return text(id ? `Tugas #${id} ditambahkan ke kolom ${kolom ?? "todo"}. Papan: ${BASE_URL}/app/proyek/${p.id}?tab=tugas` : "Gagal menambah tugas (judul kosong atau papan sudah penuh).");
       }
       if (aksi === "pindah") {
@@ -537,7 +557,7 @@ export function buildServer(userId: string, platform?: string, plan?: Plan) {
       }
       const list = await listTugas(p.id);
       if (!list.length) return text("Papan tugas masih kosong.");
-      return text(KOLOM.map((k) => { const isi = list.filter((x) => x.kolom === k.key); return `${k.label} (${isi.length})` + isi.map((x) => `\n- #${x.id} ${x.title}${x.hasil ? ` [${x.hasil}]` : ""}${x.catatan ? ` (catatan: ${x.catatan})` : ""}`).join(""); }).join("\n\n") + `\n\nPapan: ${BASE_URL}/app/proyek/${p.id}?tab=tugas`);
+      return text(KOLOM.map((k) => { const isi = list.filter((x) => x.kolom === k.key); return `${k.label} (${isi.length})` + isi.map((x) => `\n- #${x.id} ${x.title}${x.agen ? ` (oleh ${agenBySlug(x.agen)?.nama ?? x.agen})` : ""}${x.hasil ? ` [${x.hasil}]` : ""}${x.catatan ? ` (catatan: ${x.catatan})` : ""}`).join(""); }).join("\n\n") + `\n\nPapan: ${BASE_URL}/app/proyek/${p.id}?tab=tugas`);
     },
   );
 

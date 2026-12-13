@@ -6,6 +6,8 @@ import { listProjects } from "@/lib/projects";
 import { agentPhoto } from "@/lib/agent-photo";
 import { agenTim, cariAgen } from "@/lib/agen-list";
 import { PlatformCover } from "@/components/platform-cover";
+import { getTeam } from "@/lib/teams";
+import { agenProyek } from "@/lib/proyek-agen";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +25,14 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
   const t = a.tim;
   const plan = await userPlan(user);
   const locked = !bolehTim(plan, t.slug, t.free);
-  const proyek = (await listProjects(user.id, 50)).filter((p) => p.team === t.slug);
+  // Proyek yang menautkan agen ini (dari platform mana pun). Agen tidak disalin: satu agen, banyak proyek.
+  const semua = await listProjects(user.id, 50);
+  const tertaut = await Promise.all(semua.map(async (p) => { const tp = getTeam(p.team); return tp ? (await agenProyek(Number(p.id), tp)).includes(a.slug) : false; }));
+  const proyek = semua.filter((_, i) => tertaut[i]);
+  const bisaDitambah = a.direktur ? [] : semua.filter((p, i) => !tertaut[i] && p.status !== "selesai");
   const foto = agentPhoto(t.slug, a.nama);
   const rekan = agenTim(t).filter((x) => x.nama !== a.nama);
-  const bertugas = proyek.filter((p) => p.status !== "selesai" && t.steps[p.step]?.agent === a.nama);
+  const bertugas = proyek.filter((p) => p.status !== "selesai" && getTeam(p.team)?.steps[p.step]?.agent === a.nama);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
@@ -61,16 +67,25 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="font-bold">Rekrut {a.nama} ke proyek</div>
-              <p className="text-xs text-mute">{a.nama} bekerja bersama tim {t.name}. Pilih proyek yang sudah ada, atau mulai proyek baru.</p>
+              <p className="text-xs text-mute">{a.nama} bisa ditautkan ke proyek platform mana pun. Agennya tetap satu (bukan salinan), jadi skill-nya tidak dobel.</p>
             </div>
             <Link href={`/app/agen/${t.slug}/${a.slug}`} scroll={false} className="text-sm text-mute hover:text-white" aria-label="Tutup">✕</Link>
           </div>
           <div className="mt-3 space-y-1.5">
             {proyek.map((p) => (
               <Link key={p.id} href={`/app/proyek/${p.id}?tab=agen`} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm hover:bg-white/10">
-                <span className="min-w-0 flex-1 truncate">{t.emoji} {p.title}</span>
+                <span className="min-w-0 flex-1 truncate">{getTeam(p.team)?.emoji} {p.title}</span>
                 <span className="text-xs text-lime">✓ sudah di tim</span>
               </Link>
+            ))}
+            {bisaDitambah.map((p) => (
+              <form key={p.id} action={`/api/proyek/${p.id}/agen`} method="post" className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
+                <input type="hidden" name="aksi" value="tambah" />
+                <input type="hidden" name="agen" value={a.slug} />
+                <input type="hidden" name="next" value={`/app/agen/${t.slug}/${a.slug}?rekrut=1`} />
+                <span className="min-w-0 flex-1 truncate">{getTeam(p.team)?.emoji} {p.title}</span>
+                <button className="rounded-lg border border-line px-2.5 py-1 text-xs hover:border-brand hover:text-white">+ Tautkan</button>
+              </form>
             ))}
             <Link href={`/app/proyek/baru?tim=${t.slug}`} className="btn-primary mt-2 w-full">+ Proyek baru bersama {a.nama}</Link>
           </div>
@@ -103,7 +118,7 @@ export default async function ProfilAgen({ params, searchParams }: { params: Pro
                 {proyek.slice(0, 8).map((p) => (
                   <Link key={p.id} href={`/app/proyek/${p.id}`} className="flex items-center gap-3 p-3 text-sm hover:bg-white/[0.03]">
                     <span className="min-w-0 flex-1 truncate">{p.title}</span>
-                    <span className="text-xs text-mute">{p.status === "selesai" ? "Selesai" : `Tahap ${p.step + 1}/${t.steps.length}`}</span>
+                    <span className="text-xs text-mute">{getTeam(p.team)?.emoji} {p.status === "selesai" ? "Selesai" : `Tahap ${p.step + 1}/${getTeam(p.team)?.steps.length ?? "?"}`}</span>
                   </Link>
                 ))}
               </div>

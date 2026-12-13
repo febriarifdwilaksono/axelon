@@ -5,7 +5,7 @@ import { TEAMS_AKTIF } from "@/lib/teams";
 import { PlatformCover } from "@/components/platform-cover";
 import { CopyButton } from "@/components/copy-button";
 import { BASE_URL } from "@/lib/auth";
-import { agenTim } from "@/lib/agen-list";
+import { katalogAgen } from "@/lib/agen-list";
 import { agentThumb } from "@/lib/agent-photo";
 
 export const metadata = { title: "Platform AI" };
@@ -45,7 +45,7 @@ export default async function PlatformAI({ searchParams }: { searchParams: Promi
 
       <h2 className="mt-6 font-bold">Agen</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {list.flatMap(agenTim).filter((a) => !cari || `${a.nama} ${a.peran} ${a.tim.name}`.toLowerCase().includes(cari)).map((a) => {
+        {katalogAgen().filter((a) => list.some((t) => t.slug === a.tim.slug || a.juga.some((j) => j.slug === t.slug))).filter((a) => !cari || `${a.nama} ${a.peran} ${a.tim.name}`.toLowerCase().includes(cari)).map((a) => {
           const foto = agentThumb(a.tim.slug, a.nama);
           return (
             <Link key={`${a.tim.slug}/${a.slug}`} href={`/app/agen/${a.tim.slug}/${a.slug}`} className="card flex flex-col items-center p-4 text-center transition hover:-translate-y-0.5 hover:border-brand">

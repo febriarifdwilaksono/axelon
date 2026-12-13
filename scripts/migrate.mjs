@@ -296,6 +296,16 @@ create table if not exists setelan_app (
   updated_at timestamptz not null default now()
 );
 delete from setelan_app where kunci like 'saklar:%'; -- sisa saklar GPU (fitur GPU dihapus 2026-12-13)
+-- Agen per proyek (2026-12-13): proyek MENAUTKAN agen katalog lewat slug, bukan menyalin agen/skill.
+-- Satu agen hanya tercatat sekali per proyek (primary key). Proyek tanpa baris di sini = semua agen tim bawaannya.
+create table if not exists project_agen (
+  project_id bigint not null references project (id) on delete cascade,
+  agen text not null,
+  created_at timestamptz not null default now(),
+  primary key (project_id, agen)
+);
+create index if not exists project_agen_agen_idx on project_agen (agen);
+alter table project_task add column if not exists agen text;
 `;
 
 const url = process.env.DATABASE_URL;

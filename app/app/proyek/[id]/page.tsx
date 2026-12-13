@@ -1,14 +1,19 @@
 import { FolderTree } from "@/components/folder-tree";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/session";
+import { requireUser, userPlan } from "@/lib/session";
+import { bolehTim } from "@/lib/plans";
+import { TEAMS_AKTIF } from "@/lib/teams";
+import { agenProyek, detailAgen, tahapAktif } from "@/lib/proyek-agen";
+import { PilihAgen, PilihModul } from "@/components/pilih-agen";
 import { getProject } from "@/lib/projects";
-import { getTeam, type Team } from "@/lib/teams";
+import { getTeam } from "@/lib/teams";
 import { CopyButton } from "@/components/copy-button";
 import { chapters, getDoc, listDocs } from "@/lib/docs";
 import { anggaranDariOutline, cekBab } from "@/lib/naskah-cek";
 import { agentThumb } from "@/lib/agent-photo";
-import { KATEGORI_PROYEK, KOLOM, alatTim, kb, listTugas, tautanPublik, ukuranAsli } from "@/lib/workspace";
+import { agentSlug } from "@/lib/skills";
+import { KATEGORI_PROYEK, KOLOM, MODUL, alatTim, kb, listTugas, modulAktif, tautanPublik, ukuranAsli } from "@/lib/workspace";
 import { Kanban } from "@/components/kanban";
 import { BASE_URL } from "@/lib/auth";
 
@@ -33,7 +38,8 @@ const tglSaja = (d: Date | string) => new Date(d).toLocaleDateString("id-ID", { 
 const isoTgl = (d: Date | string | null | undefined) => (d ? new Date(new Date(d).getTime() + 7 * 3_600_000).toISOString().slice(0, 10) : "");
 const dokUrl = (id: number, path: string, lihat = false) => `/api/proyek/${id}/dok?path=${encodeURIComponent(path)}${lihat ? "&lihat=1" : ""}`;
 
-function Panel({ id, tab, ikon, judul, sub, jumlah, children }: { id: number; tab: TabKey; ikon: string; judul: string; sub: string; jumlah?: number | string; children: React.ReactNode }) {
+function Panel({ id, tab, ikon, judul, sub, jumlah, sembunyi, children }: { id: number; tab: TabKey; ikon: string; judul: string; sub: string; jumlah?: number | string; sembunyi?: boolean; children: React.ReactNode }) {
+  if (sembunyi) return null; // fitur dimatikan di Pengaturan proyek
   return (
     <Link href={`/app/proyek/${id}?tab=${tab}`} className="card group flex min-h-52 flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-brand">
       <div className="flex items-center gap-3 border-b border-line/60 px-4 py-3">
@@ -59,16 +65,6 @@ function Kosong({ teks, aksi }: { teks: string; aksi?: string }) {
   );
 }
 
-function agenTim(team: Team) {
-  const m = new Map<string, { nama: string; emoji: string; tugas: { key: string; title: string; i: number }[] }>();
-  team.steps.forEach((s, i) => {
-    const a = m.get(s.agent) ?? { nama: s.agent, emoji: s.emoji, tugas: [] };
-    a.tugas.push({ key: s.key, title: s.title, i });
-    m.set(s.agent, a);
-  });
-  return [...m.values()];
-}
-
 /** Perintah siap salin untuk dikirim ke Claude/ChatGPT. */
 function Perintah({ teks, kecil = false }: { teks: string; kecil?: boolean }) {
   const claude = `https://claude.ai/new?q=${encodeURIComponent(teks)}`;
@@ -92,16 +88,21 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const t = getTeam(p.team);
   if (!t) notFound();
   const pid = Number(p.id);
-  const tab: TabKey = (TABS.find((x) => x.key === sp.tab)?.key ?? "ringkasan") as TabKey;
-
-  const [docs, bab, tugas, publik] = await Promise.all([listDocs(pid), chapters(pid), listTugas(pid), tautanPublik(pid)]);
   const st = p.setelan ?? {};
+  const modul = modulAktif(st);
+  const tabs = TABS.filter((x) => x.key === "ringkasan" || x.key === "atur" || modul.has(x.key));
+  const tab: TabKey = (tabs.find((x) => x.key === sp.tab)?.key ?? "ringkasan") as TabKey;
+
+  const [docs, bab, tugas, publik, agenP, plan] = await Promise.all([listDocs(pid), chapters(pid), listTugas(pid), tautanPublik(pid), agenProyek(pid, t), userPlan(user)]);
+  const on = tahapAktif(t, agenP);
+  const daftarAgen = detailAgen(t, agenP);
+  const namaAgen = new Map(daftarAgen.map((a) => [a.slug, a]));
   const tBuka = tab === "tugas" && sp.t ? tugas.find((x) => x.id === Number(sp.t)) : undefined;
   const budget = anggaranDariOutline(await getDoc(pid, "outline/outline.md"));
   const cek = bab.map((c) => cekBab(c.path, c.content, budget.get(c.path)));
   const done = p.status === "selesai";
-  const total = t.steps.length;
-  const tahapSelesai = done ? total : p.step;
+  const total = on.filter(Boolean).length; // tahap yang agennya dipilih
+  const tahapSelesai = done ? total : on.filter((v, i) => v && i < p.step).length;
   const tugasSelesai = tugas.filter((x) => x.kolom === "selesai").length;
   // Progres = tahap agen yang selesai + tugas manual yang dicentang.
   const progres = Math.round(((tahapSelesai + tugasSelesai) / Math.max(1, total + tugas.length)) * 100);
@@ -116,13 +117,13 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
   const kodeVideo = Array.from(new Set(docs.map((d) => d.path.match(/^konten\/(TT\d{2,3})\//)?.[1]).filter(Boolean))) as string[];
   const fileDrive = docs.filter((d) => d.path !== "cover.jpg" && !/^(media|video|audio)\//.test(d.path));
   const totalUkuran = docs.reduce((a, d) => a + ukuranAsli(d.path, d.size), 0);
-  const agen = agenTim(t);
+  const agen = daftarAgen.filter((a) => !a.direktur || a.tamu);
   const alat = alatTim(t.slug);
   const tiktok = t.slug === "tiktok";
   const hasilCount = gambarAI.length + videos.length + suara.length + (bab.length ? 1 : 0);
   const halAktif = landing.find((l) => l.path === sp.hal)?.path ?? landing[0]?.path ?? "";
   const landingHtml = tab === "landing" && halAktif ? await getDoc(pid, halAktif) : null;
-  const status = done ? "Selesai" : p.status === "review" ? "Menunggu persetujuan kamu" : `Tahap ${p.step + 1} dari ${total}`;
+  const status = done ? "Selesai" : p.status === "review" ? "Menunggu persetujuan kamu" : `Tahap ${tahapSelesai + 1} dari ${total}`;
   const due = p.due_date ? new Date(p.due_date) : null;
   const sisaHari = due ? Math.ceil((due.getTime() - Date.now()) / 86_400_000) : null;
 
@@ -156,7 +157,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
           </div>
           {/* Tab */}
           <nav className="-mx-4 mt-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:px-0 [scrollbar-width:none]" aria-label="Bagian ruang kerja">
-            {TABS.map((x) => (
+            {tabs.map((x) => (
               <Link
                 key={x.key}
                 href={x.key === "ringkasan" ? `/app/proyek/${pid}` : `/app/proyek/${pid}?tab=${x.key}`}
@@ -195,7 +196,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                     <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-gradient-to-r from-brand to-brand-2" style={{ width: `${progres}%` }} /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-xl border border-line/60 p-2"><div className="text-[10px] uppercase text-mute">Tahap</div><b>{done ? total : p.step}/{total}</b></div>
+                    <div className="rounded-xl border border-line/60 p-2"><div className="text-[10px] uppercase text-mute">Tahap</div><b>{tahapSelesai}/{total}</b></div>
                     <div className="rounded-xl border border-line/60 p-2"><div className="text-[10px] uppercase text-mute">Tugas</div><b>{tugasSelesai}/{tugas.length}</b></div>
                     <div className="rounded-xl border border-line/60 p-2"><div className="text-[10px] uppercase text-mute">Tenggat</div><b className={sisaHari !== null && sisaHari < 0 && !done ? "text-red-300" : ""}>{due ? tglSaja(due) : "—"}</b></div>
                     <div className="rounded-xl border border-line/60 p-2"><div className="text-[10px] uppercase text-mute">File</div><b>{docs.length}</b></div>
@@ -203,9 +204,9 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 </div>
               </div>
 
-              <Panel id={pid} tab="tugas" ikon="✅" judul="Tugas" sub="Tahap agen & tugas kamu" jumlah={`${tahapSelesai + tugasSelesai}/${total + tugas.length}`}>
+              <Panel id={pid} tab="tugas" sembunyi={!modul.has("tugas")} ikon="✅" judul="Tugas" sub="Tahap agen & tugas kamu" jumlah={`${tahapSelesai + tugasSelesai}/${total + tugas.length}`}>
                 <ul className="space-y-1.5 text-xs">
-                  {t.steps.slice(Math.max(0, Math.min(p.step - 1, total - 4)), Math.max(0, Math.min(p.step - 1, total - 4)) + 4).map((s) => {
+                  {(() => { const aktif = t.steps.filter((_, i) => on[i]); const k = Math.max(0, Math.min(aktif.findIndex((x) => t.steps.indexOf(x) >= p.step) - 1, aktif.length - 4)); return aktif.slice(k, k + 4); })().map((s) => {
                     const i = t.steps.indexOf(s);
                     const st = done || i < p.step ? "done" : i === p.step ? "active" : "todo";
                     return (
@@ -221,17 +222,17 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 </ul>
               </Panel>
 
-              <Panel id={pid} tab="agen" ikon="🧑‍💼" judul="Agen" sub={`Tim dipimpin ${t.director.name}`} jumlah={agen.length + 1}>
+              <Panel id={pid} tab="agen" sembunyi={!modul.has("agen")} ikon="🧑‍💼" judul="Agen" sub={`Tim dipimpin ${t.director.name}`} jumlah={agen.length + 1}>
                 <div className="flex flex-wrap gap-2">
-                  {[{ nama: t.director.name, emoji: t.director.emoji }, ...agen].slice(0, 8).map((a) => {
-                    const foto = agentThumb(t.slug, a.nama);
+                  {[{ nama: t.director.name, emoji: t.director.emoji, tim: t }, ...agen].slice(0, 8).map((a) => {
+                    const foto = agentThumb(a.tim.slug, a.nama);
                     return foto ? <img key={a.nama} src={foto} alt={a.nama} title={a.nama} className="h-10 w-10 rounded-full border-2 border-line object-cover" /> : <span key={a.nama} title={a.nama} className="grid h-10 w-10 place-items-center rounded-full border-2 border-line bg-white/5">{a.emoji}</span>;
                   })}
                 </div>
                 <div className="mt-3 text-xs text-mute">Sedang bertugas: <b className="text-white">{done ? "semua selesai" : `${t.steps[p.step]?.agent} (${t.steps[p.step]?.title})`}</b></div>
               </Panel>
 
-              <Panel id={pid} tab="hasil" ikon="✨" judul="Hasil AI" sub="Gambar, video, suara, ebook" jumlah={hasilCount}>
+              <Panel id={pid} tab="hasil" sembunyi={!modul.has("hasil")} ikon="✨" judul="Hasil AI" sub="Gambar, video, suara, ebook" jumlah={hasilCount}>
                 {gambarAI.length + videos.length > 0 ? (
                   <div className="grid grid-cols-3 gap-1.5">
                     {gambarAI.slice(0, 6).map((g) => <img key={g.path} src={dokUrl(pid, g.path)} alt="" loading="lazy" className="aspect-square w-full rounded-md object-cover" />)}
@@ -244,17 +245,17 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 )}
               </Panel>
 
-              <Panel id={pid} tab="avatar" ikon="🎙️" judul="Suara & Avatar" sub="Voice over & video wajah" jumlah={suara.length}>
+              <Panel id={pid} tab="avatar" sembunyi={!modul.has("avatar")} ikon="🎙️" judul="Suara & Avatar" sub="Voice over & video wajah" jumlah={suara.length}>
                 {suara.length ? <div className="text-xs text-mute">🎧 {suara.length} voice over siap diputar.</div> : <Kosong teks="Belum ada voice over." aksi={tiktok ? "Minta Rendra membuatkan suara" : "Tersedia di platform video"} />}
               </Panel>
 
-              <Panel id={pid} tab="alat" ikon="🧰" judul="Alat" sub="Modul aktif untuk tim ini" jumlah={alat.length}>
+              <Panel id={pid} tab="alat" sembunyi={!modul.has("alat")} ikon="🧰" judul="Alat" sub="Modul aktif untuk tim ini" jumlah={alat.length}>
                 <div className="flex flex-wrap gap-1.5">
                   {alat.slice(0, 7).map((a) => <span key={a.nama} className="rounded-full border border-line px-2 py-0.5 text-[11px] text-mute">{a.nama}</span>)}
                 </div>
               </Panel>
 
-              <Panel id={pid} tab="drive" ikon="🗂️" judul="Drive" sub="Dokumen & file proyek" jumlah={docs.length}>
+              <Panel id={pid} tab="drive" sembunyi={!modul.has("drive")} ikon="🗂️" judul="Drive" sub="Dokumen & file proyek" jumlah={docs.length}>
                 {fileDrive.length ? (
                   <ul className="space-y-1 text-xs text-mute">
                     {fileDrive.slice(0, 5).map((d) => <li key={d.path} className="truncate">📄 {d.path}</li>)}
@@ -265,12 +266,12 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 )}
               </Panel>
 
-              <Panel id={pid} tab="landing" ikon="🌐" judul="Landing" sub="Halaman jualan proyek" jumlah={landing.length}>
+              <Panel id={pid} tab="landing" sembunyi={!modul.has("landing")} ikon="🌐" judul="Landing" sub="Halaman jualan proyek" jumlah={landing.length}>
                 {landing.length ? <div className="text-xs text-mute">🌐 {landing.length} halaman siap dilihat.</div> : <Kosong teks="Belum ada landing page." aksi="Minta agen membuatkannya" />}
               </Panel>
             </div>
 
-            <div className="mt-4 text-right"><Link href={`/app/proyek/${pid}?tab=atur`} className="text-xs text-mute hover:text-white">⚙️ Pengaturan proyek: brand, tenggat, logo →</Link></div>
+            <div className="mt-4 text-right"><Link href={`/app/proyek/${pid}?tab=atur`} className="text-xs text-mute hover:text-white">⚙️ Pengaturan proyek: brand, tenggat, logo, fitur →</Link></div>
           </>
         )}
 
@@ -295,6 +296,12 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                       <input type="hidden" name="tid" value={tBuka.id} />
                       <input name="judul" defaultValue={tBuka.title} maxLength={200} required aria-label="Judul tugas" className="input font-semibold" />
                       <textarea name="catatan" defaultValue={tBuka.catatan ?? ""} maxLength={2000} rows={3} placeholder="Catatan: revisi yang diminta, tautan, dsb." aria-label="Catatan" className="input" />
+                      <label className="block"><span className="label">Dikerjakan oleh</span>
+                        <select name="agen" defaultValue={tBuka.agen ?? ""} className="input py-1.5 text-sm">
+                          <option value="">🙋 Kamu sendiri</option>
+                          {daftarAgen.map((a) => <option key={a.slug} value={a.slug}>{a.emoji} {a.nama} · {a.direktur ? "Direktur" : a.peran}{a.tamu ? ` (${a.tim.name})` : ""}</option>)}
+                        </select>
+                      </label>
                       <button className="btn-primary px-3 py-1.5 text-xs">Simpan</button>
                     </form>
                   </div>
@@ -309,6 +316,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                       <button className="btn-ghost px-3 py-1.5 text-xs">Pindah</button>
                     </form>
                     <dl className="space-y-1.5 text-xs">
+                      {tBuka.agen && <div className="flex justify-between"><dt className="text-mute">Agen</dt><dd>{namaAgen.get(tBuka.agen)?.nama ?? tBuka.agen}{namaAgen.has(tBuka.agen) ? "" : " (sudah dicopot)"}</dd></div>}
                       <div className="flex justify-between"><dt className="text-mute">Jenis</dt><dd>{tBuka.jenis === "manual" ? "Tugas kamu" : `Hasil AI (${tBuka.jenis})`}</dd></div>
                       {tBuka.biaya ? <div className="flex justify-between"><dt className="text-mute">Biaya</dt><dd className="text-lime">🪙 {tBuka.biaya.toLocaleString("id-ID")}</dd></div> : null}
                       {tBuka.hasil && <div className="flex justify-between gap-2"><dt className="text-mute">File</dt><dd className="truncate">{tBuka.hasil}</dd></div>}
@@ -324,7 +332,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 </div>
               </div>
             )}
-            <Kanban pid={pid} kolom={KOLOM.map((k) => ({ ...k }))} awal={tugas.map((x) => ({ id: x.id, title: x.title, kolom: x.kolom, jenis: x.jenis, hasil: x.hasil, biaya: x.biaya, catatan: x.catatan }))} />
+            <Kanban pid={pid} kolom={KOLOM.map((k) => ({ ...k }))} awal={tugas.map((x) => ({ id: x.id, title: x.title, kolom: x.kolom, jenis: x.jenis, hasil: x.hasil, biaya: x.biaya, catatan: x.catatan, agen: x.agen }))} agen={daftarAgen.map((a) => ({ slug: a.slug, nama: a.nama, emoji: a.emoji, foto: agentThumb(a.tim.slug, a.nama) }))} />
             <p className="mt-2 text-xs text-mute">Gambar, video, dan suara buatan agen otomatis masuk kolom &quot;Perlu dicek&quot;. Agen juga bisa menambah dan memindah tugas lewat Claude atau ChatGPT.</p>
 
             <section className="mt-8">
@@ -333,13 +341,13 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
               <ol className="relative mt-4 space-y-4 border-l border-line pl-6">
                 {t.steps.map((s, i) => {
                   const out = p.outputs[s.key];
-                  const state = done || i < p.step ? "done" : i === p.step ? "active" : "todo";
+                  const state = !on[i] && !out ? "skip" : done || i < p.step ? "done" : i === p.step ? "active" : "todo";
                   return (
                     <li key={s.key} className="relative">
                       <span className={`absolute -left-[37px] grid h-7 w-7 place-items-center rounded-full border text-xs ${state === "done" ? "border-lime/50 bg-lime/15 text-lime" : state === "active" ? "border-brand bg-brand text-white" : "border-line bg-ink text-mute"}`}>
-                        {state === "done" ? "✓" : i + 1}
+                        {state === "done" ? "✓" : state === "skip" ? "⤼" : i + 1}
                       </span>
-                      <div className={`card p-5 ${state === "active" ? "border-brand/60" : ""} ${state === "todo" ? "opacity-60" : ""}`}>
+                      <div className={`card p-5 ${state === "active" ? "border-brand/60" : ""} ${state === "todo" ? "opacity-60" : ""} ${state === "skip" ? "border-dashed opacity-45" : ""}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="font-semibold">{s.emoji} {s.title}</div>
@@ -353,7 +361,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                             <div className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink/70 p-4 text-sm leading-relaxed">{out}</div>
                           </details>
                         ) : (
-                          <p className="mt-2 text-xs text-mute">{state === "active" ? "Sedang menunggu dikerjakan di Claude atau ChatGPT." : "Belum dimulai."}</p>
+                          <p className="mt-2 text-xs text-mute">{state === "skip" ? `Dilewati: ${s.agent} tidak dipilih untuk proyek ini. Centang lagi di tab Agen kalau mau dipakai.` : state === "active" ? "Sedang menunggu dikerjakan di Claude atau ChatGPT." : "Belum dimulai."}</p>
                         )}
                       </div>
                     </li>
@@ -366,6 +374,7 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
 
         {tab === "agen" && (
           <section className="mt-5">
+            {sp.ok === "agen" && <div className="card mb-4 border-lime/40 p-3 text-sm text-lime">Tim agen proyek tersimpan.</div>}
             <div className="card flex flex-wrap items-center gap-4 p-5">
               {(() => { const f = agentThumb(t.slug, t.director.name); return f ? <img src={f} alt={t.director.name} className="h-16 w-16 rounded-full border-2 border-brand object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-brand text-3xl">{t.director.emoji}</span>; })()}
               <div className="min-w-0 flex-1">
@@ -373,29 +382,43 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                 <div className="text-lg font-bold">{t.director.emoji} {t.director.name}</div>
                 <div className="text-sm text-mute">{t.director.role}. Membagi tugas, menjaga urutan, memeriksa mutu, dan melapor ke kamu.</div>
               </div>
+              <span className="rounded-full border border-line px-3 py-1 text-xs text-mute">{agen.length + 1} agen di proyek ini</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {agen.map((a) => {
-                const foto = agentThumb(t.slug, a.nama);
-                const aktif = !done && a.tugas.some((x) => x.i === p.step);
-                const selesai = a.tugas.filter((x) => done || x.i < p.step).length;
+                const foto = agentThumb(a.tim.slug, a.nama);
+                const idx = t.steps.map((s, i) => (agentSlug(s.agent) === a.slug ? i : -1)).filter((i) => i >= 0);
+                const aktif = !done && idx.includes(p.step);
+                const selesai = idx.filter((i) => done || i < p.step).length;
+                const kartu = tugas.filter((x) => x.agen === a.slug && x.kolom !== "selesai").length;
                 return (
-                  <Link key={a.nama} href={`/app/agen/${t.slug}/${a.nama.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className={`card block p-4 transition hover:border-brand ${aktif ? "border-brand" : ""}`}>
+                  <Link key={a.slug} href={`/app/agen/${a.tim.slug}/${a.slug}`} className={`card block p-4 transition hover:border-brand ${aktif ? "border-brand" : ""}`}>
                     <div className="flex items-center gap-3">
                       {foto ? <img src={foto} alt={a.nama} className="h-12 w-12 rounded-full object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-full bg-white/5 text-2xl">{a.emoji}</span>}
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold">{a.nama}</div>
-                        <div className="text-xs text-mute">{a.tugas.map((x) => x.title).join(", ")}</div>
+                        <div className="truncate text-xs text-mute">{a.peran}</div>
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] ${aktif ? "bg-brand/25 text-violet-200" : selesai === a.tugas.length ? "bg-lime/15 text-lime" : "bg-white/10 text-mute"}`}>
-                        {aktif ? "Bertugas" : selesai === a.tugas.length ? "Selesai" : "Menunggu"}
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${a.tamu ? "bg-cyan-400/15 text-cyan-200" : aktif ? "bg-brand/25 text-violet-200" : idx.length && selesai === idx.length ? "bg-lime/15 text-lime" : "bg-white/10 text-mute"}`}>
+                        {a.tamu ? `🔗 ${a.tim.name}` : aktif ? "Bertugas" : idx.length && selesai === idx.length ? "Selesai" : "Menunggu"}
                       </span>
                     </div>
+                    {kartu > 0 && <div className="mt-2 text-[11px] text-mute">📝 {kartu} tugas di papan</div>}
                   </Link>
                 );
               })}
             </div>
-            <p className="mt-4 text-xs text-mute">Mau tanya langsung ke satu agen? Kirim ke Claude: <span className="text-white">&quot;Panggil {agen[1]?.nama ?? agen[0]?.nama} untuk proyek Axelon #{pid}, aku mau revisi …&quot;</span></p>
+            <p className="mt-4 text-xs text-mute">Mau tanya langsung ke satu agen? Kirim ke Claude: <span className="text-white">&quot;Panggil {agen[0]?.nama ?? t.director.name} untuk proyek Axelon #{pid}, aku mau revisi …&quot;</span></p>
+
+            <details className="card mt-6 p-5" open={sp.atur === "agen"}>
+              <summary className="cursor-pointer font-bold">⚙️ Atur agen proyek</summary>
+              <p className="mt-1 text-xs text-mute">Centang agen yang ikut di proyek ini. Agen dari platform lain hanya ditautkan (agen dan skill-nya tetap satu), jadi tidak ada agen dobel. Tahap agen tim yang tidak dicentang akan dilewati.</p>
+              <form action={`/api/proyek/${pid}/agen`} method="post" className="mt-4 space-y-4">
+                <input type="hidden" name="aksi" value="atur" />
+                <PilihAgen team={t} terpilih={agenP} kunci={new Set(TEAMS_AKTIF.filter((x) => !bolehTim(plan, x.slug, x.free)).map((x) => x.slug))} />
+                <button className="btn-primary">Simpan tim agen</button>
+              </form>
+            </details>
           </section>
         )}
 
@@ -645,6 +668,11 @@ export default async function RuangKerja({ params, searchParams }: { params: Pro
                   <input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" className="block text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-white" />
                   {st.logo && <label className="flex items-center gap-1.5 text-xs text-mute"><input type="checkbox" name="hapus_logo" /> Hapus logo</label>}
                 </div>
+              </div>
+              <div className="border-t border-line/60 pt-4">
+                <span className="label">Fitur ruang kerja</span>
+                <p className="mb-2 text-xs text-mute">Tab yang dimatikan disembunyikan dari ruang kerja proyek ini. Isinya tidak dihapus.</p>
+                <PilihModul opsi={MODUL} aktif={modul} />
               </div>
               <button className="btn-primary">Simpan pengaturan</button>
             </form>
