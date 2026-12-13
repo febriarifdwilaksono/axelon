@@ -178,7 +178,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
         <div className="flex gap-3">
           {fotoParam && (
             <label title={fotoParam.hint ?? fotoParam.label} className="grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-line text-xl text-mute hover:border-brand">
-              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : "+"}
+              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : fotoParam.wajib ? <span className="text-center text-[10px] leading-tight text-amber-300">+ Foto<br />wajib</span> : "+"}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => unggah(e.target.files?.[0])} />
             </label>
           )}
@@ -259,7 +259,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
           </Chip>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-[11px] text-mute sm:block">Saldo 🪙 {rp(koin)}{kurang && <> · <Link href="/app/koin" className="text-violet-300">Isi koin</Link></>}</span>
-            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim()} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
+            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim() || (!!fotoParam?.wajib && !vals[fotoParam.key])} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
               {busy ? "Memulai…" : `Generate ✦ ${harga ? `🪙 ${rp(total)}` : "–"}`}
             </button>
           </div>

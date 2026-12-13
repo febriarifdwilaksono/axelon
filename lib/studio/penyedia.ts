@@ -58,6 +58,27 @@ const kie: Adaptor = {
     { model: "kling-3", varian: "pro-senyap", modelPenyedia: "kling-3.0/video", biayaUsd: kr(27) },
     { model: "kling-3", varian: "pro-suara", modelPenyedia: "kling-3.0/video", biayaUsd: kr(40) },
     { model: "elevenlabs-v4", varian: "std", modelPenyedia: "elevenlabs/text-to-speech-v4", biayaUsd: kr(6) },
+    // Model tambahan (Des 2026). Angka di bawah perkiraan awal; biaya nyata (creditsConsumed) menggantikannya setelah job pertama.
+    { model: "nano-banana-pro", varian: "1K", modelPenyedia: "nano-banana-pro", biayaUsd: kr(18) },
+    { model: "nano-banana-pro", varian: "2K", modelPenyedia: "nano-banana-pro", biayaUsd: kr(18) },
+    { model: "nano-banana-pro", varian: "4K", modelPenyedia: "nano-banana-pro", biayaUsd: kr(24) },
+    { model: "gpt-image-2", varian: "1K", modelPenyedia: "gpt-image-2-text-to-image", biayaUsd: kr(6) },
+    { model: "gpt-image-2", varian: "2K", modelPenyedia: "gpt-image-2-text-to-image", biayaUsd: kr(10) },
+    { model: "gpt-image-2", varian: "4K", modelPenyedia: "gpt-image-2-text-to-image", biayaUsd: kr(16) },
+    { model: "veo-3-1", varian: "720p", modelPenyedia: "veo-3-1", biayaUsd: kr(10) },
+    { model: "veo-3-1", varian: "1080p", modelPenyedia: "veo-3-1", biayaUsd: kr(14) },
+    { model: "kling-2-6", varian: "senyap", modelPenyedia: "kling-2.6/text-to-video", biayaUsd: kr(13) },
+    { model: "kling-2-6", varian: "suara", modelPenyedia: "kling-2.6/text-to-video", biayaUsd: kr(26) },
+    { model: "hailuo-2-3", varian: "768P", modelPenyedia: "hailuo/2-3-image-to-video-pro", biayaUsd: kr(9) },
+    { model: "hailuo-2-3", varian: "1080P", modelPenyedia: "hailuo/2-3-image-to-video-pro", biayaUsd: kr(15) },
+    { model: "wan-2-7", varian: "720p", modelPenyedia: "wan/2-7-text-to-video", biayaUsd: kr(16) },
+    { model: "wan-2-7", varian: "1080p", modelPenyedia: "wan/2-7-text-to-video", biayaUsd: kr(24) },
+    { model: "seedance-2-5", varian: "480p", modelPenyedia: "bytedance/seedance-2-5", biayaUsd: kr(22) },
+    { model: "seedance-2-5", varian: "720p", modelPenyedia: "bytedance/seedance-2-5", biayaUsd: kr(45) },
+    { model: "seedance-2-5", varian: "1080p", modelPenyedia: "bytedance/seedance-2-5", biayaUsd: kr(90) },
+    { model: "grok-imagine", varian: "480p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(8) },
+    { model: "grok-imagine", varian: "720p", modelPenyedia: "grok-imagine/text-to-video", biayaUsd: kr(14) },
+    { model: "gemini-tts", varian: "std", modelPenyedia: "google/gemini-3-1-flash-tts", biayaUsd: kr(3) },
   ],
   siapkan(model, p, fileUrl) {
     const prompt = String(p.prompt ?? "");
@@ -95,6 +116,43 @@ const kie: Adaptor = {
             duration: String(p.durasi),
             mode: p.mode === "pro" ? "pro" : "std",
             multi_shots: false,
+          },
+        };
+      case "nano-banana-pro":
+        return { modelPenyedia: "nano-banana-pro", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi, image_input: img ? [img] : [], output_format: "png" } };
+      case "gpt-image-2":
+        return { modelPenyedia: "gpt-image-2-text-to-image", input: { prompt, aspect_ratio: p.rasio, resolution: p.resolusi } };
+      case "veo-3-1": {
+        const dur = p.resolusi === "1080p" ? 8 : Number(p.durasi);
+        return {
+          modelPenyedia: "veo-3-1",
+          input: { prompt, model: "veo3_lite", generation_type: img ? "FIRST_AND_LAST_FRAMES_2_VIDEO" : "TEXT_2_VIDEO", ...(img ? { image_urls: [img] } : {}), aspect_ratio: p.rasio, resolution: p.resolusi, duration: dur, enable_translation: true },
+        };
+      }
+      case "kling-2-6":
+        return img
+          ? { modelPenyedia: "kling-2.6/image-to-video", input: { prompt, image_urls: [img], sound: p.suara === true, duration: String(p.durasi) } }
+          : { modelPenyedia: "kling-2.6/text-to-video", input: { prompt, aspect_ratio: p.rasio, sound: p.suara === true, duration: String(p.durasi) } };
+      case "hailuo-2-3":
+        if (!img) return null;
+        return { modelPenyedia: "hailuo/2-3-image-to-video-pro", input: { prompt, image_url: img, resolution: p.resolusi, duration: p.resolusi === "1080P" ? "6" : String(p.durasi) } };
+      case "wan-2-7":
+        return img
+          ? { modelPenyedia: "wan/2-7-image-to-video", input: { prompt, first_frame_url: img, resolution: p.resolusi, duration: Number(p.durasi), prompt_extend: true, watermark: false } }
+          : { modelPenyedia: "wan/2-7-text-to-video", input: { prompt, ratio: p.rasio, resolution: p.resolusi, duration: Number(p.durasi), prompt_extend: true, watermark: false } };
+      case "seedance-2-5":
+        return {
+          modelPenyedia: "bytedance/seedance-2-5",
+          input: { prompt, ...(img ? { first_frame_url: img } : {}), resolution: p.resolusi, aspect_ratio: img ? "adaptive" : p.rasio, duration: Number(p.durasi), generate_audio: p.audio === true, nsfw_checker: true },
+        };
+      case "grok-imagine":
+        return { modelPenyedia: "grok-imagine/text-to-video", input: { prompt, aspect_ratio: p.rasio, mode: "normal", duration: Number(p.durasi), resolution: p.resolusi } };
+      case "gemini-tts":
+        return {
+          modelPenyedia: "google/gemini-3-1-flash-tts",
+          input: {
+            speakers: [{ speaker_id: "Speaker 1", voice_name: p.suara, accent: "Neutral", pace: "Natural", ...(p.gaya && p.gaya !== "none" ? { style: p.gaya } : {}) }],
+            dialogue_turns: [{ speaker_id: "Speaker 1", text: p.teks }],
           },
         };
       case "elevenlabs-v4":
