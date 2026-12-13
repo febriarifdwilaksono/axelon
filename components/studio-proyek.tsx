@@ -4,7 +4,7 @@
 // Hasil yang selesai otomatis disalin server ke Drive proyek, tab Hasil AI, dan papan tugas.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KATEGORI, MODELS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
+import { KATEGORI, MODELS, TIERS, bawaan, modelOf, type Kategori, type Param } from "@/lib/studio/katalog";
 import { hargaDari, mulaiDari, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
 
@@ -122,7 +122,6 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
 
   const tampil = jobs.filter((j) => (filter === "semua" || j.kategori === filter) && (!hanyaBerhasil || j.status === "selesai"));
   const kurang = harga ? koin < total : false;
-  const grup = Array.from(new Set(MODELS.filter((x) => x.kategori === kat).map((x) => x.pembuat)));
 
   return (
     <div className="flex min-h-[70vh] flex-col">
@@ -178,7 +177,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
         <div className="flex gap-3">
           {fotoParam && (
             <label title={fotoParam.hint ?? fotoParam.label} className="grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-line text-xl text-mute hover:border-brand">
-              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : "+"}
+              {typeof vals[fotoParam.key] === "string" && preview[vals[fotoParam.key] as string] ? <img src={preview[vals[fotoParam.key] as string]} alt="Foto acuan" className="h-full w-full object-cover" /> : fotoParam.wajib ? <span className="text-center text-[10px] leading-tight text-amber-300">+ Foto<br />wajib</span> : "+"}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => unggah(e.target.files?.[0])} />
             </label>
           )}
@@ -211,14 +210,14 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
           <Chip label={m.nama} ikon="◆" lebar="w-80">
             {(tutup) => (
               <div>
-                {grup.map((g) => (
-                  <div key={g} className="mb-1">
-                    <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute">{g}</div>
-                    {MODELS.filter((x) => x.kategori === kat && x.pembuat === g).map((x) => {
+                {TIERS.map((g) => (
+                  <div key={g.key} className="mb-1">
+                    <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-mute" title={g.ket}>{g.ikon} {g.label}</div>
+                    {MODELS.filter((x) => x.kategori === kat && x.tier === g.key).map((x) => {
                       const mulai = mulaiDari(tabel, setelan, x.key);
                       return (
                         <button key={x.key} type="button" disabled={mulai == null} onClick={() => { pilihModel(x.key); tutup(); }} className="flex w-full items-start justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 disabled:opacity-40">
-                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"}</span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
+                          <span className="min-w-0"><span className="block text-sm font-semibold">{x.nama} {key === x.key && "✓"} <span className="text-[10px] font-normal text-mute">· {x.pembuat}</span></span><span className="block truncate text-[11px] text-mute">{x.ringkas}</span></span>
                           <span className="shrink-0 text-[11px] text-lime">{mulai == null ? "–" : `🪙 ${rp(mulai)}`}</span>
                         </button>
                       );
@@ -259,7 +258,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
           </Chip>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-[11px] text-mute sm:block">Saldo 🪙 {rp(koin)}{kurang && <> · <Link href="/app/koin" className="text-violet-300">Isi koin</Link></>}</span>
-            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim()} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
+            <button disabled={busy || !harga || kurang || !String(vals[utama?.key ?? ""] ?? "").trim() || (!!fotoParam?.wajib && !vals[fotoParam.key])} className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-amber-200 disabled:opacity-40">
               {busy ? "Memulai…" : `Generate ✦ ${harga ? `🪙 ${rp(total)}` : "–"}`}
             </button>
           </div>
