@@ -5,7 +5,7 @@ import { getUser } from "@/lib/session";
 import { pakai, saldo, tambah } from "@/lib/koin";
 import { batasCepat } from "@/lib/batas";
 import { TRANSKRIP_MAKS_MB, TRANSKRIP_MAKS_MENIT, deepinfraAktif, koinTranskripMenit, transkrip } from "@/lib/deepinfra";
-import { folderSementara, hapusFolder, keSrt, siapkanAudio } from "@/lib/audio";
+import { TerlaluPanjang, folderSementara, hapusFolder, keSrt, kunciPengguna, siapkanAudio } from "@/lib/audio";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 900;
@@ -30,8 +30,11 @@ export async function POST(req: Request) {
   const perMenit = koinTranskripMenit();
   if ((await saldo(user.id)) < perMenit) return Response.json({ error: `Koin kurang. Transkrip ${perMenit} koin per menit audio. Isi koin di menu Koin.` }, { status: 402 });
 
-  const dir = await folderSementara();
+  const lepas = kunciPengguna(user.id);
+  if (!lepas) return Response.json({ error: "Transkrip sebelumnya masih diproses. Tunggu sampai selesai." }, { status: 429 });
+  let dir = "";
   try {
+    dir = await folderSementara();
     // 1) simpan unggahan ke disk (dibatasi ukuran)
     const masuk = path.join(dir, "masuk");
     const tulis = createWriteStream(masuk);
@@ -54,14 +57,14 @@ export async function POST(req: Request) {
     // 2) ambil audio + ukur durasi
     let audio: { file: string; detik: number };
     try {
-      audio = await siapkanAudio(dir, masuk);
+      audio = await siapkanAudio(dir, masuk, TRANSKRIP_MAKS_MENIT);
     } catch (e) {
+      if (e instanceof TerlaluPanjang)
+        return Response.json({ error: `Durasi maksimal ${TRANSKRIP_MAKS_MENIT} menit (file ini ${e.menit} menit). Potong dulu jadi beberapa bagian.` }, { status: 413 });
       console.error("transkrip audio", (e as Error).message);
       return Response.json({ error: "Suara di file ini tidak bisa dibaca. Pastikan file audio/video tidak rusak dan ada suaranya." }, { status: 422 });
     }
     const menit = Math.max(1, Math.ceil(audio.detik / 60));
-    if (menit > TRANSKRIP_MAKS_MENIT)
-      return Response.json({ error: `Durasi maksimal ${TRANSKRIP_MAKS_MENIT} menit (file ini ${menit} menit). Potong dulu jadi beberapa bagian.` }, { status: 413 });
 
     // 3) potong koin sesuai durasi nyata, lalu transkrip; koin kembali penuh kalau gagal
     const biaya = menit * perMenit;
@@ -75,6 +78,7 @@ export async function POST(req: Request) {
     }
     return Response.json({ teks: r.teks, srt: keSrt(r.segmen), menit, koin: biaya, saldo: sisa });
   } finally {
-    await hapusFolder(dir);
+    lepas();
+    if (dir) await hapusFolder(dir);
   }
 }
