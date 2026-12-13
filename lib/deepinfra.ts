@@ -1,0 +1,88 @@
+// KHUSUS SERVER. Penyedia API murah (internal; jangan tampilkan nama penyedia ke pelanggan):
+// cadangan gambar saat jatah gratis habis, transkrip audio/video, dan LLM untuk chat agen berbayar koin.
+// Aktif kalau env DEEPINFRA_API_KEY diisi admin di deploy/.env. Harga jual selalu >= 2x modal (lib/untung.ts).
+import { KALI_MIN, hargaAman, kurs } from "./untung";
+
+const BASE = process.env.DEEPINFRA_BASE || "https://api.deepinfra.com/v1/openai";
+export const deepinfraAktif = () => !!process.env.DEEPINFRA_API_KEY;
+const auth = () => ({ authorization: `Bearer ${process.env.DEEPINFRA_API_KEY}` });
+
+// ---------- gambar (cadangan) ----------
+const UKURAN: Record<string, string> = { "1:1": "1024x1024", "3:4": "768x1024", "9:16": "576x1024", "16:9": "1024x576" };
+
+export async function gambarDeepinfra(prompt: string, ratio: string): Promise<{ url: string } | { error: string; status?: number }> {
+  const model = process.env.DEEPINFRA_IMAGE_MODEL || "black-forest-labs/FLUX-1-schnell";
+  for (const size of [UKURAN[ratio] ?? "1024x1024", "1024x1024"]) {
+    const res = await fetch(`${BASE}/images/generations`, {
+      method: "POST",
+      headers: { ...auth(), "content-type": "application/json" },
+      body: JSON.stringify({ model, prompt, n: 1, size, response_format: "b64_json" }),
+      signal: AbortSignal.timeout(90_000),
+    }).catch(() => null);
+    const j = (await res?.json().catch(() => null)) as { data?: { b64_json?: string }[] } | null;
+    const b64 = j?.data?.[0]?.b64_json;
+    if (res?.ok && b64) return { url: `data:image/jpeg;base64,${b64}` };
+    console.error("deepinfra image error", res?.status, size, JSON.stringify(j).slice(0, 300));
+    if (res && res.status !== 400 && res.status !== 422) break; // ukuran ditolak -> coba 1024x1024; lainnya jangan diulang
+  }
+  return { error: "Gagal membuat gambar, coba lagi.", status: 502 };
+}
+
+// ---------- transkrip ----------
+export const TRANSKRIP_MAKS_MB = 20;
+// Modal perkiraan per menit audio (Whisper turbo di agregator ~US$0,0006); diganti env kalau penyedia mengubah harga.
+const STT_USD_MENIT = () => Number(process.env.DEEPINFRA_STT_USD_MENIT ?? 0.0006);
+/** Koin per menit audio (dibulatkan ke atas per menit). Minimal 2x modal; env KOIN_TRANSKRIP_MENIT = harga dasar admin. */
+export const koinTranskripMenit = () => hargaAman("stt", Number(process.env.KOIN_TRANSKRIP_MENIT ?? 50), STT_USD_MENIT(), KALI_MIN, 10);
+
+export async function transkrip(file: File, bahasa?: string): Promise<{ teks: string; menit: number } | { error: string; status?: number }> {
+  const fd = new FormData();
+  fd.append("file", file, file.name || "audio");
+  fd.append("model", process.env.DEEPINFRA_STT_MODEL || "openai/whisper-large-v3-turbo");
+  fd.append("response_format", "verbose_json");
+  if (bahasa && /^[a-z]{2}$/.test(bahasa)) fd.append("language", bahasa);
+  const res = await fetch(`${BASE}/audio/transcriptions`, { method: "POST", headers: auth(), body: fd, signal: AbortSignal.timeout(280_000) }).catch(() => null);
+  const j = (await res?.json().catch(() => null)) as { text?: string; duration?: number; segments?: { end?: number }[] } | null;
+  if (!res?.ok || typeof j?.text !== "string") {
+    console.error("deepinfra stt error", res?.status, JSON.stringify(j).slice(0, 300));
+    return { error: "Gagal membuat transkrip. Pastikan file audio/video jelas dan tidak rusak.", status: 502 };
+  }
+  const akhir = Number(j.duration) || Math.max(0, ...(j.segments ?? []).map((s) => Number(s.end) || 0));
+  // Kalau penyedia tidak mengirim durasi, perkirakan dari ukuran (audio ~16 KB/dtk), lalu naik ke menit terdekat.
+  const detik = akhir > 0 ? akhir : file.size / 16_000;
+  return { teks: j.text.trim(), menit: Math.max(1, Math.ceil(detik / 60)) };
+}
+
+// ---------- LLM (chat agen) ----------
+export type Pesan = { role: "system" | "user" | "assistant"; content: string };
+export const llmModel = () => process.env.DEEPINFRA_LLM_MODEL || "meta-llama/Llama-3.3-70B-Instruct-Turbo";
+// Modal per sejuta token (USD): default Llama 3.3 70B Turbo. Ganti env kalau model diganti.
+const LLM_IN = () => Number(process.env.DEEPINFRA_LLM_IN_USD ?? 0.1);
+const LLM_OUT = () => Number(process.env.DEEPINFRA_LLM_OUT_USD ?? 0.32);
+export const KOIN_CHAT_MIN = () => Math.max(1, Number(process.env.KOIN_CHAT_MIN ?? 10));
+/** Koin untuk satu balasan = modal token nyata x kali (minimal 2x modal), tidak kurang dari KOIN_CHAT_MIN. */
+export function koinChat(tokMasuk: number, tokKeluar: number) {
+  const usd = (tokMasuk * LLM_IN() + tokKeluar * LLM_OUT()) / 1e6;
+  const kali = Math.max(KALI_MIN, Number(process.env.KOIN_CHAT_KALI ?? 3));
+  return Math.max(KOIN_CHAT_MIN(), Math.ceil(usd * kurs() * kali));
+}
+
+export async function chatLlm(pesan: Pesan[], maxToken = 1200): Promise<{ jawaban: string; masuk: number; keluar: number } | { error: string; status?: number }> {
+  const res = await fetch(`${BASE}/chat/completions`, {
+    method: "POST",
+    headers: { ...auth(), "content-type": "application/json" },
+    body: JSON.stringify({ model: llmModel(), messages: pesan, max_tokens: maxToken, temperature: 0.7 }),
+    signal: AbortSignal.timeout(90_000),
+  }).catch(() => null);
+  const j = (await res?.json().catch(() => null)) as {
+    choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  } | null;
+  const jawaban = j?.choices?.[0]?.message?.content?.trim();
+  if (!res?.ok || !jawaban) {
+    console.error("deepinfra chat error", res?.status, JSON.stringify(j).slice(0, 300));
+    return { error: res?.status === 429 ? "Server sedang ramai, coba sebentar lagi." : "Gagal menjawab, coba lagi.", status: 502 };
+  }
+  const kasar = Math.ceil(pesan.reduce((n, m) => n + m.content.length, 0) / 3);
+  return { jawaban, masuk: j?.usage?.prompt_tokens ?? kasar, keluar: j?.usage?.completion_tokens ?? Math.ceil(jawaban.length / 3) };
+}
