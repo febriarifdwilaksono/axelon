@@ -9,18 +9,22 @@
 // Sertifikat worker ditandatangani CA milik Vast sendiri, jadi panggilan ke worker memakai CA itu (bukan CA umum).
 import http from "node:http";
 import https from "node:https";
+import { saklarNyala } from "./saklar";
 
 const WEB = process.env.VAST_WEB_URL || "https://console.vast.ai";
 const RUN = process.env.VAST_RUN_URL || "https://run.vast.ai";
 const CA_URL = process.env.VAST_CA_URL || "https://console.vast.ai/static/jvastai_root.cer";
 
+/** Klip Wan 2.2: aktif kalau kunci + endpoint diisi DAN saklar admin nyala. */
 export function vastAktif() {
-  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP);
+  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP) && saklarNyala("gpu:klip");
 }
-/** Suara (VoxCPM 2) di GPU sendiri: aktif kalau kunci akun + nama endpoint suara diisi. */
+/** Suara (VoxCPM 2) di GPU sendiri: aktif kalau kunci akun + nama endpoint suara diisi DAN saklar admin nyala. */
 export function vastSuaraAktif() {
-  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA);
+  return !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA) && saklarNyala("gpu:suara");
 }
+/** Untuk admin: kunci/endpoint sudah diisi di env? */
+export const vastSiap = { klip: () => !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_KLIP), suara: () => !!(process.env.VAST_API_KEY && process.env.VAST_ENDPOINT_SUARA) };
 
 let caPem: string | null = null;
 async function caVast() {
