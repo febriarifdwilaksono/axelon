@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const c = await getDoc(p.id, path);
   if (c === null) return new Response("Tidak ditemukan", { status: 404 });
   if (path === "cover.jpg" || /^media\/[a-z0-9-]+\.jpg$/.test(path)) return new Response(new Uint8Array(Buffer.from(c, "base64")), { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=60", "x-content-type-options": "nosniff" } });
-  if (/^unggahan\/[\w-]+\.(jpg|png|webp)$/.test(path)) {
+  if (/^(unggahan|brand)\/[\w-]+\.(jpg|png|webp)$/.test(path)) {
     const buf = Buffer.from(c, "base64");
     const mime = buf[0] === 0xff ? "image/jpeg" : buf[0] === 0x89 ? "image/png" : "image/webp";
     return new Response(new Uint8Array(buf), { headers: { "content-type": mime, "cache-control": "private, max-age=60", "x-content-type-options": "nosniff" } });

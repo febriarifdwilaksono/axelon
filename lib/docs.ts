@@ -15,6 +15,8 @@ export async function saveDoc(projectId: number, path: string, content: string) 
      on conflict (project_id, path) do update set content=excluded.content, updated_at=now()`,
     [projectId, path, content],
   );
+  // Hasil AI (gambar, video, suara) otomatis jadi kartu di papan tugas proyek.
+  if (/^(cover\.jpg$|media\/|video\/|audio\/)/.test(path)) await (await import("./workspace")).kartuHasil(projectId, path);
 }
 
 export async function getDoc(projectId: number, path: string) {
