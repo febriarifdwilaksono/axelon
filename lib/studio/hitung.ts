@@ -51,7 +51,7 @@ export function labelHarga(t: TabelHarga, s: SetelanHarga, modelKey: string, p?:
   const per = koin / Math.max(satuan, 0.0001);
   if (m.satuan === "gambar") return { utama: `${fmt(per)} / gambar` };
   if (m.satuan === "detik") return { utama: `${fmt(per)} / detik`, sub: `≈ ${fmt(per * 5)} / 5 detik` };
-  return { utama: `${fmt(per)} / 1.000 karakter`, sub: "≈ 1 menit suara" };
+  return { utama: `${fmt(per)} / 1.000 karakter`, sub: "≈ 1 menit suara, dihitung per 100 karakter" };
 }
 
 /** Rincian total untuk tombol/ringkasan: "5 detik × 3.740 / detik". */
@@ -61,5 +61,5 @@ export function rincianHarga(modelKey: string, koin: number, satuan: number) {
   const per = koin / Math.max(satuan, 0.0001);
   if (m.satuan === "gambar") return `1 gambar × ${fmt(per)}`;
   if (m.satuan === "detik") return `${fmt(satuan)} detik × ${fmt(per)} / detik`;
-  return `${fmt(satuan * 1000)} karakter (harga mulai dari ${fmt(koin)} koin)`;
+  return `${fmt(satuan * 1000)} karakter (minimal ${fmt(koin)} koin per pembuatan)`;
 }

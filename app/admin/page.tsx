@@ -30,7 +30,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const k = await infoKurs();
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Admin</h1><a href="/admin/studio" className="btn-ghost py-1.5">✨ Studio AI: penyedia & harga</a></div>
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Admin</h1><div className="flex gap-2"><a href="/admin/suara" className="btn-ghost py-1.5">🎙️ Suara & kloning</a><a href="/admin/studio" className="btn-ghost py-1.5">✨ Studio AI: penyedia & harga</a></div></div>
       <p className="text-sm text-mute">{s.total} pengguna · {s.paid} berbayar aktif</p>
       <p className="mt-2 text-sm text-mute">
         Kurs USD: pasar Rp{k.pasar ? Math.round(k.pasar).toLocaleString("id-ID") : "-"}{k.manual ? ` (manual Rp${k.manual.toLocaleString("id-ID")})` : ""} · dipakai hitung modal Rp{k.hitung.toLocaleString("id-ID")} (+{k.cadanganPersen}% cadangan)

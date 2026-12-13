@@ -312,6 +312,33 @@ create index if not exists studio_job_proj_idx on studio_job (project_id, create
 -- Proyek berisi banyak pekerjaan: pekerjaan (ebook, konten, dll) menunjuk proyek induknya. Satu tingkat saja.
 alter table project add column if not exists induk_id bigint references project (id) on delete set null;
 create index if not exists project_induk_idx on project (induk_id) where induk_id is not null;
+-- Suara (2026-12-14): satu penyedia suara. Kloning suara pelanggan: sampel diunggah, admin membuat suaranya, lalu siap dipakai.
+create table if not exists suara_klon (
+  id bigserial primary key,
+  user_id text not null references "user" ("id") on delete cascade,
+  nama text not null,
+  bahasa text not null default 'id',
+  mime text not null,
+  sampel bytea,
+  status text not null default 'menunggu',
+  voice_id text,
+  catatan text,
+  koin integer not null default 0,
+  dihapus boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists suara_klon_user_idx on suara_klon (user_id, created_at desc);
+create index if not exists suara_klon_status_idx on suara_klon (status) where status = 'menunggu';
+-- Suara pustaka yang pernah ditampilkan ke pelanggan lewat pencarian (dipakai untuk memeriksa id suara yang boleh dipakai).
+create table if not exists suara_pustaka (
+  id text primary key,
+  nama text not null,
+  bahasa text,
+  info jsonb not null default '{}',
+  pratinjau text,
+  updated_at timestamptz not null default now()
+);
 `;
 
 const url = process.env.DATABASE_URL;

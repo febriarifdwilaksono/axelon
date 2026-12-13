@@ -207,7 +207,7 @@ export const STUDIO_UTAMA = {
 
 export const STUDIOS: Studio[] = [
   { slug: "gambar", nama: "Studio Gambar", desc: "Foto produk, banner, dan cover dari satu kalimat.", ikon: "🖼️", href: "/app/gambar-ai", tag: "Gambar" },
-  { slug: "studio-ai", nama: "Studio AI", desc: "Pilih model: Seedance, Kling, ElevenLabs, Nano Banana, FLUX. Bayar per pakai.", ikon: "✨", href: "/app/studio", tag: "Baru" },
+  { slug: "studio-ai", nama: "Studio AI", desc: "Pilih model: Seedance, Kling, Veo, Nano Banana, FLUX, plus Suara AI 20 bahasa & kloning suara. Bayar per pakai.", ikon: "✨", href: "/app/studio", tag: "Baru" },
   { slug: "video", nama: "Studio Video", desc: "Video 9:16 bersuara, siap upload ke TikTok & Reels.", ikon: "🎬", href: "/app/proyek/baru?tim=tiktok", tag: "Video" },
   { slug: "ebook", nama: "Studio Ebook", desc: "Ebook & workbook siap jual: PDF, EPUB, dan DOCX.", ikon: "📘", href: "/app/proyek/baru?tim=ebook", tag: "Populer" },
   { slug: "marketing", nama: "Studio Marketing", desc: "Strategi, kalender 30 hari, caption, dan hashtag.", ikon: "📣", href: "/app/karyawan?k=Konten", tag: "Konten" },

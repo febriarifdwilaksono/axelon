@@ -17,6 +17,7 @@ services:
       KIE_API_KEY: ${KIE_API_KEY:-}
       KIE_IMAGE_MODEL: ${KIE_IMAGE_MODEL:-z-image}
       DEEPINFRA_API_KEY: ${DEEPINFRA_API_KEY:-}
+      GIGGY_API_KEY: ${GIGGY_API_KEY:-}
       NEXT_PUBLIC_WA_ADMIN: ${NEXT_PUBLIC_WA_ADMIN:-}
     expose:
       - "3000"

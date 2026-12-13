@@ -176,6 +176,6 @@ function varianParam(model: string, v: string): Record<string, unknown> {
     const [mode, s] = v.split("-");
     return { mode, suara: s === "suara" };
   }
-  if (model === "z-image" || model === "elevenlabs-v4") return {};
+  if (model === "z-image" || model === "suara-ai") return {};
   return { resolusi: v };
 }

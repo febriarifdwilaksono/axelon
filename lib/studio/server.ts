@@ -1,6 +1,6 @@
 // KHUSUS SERVER. Mesin Studio AI: router penyedia termurah + cadangan, harga acuan otomatis, job & pengembalian koin.
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -79,6 +79,13 @@ export async function sinkronPenyedia(paksa = false) {
     const ada = await pool.query(`select 1 from ai_provider where kind='kie' limit 1`);
     if (!ada.rowCount) await pool.query(`insert into ai_provider (kind, name, api_key_enc) values ('kie','kie.ai (dari .env)',$1)`, [enkrip(process.env.KIE_API_KEY)]);
   }
+  // Mesin suara: kunci di .env (GIGGY_API_KEY) otomatis jadi penyedia suara.
+  if (process.env.GIGGY_API_KEY) {
+    const ada = await pool.query(`select 1 from ai_provider where kind='giggy' limit 1`);
+    if (!ada.rowCount) await pool.query(`insert into ai_provider (kind, name, api_key_enc, usd_per_credit) values ('giggy','Suara (dari .env)',$1,0.00001)`, [enkrip(process.env.GIGGY_API_KEY)]);
+  }
+  // Model yang sudah dihapus dari katalog (mis. suara lama) tidak dijual lagi.
+  await pool.query(`update ai_offer set enabled=false where enabled and model_key <> all($1::text[])`, [MODELS.map((m) => m.key)]);
   const ps = await pool.query<{ id: number; kind: string }>(`select id, kind from ai_provider`);
   for (const p of ps.rows) {
     const a = ADAPTOR[p.kind];
@@ -269,6 +276,10 @@ export async function buatJob(userId: string, modelKey: string, raw: Record<stri
     const f = await pool.query(`select 1 from studio_file where id=$1 and user_id=$2`, [b.ok.gambar, userId]);
     if (!f.rowCount) return { error: "Foto sudah kedaluwarsa, unggah ulang.", status: 400 };
   }
+  if (m.kategori === "suara") {
+    const { bolehDipakai } = await import("../suara/server");
+    if (!(await bolehDipakai(userId, String(b.ok.suara ?? "")))) return { error: "Suara tidak ditemukan. Pilih suara lagi.", status: 400 };
+  }
   const [t, s] = await Promise.all([tabelHarga(), setelanHarga()]);
   const h = hargaDari(t, s, modelKey, b.ok);
   if (!h) return { error: "Model ini sedang tidak tersedia. Coba model lain.", status: 503 };
@@ -356,8 +367,9 @@ export async function cekJob(id: number, paksa = false) {
     return ambil(id);
   }
   if (job.status !== "jalan" || !job.provider_id || !job.task_id) return job;
-  if (!paksa && job.checked_at && Date.now() - new Date(job.checked_at).getTime() < 4000) return job;
-  const klaim = await pool.query(`update studio_job set checked_at=now() where id=$1 and status='jalan' and (checked_at is null or checked_at < now() - interval '3 seconds') returning id`, [id]);
+  const instan = job.task_id.startsWith("lokal:"); // penyedia yang langsung mengembalikan hasil (suara)
+  if (!paksa && !instan && job.checked_at && Date.now() - new Date(job.checked_at).getTime() < 4000) return job;
+  const klaim = await pool.query(`update studio_job set checked_at=now() where id=$1 and status='jalan' and ($2 or checked_at is null or checked_at < now() - interval '3 seconds') returning id`, [id, instan]);
   if (!klaim.rowCount) return job;
   const p = await penyedia(job.provider_id);
   const a = p && ADAPTOR[p.kind];
@@ -372,7 +384,10 @@ export async function cekJob(id: number, paksa = false) {
       [id, res.urls, res.biayaUsd],
     );
     if (u.rowCount && job.offer_id && res.biayaUsd) await pelajariBiaya(job.offer_id);
-    if (u.rowCount) void simpanHasil(id, res.urls);
+    if (u.rowCount) {
+      if (res.urls.every((x) => x.startsWith("lokal:"))) await simpanHasil(id, res.urls);
+      else void simpanHasil(id, res.urls);
+    }
   } else if (res.state === "gagal") {
     console.error("studio job gagal", id, p.kind, res.pesan);
     const pesan = /nsfw|sensitive|policy|safety|inappropriate|prohibited/i.test(res.pesan)
@@ -406,6 +421,13 @@ async function simpanHasil(id: number, urls: string[]) {
     await mkdir(DIR_HASIL, { recursive: true });
     const files: string[] = [];
     for (let i = 0; i < urls.length; i++) {
+      const lokal = /^lokal:(sementara-[\w-]+\.mp3)$/.exec(urls[i]);
+      if (lokal) {
+        const nama = `${id}-${i}.mp3`;
+        await rename(path.join(DIR_HASIL, lokal[1]), path.join(DIR_HASIL, nama));
+        files.push(nama);
+        continue;
+      }
       if (!/^https:\/\//.test(urls[i])) return;
       const r = await fetch(urls[i], { signal: AbortSignal.timeout(300_000) });
       if (!r.ok || !r.body) return;

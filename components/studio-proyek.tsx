@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KATEGORI, MODELS, MODUS, TIERS, bawaan, modelOf, modusOf, type Kategori, type Modus, type Param } from "@/lib/studio/katalog";
 import { hargaDari, labelHarga, mulaiDari, rincianHarga, type TabelHarga } from "@/lib/studio/hitung";
 import type { SetelanHarga } from "@/lib/studio/harga";
+import { PilihSuara } from "@/components/pilih-suara";
+import { suaraShortlist } from "@/lib/suara/daftar";
 
 export type JobProyek = { id: number; model: string; nama: string; kategori: Kategori; prompt: string; koin: number; status: string; error: string | null; hasil: string[]; dibuat: string };
 const rp = (n: number) => n.toLocaleString("id-ID");
@@ -54,6 +56,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
   const [kolom, setKolom] = useState(4);
   const [preview, setPreview] = useState<Record<string, string>>({});
   const [lihat, setLihat] = useState<JobProyek | null>(null);
+  const [namaSuara, setNamaSuara] = useState("");
   const m = modelOf(key)!;
   const harga = useMemo(() => hargaDari(tabel, setelan, key, vals), [tabel, setelan, key, vals]);
   const total = harga ? harga.koin * jumlah : 0;
@@ -234,7 +237,7 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
               )}
             </Chip>
           )}
-          <Chip label={m.nama} ikon="◆" lebar="w-80">
+          {kat !== "suara" && <Chip label={m.nama} ikon="◆" lebar="w-80">
             {(tutup) => (
               <div>
                 {TIERS.map((g) => (
@@ -254,8 +257,13 @@ export function StudioProyek({ pid, tabel, setelan, koinAwal, jobsAwal }: { pid:
                 ))}
               </div>
             )}
-          </Chip>
+          </Chip>}
           {lain.map((p) =>
+            p.type === "suara" ? (
+              <Chip key={p.key} label={namaSuara || suaraShortlist(String(vals[p.key] ?? ""))?.nama || "Pilih suara"} ikon="🎙️" lebar="w-[min(34rem,90vw)]" aktif>
+                {() => <PilihSuara ringkas value={String(vals[p.key] ?? "")} onChange={(id, nama) => { setVals((o) => ({ ...o, [p.key]: id })); setNamaSuara(nama); }} />}
+              </Chip>
+            ) :
             p.type === "pilih" ? (
               <Chip key={p.key} label={p.options.find((o) => o.v === vals[p.key])?.l ?? p.label} ikon={p.key === "rasio" ? "▭" : undefined} lebar="w-64">
                 {(tutup) => (
