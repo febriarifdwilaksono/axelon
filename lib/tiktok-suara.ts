@@ -5,7 +5,7 @@
 // - waktu tiap potongan caption (maks 5 kata, berhenti di tanda baca) dibagi menurut suku kata
 // Mesin suara: satu penyedia suara Axelon (lib/suara/server.ts, owner 2026-12-14). Karakter = shortlist bahasa Indonesia
 // (lib/suara/daftar.ts) + suara kloningan milik pengguna sendiri. Nama penyedia tidak ditampilkan ke pelanggan.
-import { KALI_MIN, catatBiaya, hargaAman } from "./untung";
+import { catatBiaya } from "./untung";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -27,13 +27,12 @@ export const SUARA: Record<string, InfoSuara> = (() => {
 })();
 export type NamaSuara = string;
 
-// Untung minimal 100% (aturan owner): harga = max(env, HPP x 2). HPP per 100 huruf: $0,80 / 1 juta karakter,
-// plus minimal 10 kredit per kalimat → dibulatkan aman $0,0002 per 100 huruf; dikoreksi dari biaya nyata.
-const HPP_100 = 0.0002;
-export const hargaPer100 = () => hargaAman("suara", Number(process.env.KOIN_SUARA_100 ?? 10), HPP_100, KALI_MIN, 1);
-export const mesinAktif = async () => hargaPer100() > 0 && !!(await kunciSuara());
-/** Harga koin per 100 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_100. */
-export const koinSuara = (huruf: number) => Math.max(1, Math.ceil(huruf / 100)) * hargaPer100();
+// Harga tetap (owner 2026-12-14, sama dengan Studio AI → Suara): minimal 1 blok untuk sampai 1.000 karakter,
+// lalu +1 blok tiap kelipatan 1.000 karakter berikutnya (1.001 huruf = 2 blok). Jauh di atas modal (~$0,0008/1.000 huruf).
+export const koinPerBlokSuara = () => Math.max(0, Math.trunc(Number(process.env.KOIN_SUARA_1000 ?? 100)) || 0);
+export const mesinAktif = async () => koinPerBlokSuara() > 0 && !!(await kunciSuara());
+/** Harga koin per blok 1.000 huruf naskah (dibulatkan ke atas). Admin mengatur lewat env KOIN_SUARA_1000. */
+export const koinSuara = (huruf: number) => Math.max(1, Math.ceil(huruf / 1000)) * koinPerBlokSuara();
 
 // ---------- kamus lafal ----------
 const SATUAN = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];

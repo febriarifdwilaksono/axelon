@@ -11,6 +11,8 @@ export function hargaDari(t: TabelHarga, s: SetelanHarga, modelKey: string, p: R
   const satuan = m.satuanDipakai(p);
   const h = t[modelKey]?.[varian];
   if (!h || !h.tersedia) return null;
+  // Suara AI: harga tetap per blok 1.000 karakter (owner), tidak lewat rumus margin umum.
+  if (modelKey === "suara-ai") return { varian, satuan, koin: Math.max(1, Math.round(satuan)) * s.suaraBlok };
   const koin = h.lockKoin ? bulatkanCantik(Math.max(s.minKoin, h.lockKoin * satuan)) : hargaKoin(h.acuanUsd, satuan, s);
   return { varian, satuan, koin };
 }
@@ -51,7 +53,7 @@ export function labelHarga(t: TabelHarga, s: SetelanHarga, modelKey: string, p?:
   const per = koin / Math.max(satuan, 0.0001);
   if (m.satuan === "gambar") return { utama: `${fmt(per)} / gambar` };
   if (m.satuan === "detik") return { utama: `${fmt(per)} / detik`, sub: `≈ ${fmt(per * 5)} / 5 detik` };
-  return { utama: `${fmt(per)} / 1.000 karakter`, sub: "≈ 1 menit suara, dihitung per 100 karakter" };
+  return { utama: `${fmt(per)} / 1.000 karakter`, sub: "minimal segitu, naik 100 tiap kelipatan 1.000 karakter" };
 }
 
 /** Rincian total untuk tombol/ringkasan: "5 detik × 3.740 / detik". */
@@ -61,5 +63,5 @@ export function rincianHarga(modelKey: string, koin: number, satuan: number) {
   const per = koin / Math.max(satuan, 0.0001);
   if (m.satuan === "gambar") return `1 gambar × ${fmt(per)}`;
   if (m.satuan === "detik") return `${fmt(satuan)} detik × ${fmt(per)} / detik`;
-  return `${fmt(satuan * 1000)} karakter (minimal ${fmt(koin)} koin per pembuatan)`;
+  return `${fmt(satuan)} blok × 1.000 karakter × ${fmt(per)} koin`;
 }

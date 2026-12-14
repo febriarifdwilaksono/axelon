@@ -36,7 +36,9 @@ export type InfoKurs = { dipakai: number; pasar?: number; waktu?: string; manual
 export async function setelanHarga(): Promise<SetelanHarga & { infoKurs: InfoKurs }> {
   const [s, k] = await Promise.all([bacaSetelan<Partial<SetelanHarga>>("studio_harga"), bacaSetelan<InfoKurs>("kurs_usd")]);
   const kurs = k?.manual || k?.dipakai || Number(process.env.KURS_USD) || SETELAN_AWAL.kurs;
-  return { ...SETELAN_AWAL, ...(s ?? {}), kurs, infoKurs: { dipakai: kurs, ...(k ?? {}) } };
+  // suaraBlok: admin (DB) > env KOIN_SUARA_1000 > bawaan 100.
+  const suaraBlok = s?.suaraBlok ?? (Number(process.env.KOIN_SUARA_1000) > 0 ? Number(process.env.KOIN_SUARA_1000) : SETELAN_AWAL.suaraBlok);
+  return { ...SETELAN_AWAL, ...(s ?? {}), kurs, suaraBlok, infoKurs: { dipakai: kurs, ...(k ?? {}) } };
 }
 
 export async function simpanSetelanHarga(s: Partial<SetelanHarga>, kursManual: number | null) {
@@ -51,6 +53,7 @@ export async function simpanSetelanHarga(s: Partial<SetelanHarga>, kursManual: n
   set("marginTambah", 0, 5);
   set("titik", 0, 1_000_000);
   set("minKoin", 0, 100_000);
+  set("suaraBlok", 0, 100_000);
   await tulisSetelan("studio_harga", ok);
   const k = (await bacaSetelan<InfoKurs>("kurs_usd")) ?? { dipakai: SETELAN_AWAL.kurs };
   await tulisSetelan("kurs_usd", { ...k, manual: kursManual && kursManual > 1000 && kursManual < 100000 ? kursManual : null });

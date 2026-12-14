@@ -11,7 +11,7 @@ import { generateImage, imageProvider, type Ratio } from "./image";
 import { HARGA, ambilGambar, kembalikanGambar, pakai, tambah } from "./koin";
 import { getProject, keTahap, type Project } from "./projects";
 import { cekCaption, cekCover, cekKalender, cekNaskah, dilarangDari, ringkas } from "./tiktok-cek";
-import { SUARA, buatVoiceOver, hargaPer100, koinSuara, mesinAktif, mesinTts, voDariNaskah, type HasilSuara } from "./tiktok-suara";
+import { SUARA, buatVoiceOver, koinPerBlokSuara, koinSuara, mesinAktif, mesinTts, voDariNaskah, type HasilSuara } from "./tiktok-suara";
 import { daftarKlon } from "./suara/klon";
 import { KALI_MIN, catatBiaya, hargaAman } from "./untung";
 import { UKURAN, ambilUrl, antrianRender, jenisFile, renderVideo, renderVisual, type AdeganRender, type Jenis, type Rasio } from "./tiktok-media";
@@ -183,7 +183,7 @@ export function daftarkanToolTiktok(
     "buat_suara",
     {
       title: "Buat voice over (suara AI)",
-      description: `Ubah voice over naskah (kolom 'Voice over' di konten/<KODE>/naskah.md, atau 'kalimat' yang diberikan) jadi suara narator bahasa Indonesia, disimpan sebagai audio/<KODE>-vo.mp3 + waktu caption per kata. Otomatis: kamus lafal (angka, Rp, %, singkatan, kata serapan), jeda per nada (hook, tanya, penutup), dan suara dirapikan (kompresor + loudness -16 LUFS). PENGGUNA YANG MEMILIH: panggil konfirmasi=false untuk daftar karakter suara (pria/wanita, gaya ngobrol, iklan, narasi, dll) + biaya, termasuk suara kloningan pengguna sendiri (dibuat di Studio AI → Suara → Suara saya); atau rekam sendiri (rakit_video audio_url), atau tanpa VO. Contoh suara bisa didengar di ${BASE_URL}/app/studio?m=suara-ai. Biaya ${hargaPer100()} koin per 100 huruf; minta persetujuan dulu. Setelah jadi, rakit_video(suara=true) memakai suara ini + caption per kata.`,
+      description: `Ubah voice over naskah (kolom 'Voice over' di konten/<KODE>/naskah.md, atau 'kalimat' yang diberikan) jadi suara narator bahasa Indonesia, disimpan sebagai audio/<KODE>-vo.mp3 + waktu caption per kata. Otomatis: kamus lafal (angka, Rp, %, singkatan, kata serapan), jeda per nada (hook, tanya, penutup), dan suara dirapikan (kompresor + loudness -16 LUFS). PENGGUNA YANG MEMILIH: panggil konfirmasi=false untuk daftar karakter suara (pria/wanita, gaya ngobrol, iklan, narasi, dll) + biaya, termasuk suara kloningan pengguna sendiri (dibuat di Studio AI → Suara → Suara saya); atau rekam sendiri (rakit_video audio_url), atau tanpa VO. Contoh suara bisa didengar di ${BASE_URL}/app/studio?m=suara-ai. Biaya minimal ${koinPerBlokSuara()} koin sampai 1.000 huruf, naik ${koinPerBlokSuara()} koin tiap kelipatan 1.000 huruf berikutnya; minta persetujuan dulu. Setelah jadi, rakit_video(suara=true) memakai suara ini + caption per kata.`,
       inputSchema: z.object({
         proyek_id: z.number().int(),
         kode: z.string().optional().describe("Kode video, mis. TT01 (default: video aktif)"),

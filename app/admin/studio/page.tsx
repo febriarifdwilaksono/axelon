@@ -108,7 +108,7 @@ export default async function AdminStudio() {
           <FormSetelan
             awal={{
               kursManual: s.infoKurs.manual ? String(s.infoKurs.manual) : "",
-              cadangan: pct(s.cadangan), minKoin: String(s.minKoin), marginDasar: pct(s.marginDasar), marginTambah: pct(s.marginTambah), titik: String(s.titik),
+              cadangan: pct(s.cadangan), minKoin: String(s.minKoin), marginDasar: pct(s.marginDasar), marginTambah: pct(s.marginTambah), titik: String(s.titik), suaraBlok: String(s.suaraBlok),
             }}
           />
         </div>

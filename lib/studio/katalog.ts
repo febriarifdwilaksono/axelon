@@ -593,11 +593,14 @@ export const MODELS: Model[] = [
       { key: "kecepatan", label: "Kecepatan bicara", type: "pilih", options: KECEPATAN, default: "1" },
     ],
     varian: () => "std",
-    // dibulatkan ke atas per 100 karakter
-    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 100)) / 10,
+    // Harga owner (2026-12-14): blok 1.000 karakter, dibulatkan NAIK (di bawah 1.000 tetap dihitung 1 blok).
+    satuanDipakai: (p) => Math.max(1, Math.ceil(str(p.teks).length / 1000)),
     contoh: { teks: "x".repeat(1000) },
   },
 ];
+// Harga Suara AI (owner 2026-12-14): minimal 1 blok untuk sampai 1.000 karakter, lalu +1 blok tiap kelipatan
+// 1.000 karakter berikutnya (1.001 karakter = 2 blok). Harga per blok = SetelanHarga.suaraBlok (lib/studio/harga.ts),
+// bukan rumus margin umum — lihat lib/studio/hitung.ts.
 
 function durasi(v: unknown, boleh: number[]) {
   const n = Number(v);

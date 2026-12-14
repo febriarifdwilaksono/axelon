@@ -83,6 +83,7 @@ export function FormSetelan({ awal }: { awal: Record<string, string> }) {
       {f("marginDasar", "Margin dasar (%)", "Minimal 100 (untung ≥ 2x modal). Bawaan 100")}
       {f("marginTambah", "Margin tambahan (%)", "Tambahan untuk item murah. Bawaan 60")}
       {f("titik", "Titik tengah (Rp)", "Biaya di mana tambahan tinggal separuh. Bawaan 2000")}
+      {f("suaraBlok", "Suara AI: koin per blok 1.000 karakter", "Harga tetap, bukan rumus margin. Bawaan 100")}
       <div className="flex items-center gap-2 sm:col-span-3">
         <button className="btn-primary py-1.5">Simpan rumus</button>
         <span className="text-xs text-mute">{msg}</span>
