@@ -12,7 +12,7 @@ import { pakai, tambah } from "../koin";
 import { ID_SUARA, bahasaOf } from "./daftar";
 import { suaraMilikAkun } from "./server";
 
-export const KOIN_KLON = () => Math.max(0, Math.trunc(Number(process.env.KOIN_KLON ?? 1000)) || 0);
+export const KOIN_KLON = () => Math.max(0, Math.trunc(Number(process.env.KOIN_KLON ?? 2000)) || 0);
 export const MAKS_MENUNGGU = 3;
 export const MAKS_KLON = 10;
 const MAKS_BYTE = 15 * 1024 * 1024;
