@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     switch (b.aksi) {
       case "setelan":
         await simpanSetelanHarga(
-          { cadangan: num(b.cadangan) / 100, marginDasar: num(b.marginDasar) / 100, marginTambah: num(b.marginTambah) / 100, titik: num(b.titik), minKoin: num(b.minKoin) },
+          { cadangan: num(b.cadangan) / 100, marginDasar: num(b.marginDasar) / 100, marginTambah: num(b.marginTambah) / 100, titik: num(b.titik), minKoin: num(b.minKoin), suaraBlok: num(b.suaraBlok) },
           Number.isFinite(num(b.kursManual)) ? num(b.kursManual) : null,
         );
         break;

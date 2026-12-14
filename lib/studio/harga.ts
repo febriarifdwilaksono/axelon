@@ -14,11 +14,14 @@ export type SetelanHarga = {
   marginTambah: number; // 0.60
   titik: number; // Rp2.000
   minKoin: number; // 100
+  // Suara AI (owner 2026-12-14): harga TETAP per blok 1.000 karakter, bukan rumus margin di atas.
+  // Sampai 1.000 karakter = 1 blok; 1.001 karakter = 2 blok; dst (lihat lib/studio/hitung.ts).
+  suaraBlok: number; // 100 koin / blok
 };
 
 // Aturan owner (2026-12-13): untung minimal 100% dari HPP (harga jual >= 2x modal).
 export const MARGIN_MINIMAL = 1.0;
-export const SETELAN_AWAL: SetelanHarga = { kurs: 17000, cadangan: 0.04, marginDasar: 1.0, marginTambah: 0.6, titik: 2000, minKoin: 100 };
+export const SETELAN_AWAL: SetelanHarga = { kurs: 17000, cadangan: 0.04, marginDasar: 1.0, marginTambah: 0.6, titik: 2000, minKoin: 100, suaraBlok: 100 };
 
 export function bulatkanCantik(n: number) {
   const step = n < 1000 ? 10 : n < 10000 ? 50 : 100;
